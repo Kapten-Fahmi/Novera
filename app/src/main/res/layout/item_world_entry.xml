@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Entri worldbuilding dalam kategori -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:background="@drawable/bg_card" android:padding="12dp" android:layout_marginBottom="8dp">
+
+    <LinearLayout android:layout_width="34dp" android:layout_height="34dp" android:gravity="center"
+        android:background="@drawable/bg_tile_gold">
+        <ImageView android:id="@+id/ivIcon" android:layout_width="17dp" android:layout_height="17dp"
+            android:src="@drawable/ic_pin" app:tint="@color/gold_text" android:contentDescription="@null"/>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginLeft="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/tvName" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+        <TextView android:id="@+id/tvDesc" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+            android:maxLines="2" android:ellipsize="end"/>
+    </LinearLayout>
+    <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginLeft="6dp"
+        android:src="@drawable/ic_chevron_right" app:tint="@color/text_tertiary" android:contentDescription="@null"/>
+</LinearLayout>

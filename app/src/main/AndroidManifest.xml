@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Prototype UI: tidak ada permission. Integrasi nyata (Google Sign-In, Drive)
+         akan menambahkan permission pada tahap engineering (Claude). -->
+
+    <application
+        android:name=".NoveraApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Novera"
+        tools:targetApi="34">
+
+        <activity android:name=".ui.auth.SplashActivity" android:exported="true" android:theme="@style/Theme.Novera.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ui.auth.OnboardingActivity" android:exported="false" />
+        <activity android:name=".ui.auth.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.auth.ConsentActivity" android:exported="false" />
+
+        <activity android:name=".ui.main.MainActivity" android:exported="false" />
+        <activity android:name=".ui.series.CreateSeriesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.series.SeriesActivity" android:exported="false" />
+        <activity android:name=".ui.series.VolumeActivity" android:exported="false" />
+        <activity android:name=".ui.series.CreateVolumeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.series.CreateSeasonActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.series.SeasonActivity" android:exported="false" />
+        <activity android:name=".ui.series.ArcActivity" android:exported="false" />
+        <activity android:name=".ui.series.CreateChapterActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.editor.EditorActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize" />
+
+        <activity android:name=".ui.characters.CharacterProfileActivity" android:exported="false" />
+        <activity android:name=".ui.characters.EditCharacterActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.characters.VolumeCharactersActivity" android:exported="false" />
+
+        <activity android:name=".ui.discover.SearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.world.WorldHubActivity" android:exported="false" />
+        <activity android:name=".ui.world.WorldListActivity" android:exported="false" />
+        <activity android:name=".ui.timeline.TimelineActivity" android:exported="false" />
+        <activity android:name=".ui.notes.NotesActivity" android:exported="false" />
+        <activity android:name=".ui.notes.NoteEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+
+        <activity android:name=".ui.tools.BackupActivity" android:exported="false" />
+        <activity android:name=".ui.tools.ImportExportActivity" android:exported="false" />
+        <activity android:name=".ui.settings.AppearanceActivity" android:exported="false" />
+        <activity android:name=".ui.settings.EditorSettingsActivity" android:exported="false" />
+        <activity android:name=".ui.settings.StorageActivity" android:exported="false" />
+        <activity android:name=".ui.settings.PrivacyActivity" android:exported="false" />
+        <activity android:name=".ui.settings.DemoStateActivity" android:exported="false" />
+        <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
+        <activity android:name=".ui.settings.ProfileActivity" android:exported="false" />
+        <activity android:name=".ui.settings.NotificationsActivity" android:exported="false" />
+    </application>
+</manifest>

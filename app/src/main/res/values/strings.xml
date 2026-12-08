@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identitas -->
+    <string name="app_name">Novera</string>
+    <string name="font_ui" translatable="false">sans-serif</string>
+    <string name="font_serif" translatable="false">serif</string>
+    <string name="tagline">Build worlds. Write stories.</string>
+    <string name="app_desc">Novera — Novel Writing Studio. Sebuah rumah untuk setiap cerita, karakter, dan semesta.</string>
+    <string name="proto_chip">Prototype UI · v0.9-demo</string>
+
+    <!-- Navigasi utama -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_planning">Planning</string>
+    <string name="nav_settings">Pengaturan</string>
+    <string name="cd_fab">Buat baru</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_more">Menu lainnya</string>
+    <string name="cd_search">Cari</string>
+    <string name="cd_cover">Cover art</string>
+    <string name="cd_avatar">Avatar</string>
+
+    <!-- Tab series -->
+    <string name="tab_overview">Overview</string>
+    <string name="tab_structure">Structure</string>
+    <string name="tab_characters">Characters</string>
+    <string name="tab_world">World</string>
+    <string name="tab_timeline">Timeline</string>
+    <string name="tab_notes">Notes</string>
+
+    <!-- Judul layar -->
+    <string name="title_library">Library</string>
+    <string name="title_create_series">Buat Series</string>
+    <string name="title_edit_series">Edit Metadata Series</string>
+    <string name="title_create_volume">Buat Volume</string>
+    <string name="title_create_chapter">Buat Bab</string>
+    <string name="title_edit_chapter">Edit Bab</string>
+    <string name="title_search">Pencarian Global</string>
+    <string name="title_backup">Backup &amp; Cloud</string>
+    <string name="title_import_export">Import / Export</string>
+    <string name="title_profile">Profil Akun</string>
+    <string name="title_notifications">Notifikasi</string>
+    <string name="title_about">Tentang Novera</string>
+    <string name="title_appearance">Tampilan</string>
+    <string name="title_editor_settings">Editor</string>
+    <string name="title_storage">Penyimpanan</string>
+    <string name="title_privacy">Privasi &amp; Keamanan</string>
+    <string name="title_demo_state">Mode Demo Prototype</string>
+    <string name="title_world">Worldbuilding</string>
+    <string name="title_notes">Catatan</string>
+    <string name="title_timeline">Timeline</string>
+    <string name="title_characters">Character Library</string>
+    <string name="title_vol_chars">Karakter di Volume Ini</string>
+
+    <!-- Tombol umum -->
+    <string name="btn_batal">Batal</string>
+    <string name="btn_simpan">Simpan</string>
+    <string name="btn_hapus">Hapus</string>
+    <string name="btn_buat">Buat</string>
+    <string name="btn_lanjut">Lanjut</string>
+    <string name="btn_mulai">Mulai</string>
+    <string name="btn_lewati">Lewati</string>
+    <string name="btn_buat_series">Buat Series</string>
+    <string name="btn_buat_novel">Buat Novel</string>
+    <string name="btn_tambah_volume">Tambah Volume</string>
+    <string name="btn_tambah_season">Tambah Season</string>
+    <string name="btn_tambah_bab">Tambah Bab</string>
+    <string name="btn_buat_dan_tulis">Buat Bab &amp; Mulai Menulis</string>
+    <string name="btn_masuk">Masuk</string>
+    <string name="btn_google">Masuk dengan Google</string>
+    <string name="btn_lupa_sandi">Lupa kata sandi?</string>
+
+    <!-- Status -->
+    <string name="st_ide">Ide</string>
+    <string name="st_draft">Draft</string>
+    <string name="st_revisi">Revisi</string>
+    <string name="st_selesai">Selesai</string>
+    <string name="st_hiatus">Hiatus</string>
+    <string name="st_ditulis">Sedang ditulis</string>
+    <string name="st_perencanaan">Perencanaan</string>
+    <string name="st_direncanakan">Direncanakan</string>
+
+    <!-- Label demo (wajib: integrasi nyata nanti) -->
+    <string name="demo_sim">Simulasi</string>
+    <string name="demo_belum_terhubung">Belum terhubung</string>
+    <string name="demo_saved_local">Tersimpan di perangkat (Demo)</string>
+    <string name="demo_cloud_off">Cloud belum terhubung</string>
+    <string name="demo_offline">Offline — perubahan disimpan lokal</string>
+    <string name="demo_will_be_integrated">Akan tersedia pada tahap implementasi</string>
+
+    <!-- Editor -->
+    <string name="ed_saving">Menyimpan…</string>
+    <string name="ed_saved">Tersimpan di perangkat</string>
+    <string name="ed_sync_pending">Belum tersinkron ke cloud</string>
+    <string name="ed_focus">Mode fokus</string>
+    <string name="ed_words_fmt">%1$d kata · %2$d karakter</string>
+    <string name="ed_hint_start">Mulai menulis…</string>
+
+    <!-- Dokumen demo -->
+    <string name="doc_tos_title">Terms of Service — Simulasi</string>
+    <string name="doc_privacy_title">Privacy Policy — Simulasi</string>
+    <string name="doc_tos">1. Gunakan Novera secara pribadi dan sah untuk karya tulismu sendiri.\n\n2. Konten yang kamu tulis adalah milikmu; prototype ini tidak mengunggah naskah ke server mana pun.\n\n3. Layanan cloud (backup, sinkronisasi) mengikuti ketentuan layanan penyedia saat integrasi nyata diaktifkan.\n\n4. Penyalahgunaan layanan (konten ilegal, plagiarisme yang dilaporkan) dapat membekukan akses fitur cloud.\n\nCatatan prototype: dokumen ini adalah ringkasan simulasi, bukan dokumen legal final.</string>
+    <string name="doc_privacy">1. Naskah, karakter, dan worldbuilding tersimpan di perangkat (konsep offline-first).\n\n2. Data cloud hanya diunggah setelah kamu menghubungkan akun dan mengaktifkan backup.\n\n3. Prototype ini tidak mengumpulkan data pribadi — semua angka adalah contoh.\n\n4. Kamu dapat mengekspor atau menghapus seluruh data kapan saja lewat Import/Export.\n\nCatatan prototype: dokumen ini adalah ringkasan simulasi, bukan dokumen legal final.</string>
+    <string name="consent_agree">Saya telah membaca dan menyetujui Terms of Service serta Privacy Policy Novera.</string>
+    <string name="consent_note">Pada prototype ini, persetujuan hanya disimulasikan dan tidak disimpan sebagai dokumen legal sungguhan.</string>
+</resources>

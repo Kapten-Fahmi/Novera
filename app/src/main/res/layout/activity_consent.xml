@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp">
+        <TextView android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:gravity="center" android:text="←" android:textSize="20sp"
+            android:textColor="@color/text_secondary" android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Persetujuan Pengguna" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Langkah terakhir sebelum masuk" android:textSize="11.5sp"
+                android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+            android:paddingBottom="24dp">
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:layout_marginBottom="14dp"
+                android:text="Ringkasan dari dokumen lengkap. Membaca ringkasan tidak menggantikan dokumen penuh."
+                android:textSize="13sp" android:textColor="@color/text_secondary" android:lineSpacingExtra="3dp"/>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <ImageView android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp"
+                            android:src="@drawable/ic_file_text" app:tint="@color/gold_text"
+                            android:background="@drawable/bg_tile_gold" xmlns:app="http://schemas.android.com/apk/res/android"
+                            android:contentDescription="@null"/>
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginLeft="10dp" android:text="Terms of Service — Ringkasan"
+                            android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                        <TextView android:id="@+id/linkTosFull" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Baca penuh" android:textColor="@color/gold_text" android:textStyle="bold"
+                            android:textSize="12sp" android:padding="6dp" android:background="?selectableItemBackground"/>
+                    </LinearLayout>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
+                        android:textColor="@color/text_secondary"
+                        android:text="• Gunakan Novera secara pribadi dan sah untuk karya tulismu sendiri.\n• Konten yang kamu tulis adalah milikmu; prototype tidak mengunggah naskah ke server.\n• Layanan cloud mengikuti ketentuan penyedia saat integrasi nyata aktif.\n• Penyalahgunaan dapat membekukan akses fitur cloud."/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <ImageView android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp"
+                            android:src="@drawable/ic_shield" app:tint="@color/gold_text"
+                            android:background="@drawable/bg_tile_gold" xmlns:app="http://schemas.android.com/apk/res/android"
+                            android:contentDescription="@null"/>
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginLeft="10dp" android:text="Privacy Policy — Ringkasan"
+                            android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                        <TextView android:id="@+id/linkPrivacyFull" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Baca penuh" android:textColor="@color/gold_text" android:textStyle="bold"
+                            android:textSize="12sp" android:padding="6dp" android:background="?selectableItemBackground"/>
+                    </LinearLayout>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
+                        android:textColor="@color/text_secondary"
+                        android:text="• Naskah, karakter, dan worldbuilding tersimpan di perangkat (offline-first).\n• Data cloud hanya diunggah setelah backup diaktifkan.\n• Prototype tidak mengumpulkan data pribadi.\n• Kamu dapat mengekspor atau menghapus seluruh data kapan saja."/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout android:id="@+id/ckRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="top" android:paddingTop="10dp" android:paddingBottom="10dp"
+                android:background="?selectableItemBackground">
+                <View android:id="@+id/ckBox" android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginTop="2dp" android:background="@drawable/bg_badge_neutral"/>
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginLeft="12dp" android:text="@string/consent_agree"
+                    android:textSize="13.5sp" android:lineSpacingExtra="3dp" android:textColor="@color/text_secondary"/>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:background="@drawable/bg_note_cyan" android:padding="12dp"
+                android:layout_marginTop="4dp">
+                <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginTop="2dp"
+                    android:src="@drawable/ic_info" app:tint="@color/cyan" xmlns:app="http://schemas.android.com/apk/res/android"
+                    android:contentDescription="@null"/>
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginLeft="10dp" android:text="@string/consent_note"
+                    android:textSize="12.5sp" android:lineSpacingExtra="3dp" android:textColor="@color/text_secondary"/>
+            </LinearLayout>
+
+            <Button android:id="@+id/btnContinue" style="@style/Widget.Novera.Button.Primary"
+                android:layout_width="match_parent" android:layout_height="@dimen/btn_height"
+                android:layout_marginTop="18dp" android:text="Lanjut ke Novera"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

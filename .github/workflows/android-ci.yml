@@ -1,0 +1,104 @@
+name: Android CI — Build APK
+
+# Root repository = isi folder proyek ini (settings.gradle.kts, app/, .github/ di root).
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build • Unit test • Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK (platform 34 = compileSdk)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Pilih perintah Gradle (Wrapper bila lengkap)
+        shell: bash
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
+            echo "Memakai Gradle Wrapper proyek."
+          else
+            echo "::warning title=Gradle Wrapper belum lengkap::Memakai Gradle 8.7 dari setup-gradle. Jalankan workflow 'Generate Gradle Wrapper' sekali lalu commit hasilnya."
+            echo "GRADLE_CMD=gradle" >> "$GITHUB_ENV"
+          fi
+
+      - name: Versi toolchain
+        shell: bash
+        run: |
+          ${GRADLE_CMD} --version
+          java -version
+
+      # --continue: bila unit test gagal, assembleDebug tetap dicoba agar APK tersedia untuk diuji;
+      # job tetap MERAH sehingga kegagalan tidak tersamarkan.
+      - name: Build debug APK + unit test
+        shell: bash
+        run: |
+          set -o pipefail
+          ${GRADLE_CMD} clean testDebugUnitTest assembleDebug --continue --stacktrace 2>&1 | tee build.log
+
+      - name: Unggah debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novera-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Lint (debug)
+        shell: bash
+        run: |
+          set -o pipefail
+          ${GRADLE_CMD} lintDebug --stacktrace 2>&1 | tee lint.log
+
+      - name: Ringkas error (jika gagal)
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### Ringkasan error build/lint"
+            echo '```'
+            grep -hE '^e: |error:|What went wrong|FAILED|Execution failed|Lint found' -A3 build.log lint.log 2>/dev/null | head -150 || true
+            echo '```'
+            echo "Log lengkap ada di artifact **novera-reports** (build.log, lint.log, laporan HTML)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Unggah laporan & log lengkap
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novera-reports
+          path: |
+            build.log
+            lint.log
+            app/build/reports/**
+            app/build/test-results/**
+          if-no-files-found: ignore

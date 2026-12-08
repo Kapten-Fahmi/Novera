@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="none">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+        android:paddingTop="14dp" android:paddingBottom="40dp">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Kategori dunia: lokasi, organisasi, realm, budaya, sistem kekuatan, item, sejarah, dan glosarium."
+            android:textSize="12.5sp" android:textColor="@color/text_secondary" android:lineSpacingExtra="3dp"/>
+
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvWorldCats"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:scrollbars="none"/>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

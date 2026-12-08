@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/title_vol_chars" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:id="@+id/tvSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:background="@drawable/bg_note_cyan" android:padding="12dp"
+        android:layout_marginLeft="20dp" android:layout_marginRight="20dp">
+        <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginTop="2dp"
+            android:src="@drawable/ic_info" app:tint="@color/cyan" android:contentDescription="@null"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
+            android:textColor="@color/text_secondary"
+            android:text="Menghapus karakter dari Volume TIDAK sama dengan menghapus dari Character Library — profil utama tetap ada."/>
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvRoster"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="12dp" android:scrollbars="none"/>
+    <LinearLayout android:id="@+id/rosterEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:visibility="gone"/>
+
+    <Button android:id="@+id/btnAddFromLibrary" style="@style/Widget.Novera.Button.Primary"
+        android:layout_width="match_parent" android:layout_height="@dimen/btn_height" android:layout_marginLeft="20dp"
+        android:layout_marginRight="20dp" android:layout_marginTop="10dp" android:text="+ Tambah dari Library"/>
+</LinearLayout>

@@ -1,0 +1,101 @@
+# Novera — Novel Writing Studio
+
+> *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
+
+**Status: Milestone 0 (baseline repository) selesai secara statis. Build Gradle belum diverifikasi — jalankan CI.**
+Aplikasi masih **prototype UI dengan data mock in-memory**. Database, login, backup Google Drive,
+import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Milestone 1–9
+(lihat [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md)). Tidak ada fitur yang diklaim berfungsi sebelum diuji.
+
+## Status ringkas
+
+| Area | Status |
+|---|---|
+| UI/UX, tema gelap/terang, design tokens | Ada (prototype), dipertahankan apa adanya |
+| Compile blocker (import hilang, 8 lokasi) | Diperbaiki; menunggu konfirmasi build CI |
+| Bug runtime `ivPin` (editor catatan crash) | Diperbaiki |
+| CI GitHub Actions (build + unit test + lint + APK) | Ditulis ulang; **belum pernah dijalankan** |
+| Gradle Wrapper resmi | Dibuat lewat workflow sekali jalan (lihat di bawah); JAR belum ada di repo |
+| Room/database, Auth, Drive, Import/Export, editor permanen | **Belum** — Milestone 1–8 |
+
+## Cara build
+
+### 1) GitHub Actions — jalur utama
+1. Push isi repo ini ke GitHub. **Root repository = folder ini** (`settings.gradle.kts`, `app/`, `.github/` di root).
+2. Sekali saja: tab **Actions → "Generate Gradle Wrapper (sekali saja)" → Run workflow**.
+   Ini membuat dan meng-commit `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar` (Gradle 8.7 resmi).
+   Jika dilewati, CI tetap jalan memakai Gradle 8.7 dari `setup-gradle` dan menampilkan peringatan.
+3. Jalankan **"Android CI — Build APK"** (otomatis saat push ke `main`/`master`, atau manual lewat *Run workflow*).
+4. Ambil APK: halaman run → **Artifacts → `novera-debug-apk`**.
+   Jika merah: artifact **`novera-reports`** berisi `build.log`, `lint.log`, dan laporan HTML;
+   ringkasan error juga tampil di halaman ringkasan run.
+
+### 2) Android Studio
+`File → Open` → pilih folder ini → tunggu sync (AGP 8.5.2, Gradle 8.7, JDK 17) → Run pada perangkat/emulator Android 7.0+.
+
+### 3) Termux (catatan jujur)
+Termux cocok untuk edit, `git`, dan pemeriksaan statis (di bawah). **Build APK lokal di Termux tidak dijamin**:
+AGP memakai binary `aapt2` x86_64 dari Maven yang tidak berjalan di Termux ARM; perlu `aapt2` versi ARM
+lewat `-Pandroid.aapt2FromMavenOverride=<path>` dan SDK Android sendiri. Jalur ini tidak diuji. Gunakan GitHub Actions untuk build.
+
+### Pemeriksaan statis (preflight)
+```bash
+python3 tools/static_audit.py .
+```
+Memeriksa import Kotlin yang hilang, referensi `R.*`/`@resource`, id vs layout, tipe `findViewById`,
+custom view, class di Manifest, kurung seimbang, dan jumlah argumen pemanggilan fungsi proyek.
+**Bukan pengganti build Gradle** (tidak memeriksa tipe/overload/nullability).
+
+## Struktur repository (aktual)
+
+```
+.
+├── .github/workflows/
+│   ├── android-ci.yml                 # build + unit test + lint + unggah APK/log
+│   └── generate-gradle-wrapper.yml    # sekali jalan: buat & commit Gradle Wrapper resmi
+├── app/
+│   ├── build.gradle.kts  proguard-rules.pro
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml    # 33 <activity>, tanpa permission
+│       │   ├── java/com/novera/app/   # 47 file Kotlin (~5,3 rb baris)
+│       │   │   ├── NoveraApp.kt       # tema DayNight (default gelap), SharedPreferences
+│       │   │   ├── data/              # Models.kt, MockData.kt (in-memory, demo)
+│       │   │   ├── util/              # Ext, States, Dialogs, CoverArt
+│       │   │   └── ui/                # adapters, auth, characters, discover, editor, main,
+│       │   │                          # notes, series, settings, timeline, tools, world
+│       │   └── res/                   # 54 layout, 120 drawable (77 ikon + 43 latar/bentuk),
+│       │                              # menu, mipmap, color, values, values-night
+│       └── test/java/com/novera/app/util/ExtTest.kt   # unit test smoke
+├── docs/                              # PDF handoff desain + master prompt engineering
+├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
+├── tools/static_audit.py              # preflight statis
+├── build.gradle.kts  settings.gradle.kts  gradle.properties
+└── ENGINEERING_HANDOFF.md  README.md  .gitignore
+```
+
+Komponen: **33 Activity** terdaftar di Manifest + **4 Fragment** (Home, Library, Planning, Settings)
++ 1 base class abstrak (`SimpleSettingsActivity`, induk 6 layar pengaturan).
+
+## Dokumen acuan
+- Desain/produk: [`docs/Novera_Design_Handoff.pdf`](docs/Novera_Design_Handoff.pdf) (spesifikasi layar A–AC, design system, user flow).
+- Engineering: [`docs/Novera_Claude_Engineering_Master_Prompt.txt`](docs/Novera_Claude_Engineering_Master_Prompt.txt) (aturan, milestone 0–9, kriteria penerimaan).
+
+## Konvensi yang berlaku
+1. **Naskah pengguna adalah prioritas.** Tidak boleh ada penimpaan diam-diam, hapus berantai, atau migrasi destruktif.
+2. **Status simpan jujur, 4 keadaan:** tersimpan lokal · menunggu sinkronisasi · tersinkron ke cloud · gagal/offline.
+3. Warna/spasi hanya dari tokens (`values/colors.xml`, `values-night/colors.xml`, `dimens.xml`); jangan hard-code hex baru.
+4. String UI baru wajib di `strings.xml`.
+5. Hapus Arc/Season **tidak** menghapus Bab. Hapus karakter dari roster Volume **tidak** menghapus profil global.
+6. Tindakan destruktif selalu lewat `Dialogs.confirm` dengan penjelasan dampak.
+7. Jangan menyimpan kredensial/keystore di repo (lihat `.gitignore`).
+
+## Fitur: nyata vs demo (per Milestone 0)
+
+| Fitur | Keadaan |
+|---|---|
+| Semua layar UI, navigasi, tema, empty/loading/error/offline | Ada, berjalan pada data mock |
+| Penyimpanan data, editor yang menyimpan permanen | **Demo** (memori; hilang saat proses berakhir) |
+| Login email/Google, verifikasi, reset sandi | **Simulasi** (tombol hanya dialog) |
+| Backup/restore Google Drive, sinkronisasi | **Simulasi** |
+| Cover/portrait dari galeri, import/export file | **Simulasi** |

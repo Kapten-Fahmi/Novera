@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="genres">
+        <item>Fantasi</item><item>Petualangan</item><item>Sci-Fi</item><item>Misteri</item>
+        <item>Romansa</item><item>Drama</item><item>Horor</item><item>Sejarah</item><item>Slice of Life</item>
+    </string-array>
+    <string-array name="status_project">
+        <item>Ide</item><item>Perencanaan</item><item>Sedang ditulis</item><item>Hiatus</item><item>Selesai</item>
+    </string-array>
+    <string-array name="status_chapter">
+        <item>Ide</item><item>Draft</item><item>Revisi</item><item>Selesai</item>
+    </string-array>
+    <string-array name="status_arc">
+        <item>Direncanakan</item><item>Sedang ditulis</item><item>Revisi</item><item>Selesai</item>
+    </string-array>
+    <string-array name="sort_library">
+        <item>Terakhir dibuka</item><item>Terakhir diperbarui</item><item>Judul A–Z</item><item>Tanggal dibuat</item>
+    </string-array>
+    <string-array name="languages">
+        <item>Indonesia</item><item>English</item><item>Lainnya</item>
+    </string-array>
+    <string-array name="backup_freq">
+        <item>Harian</item><item>Mingguan</item>
+    </string-array>
+    <string-array name="char_roles">
+        <item>Protagonis</item><item>Deuteragonis</item><item>Antagonis</item><item>Pendukung</item><item>Cameo</item>
+    </string-array>
+    <string-array name="char_status">
+        <item>Aktif</item><item>Pendukung</item><item>Antagonis</item><item>Cameo</item><item>Tidak aktif</item>
+    </string-array>
+    <string-array name="world_cats"> <item>Lokasi</item><item>Organisasi</item><item>Dunia / Realm</item>
+        <item>Budaya &amp; Masyarakat</item><item>Sistem Kekuatan / Teknologi</item><item>Item &amp; Artefak</item>
+        <item>Sejarah &amp; Lore</item><item>Glosarium</item> </string-array>
+    <string-array name="export_formats">
+        <item>TXT</item><item>Markdown (.md)</item><item>DOCX</item><item>PDF</item>
+    </string-array>
+    <string-array name="onboarding_titles">
+        <item>Semua cerita tersusun rapi</item>
+        <item>Karakter &amp; dunia yang terhubung</item>
+        <item>Tulis di mana saja</item>
+    </string-array>
+    <string-array name="onboarding_descs">
+        <item>Susun Series, Volume, Season, Arc, dan Bab dalam satu struktur yang jelas — dari Prolog sampai Epilog.</item>
+        <item>Satu Character Library untuk seluruh Series, lengkap dengan worldbuilding dan timeline yang saling terhubung.</item>
+        <item>Editor yang tenang untuk sesi panjang. Konsep offline-first: menulis tetap berjalan tanpa internet. Backup cloud tersedia setelah konfigurasi.</item>
+    </string-array>
+</resources>

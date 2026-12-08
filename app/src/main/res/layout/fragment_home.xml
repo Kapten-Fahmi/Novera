@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg" android:scrollbars="none">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingBottom="110dp">
+
+        <!-- Header -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingLeft="20dp" android:paddingRight="12dp" android:paddingTop="10dp">
+            <TextView android:id="@+id/avatar" android:layout_width="42dp" android:layout_height="42dp"
+                android:gravity="center" android:textSize="16sp" android:textStyle="bold"
+                android:textColor="#F2E8CF" android:background="@drawable/bg_avatar_0"
+                android:contentDescription="@string/cd_avatar"/>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="12dp" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Selamat datang kembali," android:textSize="12sp" android:textColor="@color/text_tertiary"/>
+                <TextView android:id="@+id/tvName" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+            </LinearLayout>
+            <ImageButton android:id="@+id/btnBell" android:layout_width="44dp" android:layout_height="44dp"
+                android:src="@drawable/ic_bell" app:tint="@color/text_secondary"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/title_notifications"/>
+        </LinearLayout>
+
+        <!-- Search global -->
+        <LinearLayout android:id="@+id/searchBar" android:layout_width="match_parent" android:layout_height="46dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:background="@drawable/bg_search" android:paddingLeft="14dp" android:paddingRight="14dp"
+            android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="14dp"
+            android:foreground="?selectableItemBackground">
+            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_search"
+                app:tint="@color/text_tertiary" android:contentDescription="@null"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp" android:text="Cari di seluruh proyek…"
+                android:textSize="14sp" android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+
+        <!-- Buat Novel -->
+        <Button android:id="@+id/btnCreate" style="@style/Widget.Novera.Button.Primary"
+            android:layout_width="match_parent" android:layout_height="@dimen/btn_height"
+            android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="12dp"
+            android:drawableStart="@drawable/ic_add" android:drawableTint="@color/gold_ink"
+            android:drawablePadding="8dp" android:paddingLeft="0dp" android:paddingRight="0dp"
+            android:text="@string/btn_buat_novel"/>
+
+        <!-- Status penyimpanan jujur -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:background="@drawable/bg_card_soft" android:padding="11dp"
+            android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="12dp">
+            <ImageView android:id="@+id/icStorage" android:layout_width="15dp" android:layout_height="15dp"
+                android:src="@drawable/ic_cloud" app:tint="@color/text_secondary" android:contentDescription="@null"/>
+            <TextView android:id="@+id/tvStorage" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginLeft="8dp" android:textSize="11.5sp"
+                android:textColor="@color/text_secondary" android:text="@string/demo_saved_local"/>
+        </LinearLayout>
+
+        <!-- State container (empty untuk pengguna baru) -->
+        <LinearLayout android:id="@+id/homeState" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+
+        <!-- Konten utama -->
+        <LinearLayout android:id="@+id/homeContent" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingLeft="20dp" android:paddingRight="20dp" android:layout_marginTop="14dp">
+                <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Lanjutkan Menulis"/>
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="10dp"
+                android:foreground="?selectableItemBackground" android:id="@+id/cardContinue" android:clickable="true" android:focusable="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <com.novera.app.util.CoverArt android:id="@+id/coverContinue" android:layout_width="58dp" android:layout_height="87dp"
+                        android:contentDescription="@string/cd_cover"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginLeft="14dp" android:orientation="vertical" android:gravity="center_vertical">
+                        <TextView android:id="@+id/tvContinueSeries" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="10.5sp" android:textStyle="bold" android:letterSpacing="0.05"
+                            android:textColor="@color/text_tertiary"/>
+                        <TextView android:id="@+id/tvContinueChapter" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" android:textSize="15sp" android:textStyle="bold"
+                            android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
+                        <ProgressBar android:id="@+id/pbContinue" style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="8dp"
+                            android:progressDrawable="@drawable/bg_pbar_progress" android:max="100"/>
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
+                            <TextView android:id="@+id/tvContinueMeta" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                                android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+                            <TextView android:id="@+id/btnContinue" android:layout_width="wrap_content" android:layout_height="34dp"
+                                android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp"
+                                android:background="@drawable/bg_btn_primary" android:text="Lanjut menulis"
+                                android:textColor="@color/gold_ink" android:textSize="12.5sp" android:textStyle="bold"/>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingLeft="20dp" android:paddingRight="20dp" android:layout_marginTop="18dp">
+                <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:text="Proyek Terbaru"/>
+                <TextView android:id="@+id/btnSeeAll" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="Lihat semua →" android:textColor="@color/gold_text" android:textStyle="bold" android:textSize="12.5sp"
+                    android:padding="6dp" android:background="?selectableItemBackground"/>
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvRecent"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:clipToPadding="false"
+                android:paddingLeft="20dp" android:paddingRight="20dp" android:scrollbars="none"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginLeft="20dp" android:layout_marginRight="20dp"
+                android:layout_marginTop="16dp">
+                <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+                        <TextView android:id="@+id/statSeries" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="16sp" android:textStyle="bold" android:textColor="@color/gold_text"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Series" android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="10dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+                        <TextView android:id="@+id/statDocs" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="16sp" android:textStyle="bold" android:textColor="@color/gold_text"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Dokumen" android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginLeft="10dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+                        <TextView android:id="@+id/statWords" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="16sp" android:textStyle="bold" android:textColor="@color/gold_text"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Kata" android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginTop="18dp" android:text="Pintasan"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="10dp">
+                <LinearLayout android:id="@+id/shortcutLibrary" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_card_soft"
+                    android:padding="14dp" android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_book"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:text="@string/nav_library" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/shortcutPlanning" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_card_soft"
+                    android:padding="14dp" android:layout_marginLeft="10dp" android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_compass"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:text="@string/nav_planning" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/shortcutNotes" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:orientation="vertical" android:gravity="center" android:background="@drawable/bg_card_soft"
+                    android:padding="14dp" android:layout_marginLeft="10dp" android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="21dp" android:layout_height="21dp" android:src="@drawable/ic_note"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:text="Catatan" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

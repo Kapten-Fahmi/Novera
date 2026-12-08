@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp"
+        android:layout_marginLeft="0dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <TextView android:id="@+id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/title_appearance" android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingBottom="40dp">
+
+            <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="TEMA"/>
+            <LinearLayout android:id="@+id/optDark" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <LinearLayout android:id="@+id/optLight" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <LinearLayout android:id="@+id/optSystem" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+            <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="18dp" android:text="BAHASA"/>
+            <LinearLayout android:id="@+id/rowLang" style="@style/Widget.Novera.Row" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:background="@drawable/bg_note_cyan" android:padding="12dp" android:layout_marginTop="14dp">
+                <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginTop="2dp"
+                    android:src="@drawable/ic_info" app:tint="@color/cyan" android:contentDescription="@null"/>
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginLeft="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
+                    android:textColor="@color/text_secondary"
+                    android:text="Tema gelap adalah identitas utama Novera. Tema terang dibuat khusus (bukan sekadar dibalik). Aksen emas tetap menjaga kontras di kedua tema."/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

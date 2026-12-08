@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spacing 4pt scale, radius, touch target, dan type scale Novera. -->
+<resources>
+    <!-- spacing -->
+    <dimen name="sp_xs">4dp</dimen>
+    <dimen name="sp_sm">8dp</dimen>
+    <dimen name="sp_md">12dp</dimen>
+    <dimen name="sp_lg">16dp</dimen>
+    <dimen name="sp_xl">20dp</dimen>
+    <dimen name="sp_xxl">24dp</dimen>
+    <dimen name="sp_xxxl">32dp</dimen>
+    <dimen name="screen_pad">20dp</dimen>
+
+    <!-- radius -->
+    <dimen name="r_sm">8dp</dimen>
+    <dimen name="r_md">12dp</dimen>
+    <dimen name="r_lg">16dp</dimen>
+    <dimen name="r_xl">20dp</dimen>
+    <dimen name="r_chip">99dp</dimen>
+
+    <!-- komponen -->
+    <dimen name="btn_height">48dp</dimen>
+    <dimen name="btn_height_sm">40dp</dimen>
+    <dimen name="field_height">48dp</dimen>
+    <dimen name="touch_min">44dp</dimen>
+    <dimen name="icon_btn">44dp</dimen>
+    <dimen name="icon_std">20dp</dimen>
+    <dimen name="nav_height">62dp</dimen>
+    <dimen name="fab_size">56dp</dimen>
+    <dimen name="cover_w_grid">156dp</dimen>
+    <dimen name="cover_w_vol">108dp</dimen>
+    <dimen name="cover_w_card">42dp</dimen>
+    <dimen name="avatar_sm">20dp</dimen>
+    <dimen name="avatar_md">44dp</dimen>
+    <dimen name="avatar_lg">92dp</dimen>
+    <dimen name="topbar_height">56dp</dimen>
+
+    <!-- type scale -->
+    <dimen name="ts_display">26sp</dimen>
+    <dimen name="ts_title_lg">21sp</dimen>
+    <dimen name="ts_title">16sp</dimen>
+    <dimen name="ts_body_lg">15sp</dimen>
+    <dimen name="ts_body">14sp</dimen>
+    <dimen name="ts_body_sm">13sp</dimen>
+    <dimen name="ts_meta">12sp</dimen>
+    <dimen name="ts_label">11sp</dimen>
+    <dimen name="ts_editor">17sp</dimen>
+</resources>

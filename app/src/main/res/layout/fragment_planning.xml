@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg" android:scrollbars="none">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+        android:paddingBottom="110dp">
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:text="@string/nav_planning"
+            android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:text="Melihat pekerjaan, bukan menekan. Target bisa disembunyikan."
+            android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+
+        <!-- State kosong (pengguna baru) -->
+        <LinearLayout android:id="@+id/planState" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+
+        <!-- Konten utama -->
+        <LinearLayout android:id="@+id/planContent" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <!-- Target menulis opsional -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardTarget"
+            style="@style/Widget.Novera.Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:text="Target menulis mingguan — opsional" android:textSize="13.5sp"
+                        android:textStyle="bold" android:textColor="@color/text_primary"/>
+                    <TextView android:id="@+id/btnHideTarget" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="Sembunyikan" android:textColor="@color/gold_text" android:textStyle="bold"
+                        android:textSize="12sp" android:padding="4dp" android:background="?selectableItemBackground"/>
+                </LinearLayout>
+                <ProgressBar android:id="@+id/pbTarget" style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="10dp"
+                    android:progressDrawable="@drawable/bg_pbar_progress" android:max="100" android:progress="55"/>
+                <TextView android:id="@+id/tvTargetMeta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                    android:text="820 / 1.500 kata minggu ini (contoh)"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:text="Sedang Ditulis"/>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvPlanChapters"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:scrollbars="none"/>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Arc dalam Perencanaan"/>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvPlanArcs"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:scrollbars="none"/>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Catatan Tersemat"/>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvPlanNotes"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:scrollbars="none"/>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Aktivitas Terakhir"/>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvPlanActivity"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+            android:scrollbars="none"/>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

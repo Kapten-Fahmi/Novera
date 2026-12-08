@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp" android:paddingRight="8dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Catatan" android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+        <ImageButton android:id="@+id/btnPin" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_bookmark" app:tint="@color/gold_text"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="Pin catatan"/>
+        <ImageButton android:id="@+id/btnLink" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_link" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="Hubungkan ke proyek"/>
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingBottom="40dp">
+            <EditText android:id="@+id/etTitle" style="@style/Widget.Novera.Field"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Judul catatan" android:inputType="textCapSentences" android:maxLines="1"
+                android:textSize="17sp" android:textStyle="bold"/>
+            <EditText android:id="@+id/etBody" style="@style/Widget.Novera.Field"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:hint="Ide, referensi, potongan dialog…" android:inputType="textMultiLine|textCapSentences"
+                android:minLines="10" android:gravity="top"/>
+            <TextView android:id="@+id/tvRel" style="@style/TextAppearance.Novera.Meta"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

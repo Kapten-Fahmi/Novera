@@ -1,0 +1,30 @@
+# Gradle / Android Studio
+*.iml
+.gradle
+/local.properties
+local.properties
+/.idea
+.DS_Store
+/build
+app/build
+/captures
+.externalNativeBuild
+.cxx
+
+# Hasil build
+*.apk
+*.aab
+
+# ====== RAHASIA & PENANDATANGANAN — JANGAN PERNAH DI-COMMIT ======
+google-services.json
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+secrets.properties
+.env
+.env.*
+
+# Python (tools/)
+__pycache__/
+*.pyc

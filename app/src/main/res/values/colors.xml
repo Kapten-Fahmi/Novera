@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NOVERA DESIGN TOKENS — palet TERANG (default DayNight). Palet GELAP ada di values-night.
+     Identitas: navy midnight + emas hangat (aksen premium) + cyan (sekunder). -->
+<resources>
+    <color name="bg">#F5F3EE</color>
+    <color name="bg_deep">#EDEAE2</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_2">#F8F6F0</color>
+    <color name="surface_3">#EFECE3</color>
+    <color name="border">#E3DED1</color>
+    <color name="border_strong">#CBC4B0</color>
+
+    <color name="text_primary">#1A2338</color>
+    <color name="text_secondary">#59627A</color>
+    <color name="text_tertiary">#8B93A5</color>
+
+    <color name="gold">#C9A55C</color>
+    <color name="gold_strong">#D3AF67</color>
+    <color name="gold_text">#8A6B2C</color>
+    <color name="gold_ink">#241D0E</color>
+    <color name="gold_dim">#26B48C3C</color>
+    <color name="gold_line">#66A07C34</color>
+    <color name="gold_grad_start">#D3AF67</color>
+    <color name="gold_grad_end">#B98F45</color>
+
+    <color name="cyan">#2F6E8A</color>
+    <color name="cyan_dim">#1A2F6E8A</color>
+
+    <color name="success">#2F7D57</color>
+    <color name="success_dim">#1A2F7D57</color>
+    <color name="success_text">#2F7D57</color>
+    <color name="warning">#9A6B1F</color>
+    <color name="warning_dim">#1E9A6B1F</color>
+    <color name="warning_text">#9A6B1F</color>
+    <color name="error">#B94A42</color>
+    <color name="error_dim">#1AB94A42</color>
+    <color name="error_text">#B94A42</color>
+
+    <color name="scrim">#731A2030</color>
+
+    <!-- Cover art gradients (rasio 2:3, placeholder elegan) -->
+    <color name="cover_a_start">#31446E</color>
+    <color name="cover_a_end">#1C2A4E</color>
+    <color name="cover_b_start">#3C4E76</color>
+    <color name="cover_b_end">#232F55</color>
+    <color name="cover_c_start">#34567C</color>
+    <color name="cover_c_end">#1E3050</color>
+    <color name="cover_d_start">#4A4C82</color>
+    <color name="cover_d_end">#26285A</color>
+
+    <color name="ic_launcher_background">#0D1324</color>
+</resources>

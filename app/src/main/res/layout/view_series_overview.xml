@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scrollbars="none">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+        android:paddingTop="14dp" android:paddingBottom="40dp">
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="SINOPSIS"/>
+                <TextView android:id="@+id/tvDesc" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" android:textSize="13.5sp" android:lineSpacingExtra="3dp"
+                    android:textColor="@color/text_secondary"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:text="Progres menulis" android:textSize="13.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_primary"/>
+                    <TextView android:id="@+id/tvPct" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:textSize="12sp" android:textColor="@color/text_tertiary"/>
+                </LinearLayout>
+                <ProgressBar android:id="@+id/pbSeries" style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="10dp"
+                    android:progressDrawable="@drawable/bg_pbar_progress" android:max="100"/>
+                <TextView android:id="@+id/tvProgressMeta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="18dp">
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="Volume"/>
+            <TextView android:id="@+id/btnAddVolume" android:layout_width="wrap_content" android:layout_height="34dp"
+                android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp"
+                android:background="@drawable/bg_btn_soft" android:text="+ Tambah Volume"
+                android:textSize="12.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvVolumes"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:scrollbars="none"/>
+        <LinearLayout android:id="@+id/volEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone"/>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Aktivitas terakhir"/>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvActivity"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:scrollbars="none"/>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Jelajahi Series"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+            <LinearLayout android:id="@+id/quickStructure" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_card"
+                android:padding="12dp" android:foreground="?selectableItemBackground">
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_arc"
+                    app:tint="@color/gold_text" android:contentDescription="@null"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="8dp"
+                    android:text="Structure" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/quickTimeline" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_card"
+                android:padding="12dp" android:layout_marginLeft="10dp" android:foreground="?selectableItemBackground">
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_clock"
+                    app:tint="@color/gold_text" android:contentDescription="@null"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="8dp"
+                    android:text="Timeline" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

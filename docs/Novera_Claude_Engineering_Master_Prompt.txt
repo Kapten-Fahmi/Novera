@@ -1,0 +1,674 @@
+NOVERA — MASTER ENGINEERING PROMPT UNTUK CLAUDE
+Native Android Application | Kotlin + XML | Termux + GitHub Actions
+Versi dokumen: Engineering Handoff 1.0
+Tanggal acuan: 8 Desember 2026
+
+====================================================================
+A. PERAN, SUMBER KEBENARAN, DAN TUJUAN
+====================================================================
+
+Kamu bertugas sebagai Android Lead Engineer, Software Architect, Database Engineer, Authentication Engineer, dan QA Engineer untuk proyek Novera — Novel Writing Studio.
+
+Saya melampirkan dua berkas:
+1. Novera_Android_UI.zip — source code prototype native Android hasil Z.ai.
+2. Novera_Design_Handoff.pdf — spesifikasi UI/UX, design system, navigasi, alur pengguna, batas prototype, dan backlog engineering.
+
+BACA DAN PERIKSA KEDUA BERKAS TERSEBUT SEBELUM MENGUBAH KODE. Jangan mengarang struktur source code. Jadikan isi ZIP sebagai keadaan kode yang sebenarnya, dan PDF sebagai spesifikasi desain/produk yang harus dipertahankan. Bila ada konflik antara keduanya, catat konflik, prioritaskan maksud produk pada PDF, lalu perbaiki implementasi dengan perubahan sekecil mungkin terhadap desain.
+
+TUJUAN UTAMA:
+Mengubah prototype Novera menjadi aplikasi Android native yang benar-benar bekerja, dapat dipakai menulis novel secara offline, menyimpan data secara permanen, memiliki autentikasi akun, serta menyediakan backup dan pemulihan melalui Google Drive.
+
+Ini bukan permintaan untuk membuat website. Ini bukan permintaan untuk mengubah aplikasi menjadi Flutter, React Native, Jetpack Compose, atau WebView. Pertahankan Android Native klasik menggunakan Kotlin + XML.
+
+JANGAN mulai dengan menulis ulang seluruh aplikasi dari nol. Audit source code yang diberikan, pertahankan layout XML, drawable, design tokens, ikon, tema, navigasi, serta pola UI hasil Z.ai. Lakukan refactor hanya pada bagian yang diperlukan untuk membuat sistem nyata, aman, dapat diuji, dan mudah dikembangkan.
+
+Jika kamu bekerja dalam IDE/repository yang dapat diedit, lakukan perubahan langsung pada file proyek. Jangan hanya memberikan potongan kode. Bila ada keputusan eksternal yang hanya dapat dilakukan pemilik proyek (misalnya membuat Firebase project atau OAuth credentials), siapkan struktur integrasinya, dokumentasikan langkah setup, dan jangan membuat kredensial palsu.
+
+====================================================================
+B. IDENTITAS DAN ARAH PRODUK
+====================================================================
+
+Nama aplikasi       : Novera
+Nama lengkap        : Novera — Novel Writing Studio
+Tagline             : Build worlds. Write stories.
+Platform             : Android Native
+Bahasa UI awal       : Indonesia
+Lokalisasi berikutnya: Inggris (struktur strings.xml harus siap)
+Package              : com.novera.app
+minSdk               : 24 (Android 7.0)
+compileSdk/targetSdk : Saat ini 34 pada prototype. Jangan mengubah angka ini tanpa alasan teknis dan dokumentasi yang jelas.
+
+Identitas visual yang WAJIB dipertahankan:
+- Tema gelap midnight navy sebagai identitas utama.
+- Tema terang warm off-white yang dirancang khusus, bukan sekadar membalik warna tema gelap.
+- Emas hangat sebagai aksen premium, bukan untuk seluruh teks/tombol.
+- Cyan lembut untuk informasi sekunder dan navigasi.
+- Gaya premium, elegan, tenang, editorial, sedikit kosmik; terasa seperti perpustakaan digital modern, bukan dashboard admin atau game.
+- Launcher icon menggunakan konsep buku terbuka + huruf N + pena emas pada latar biru gelap.
+- Prioritas penggunaan satu tangan pada HP portrait.
+- Editor adalah pusat aplikasi dan harus memberikan ruang menulis paling luas.
+
+Token warna utama yang sudah ada:
+Tema GELAP (values-night/colors.xml):
+- bg #0B1020; bg_deep #080C18
+- surface #141D31; surface_2 #1B2740; surface_3 #22304D
+- border #2A3650; border_strong #3B4A6B
+- text_primary #F3F4F7; text_secondary #A6B0C3; text_tertiary #6F7B94
+- gold #D9B66F; gold_text #E4C47D; gold_ink #201A0B
+- cyan #80BFD8
+- success #5EB98A; warning #DFA257; error #E2726B
+
+Tema TERANG (values/colors.xml):
+- bg #F5F3EE; surface #FFFFFF
+- text_primary #1A2338; text_secondary #59627A
+- gold_text #8A6B2C
+- success #2F7D57; warning #9A6B1F; error #B94A42
+
+Jangan hard-code warna baru dalam layout atau Kotlin. Tambahkan token ke resources values dan values-night secara berpasangan jika warna tersebut berlaku di kedua tema. Pertahankan dimensi, radius, touch target, dan komponen yang telah didokumentasikan dalam PDF.
+
+====================================================================
+C. STRUKTUR PRODUK DAN ATURAN DATA YANG TIDAK BOLEH BERUBAH
+====================================================================
+
+Novera adalah studio menulis novel dan mengelola semesta fiksi. Novera bukan aplikasi catatan sederhana.
+
+Hierarki karya:
+Series
+  └── Volume (jumlah tidak dibatasi oleh batas buatan aplikasi)
+        └── Season (OPSIONAL)
+              ├── Prolog
+              ├── Arc 01
+              │     ├── Bab 01
+              │     ├── Bab 02
+              │     └── Bab berikutnya...
+              ├── Arc 02
+              │     └── Bab...
+              ├── Bab tanpa Arc
+              └── Epilog
+
+Aturan penting:
+1. Series adalah wadah utama untuk satu karya/serial.
+2. Volume berada di dalam Series. Setiap Volume mempunyai metadata dan COVER ART SENDIRI. Cover tidak boleh satu gambar global untuk semua Volume.
+3. Season bersifat opsional. Pengguna harus dapat menulis langsung tanpa Season.
+4. Arc adalah PENGELOMPOKAN Bab, bukan dokumen yang menyalin isi Bab. Menghapus Arc tidak boleh menghapus Bab di dalamnya. Pengguna dapat memindahkan Bab dari satu Arc ke Arc lain atau menjadikannya Bab tanpa Arc.
+5. Prolog dan Epilog adalah dokumen khusus dan tidak harus mempunyai nomor Bab biasa.
+6. Character Library bersifat global pada tingkat Series.
+7. Setiap Volume mempunyai roster karakter sendiri. Menambahkan karakter ke Volume berarti memilih profil yang sudah ada dari Character Library atau membuat profil baru. Menghapus karakter dari roster Volume tidak boleh menghapus profil global.
+8. Karakter dapat mempunyai beberapa versi penampilan/usia/keadaan yang terkait dengan Volume atau periode tertentu. Versi lama tidak boleh tertimpa ketika karakter berubah.
+9. Worldbuilding mencakup lokasi, organisasi, dunia/realm, sistem kekuatan, benda penting, tradisi, peristiwa/sejarah, dan kategori tambahan.
+10. Timeline mengelola urutan kejadian dan relasi dengan Bab, Arc, karakter, dan lokasi.
+11. Notes dapat disematkan, diberi label, dan dihubungkan ke entitas cerita.
+12. Pencarian global harus dapat mencari Series, Volume, Season, Arc, Bab, karakter, worldbuilding, timeline, dan catatan.
+
+PERHATIAN MODEL SEASON/ARC:
+Model prototype saat ini memiliki Arc.seasonId yang wajib (non-null), sementara Volume.useSeason membuat Season opsional. Ini berpotensi membuat Arc tidak dapat dibuat ketika Volume menggunakan mode tanpa Season. Perbaiki model agar Arc dapat berada langsung di Volume atau di dalam Season. Pilih model relasi yang jelas, misalnya Arc memiliki volumeId wajib dan seasonId nullable, atau solusi setara dengan foreign key yang benar. Jangan membuat Arc terlepas dari Volume. Pastikan Bab tanpa Season dan Bab tanpa Arc tetap dapat dibuat.
+
+====================================================================
+D. INVENTARIS PROTOTYPE YANG HARUS DIPERTAHANKAN
+====================================================================
+
+Folder utama source di ZIP adalah NoveraAndroid/.
+
+Konfigurasi sekarang:
+- Gradle Kotlin DSL.
+- Android Gradle Plugin 8.5.2.
+- Kotlin Android plugin 1.9.24.
+- Gradle distribution 8.7.
+- JDK 17.
+- compileSdk 34, minSdk 24, targetSdk 34.
+- applicationId com.novera.app.
+- versionName 0.9.0-demo.
+- Material Components, AppCompat, ConstraintLayout, RecyclerView.
+
+Source prototype mencakup:
+- Kotlin source untuk auth, main navigation, Series/Volume/Season/Arc/Bab, editor, characters, world, timeline, notes, search, backup, import/export, settings, adapters, dan utility.
+- 54 layout XML.
+- 120 drawable XML.
+- values dan values-night untuk design tokens.
+- AndroidManifest.xml.
+- GitHub Actions workflow android-ci.yml.
+- README.md.
+
+Semua layar dan perilaku demo yang sudah dibuat Z.ai harus dipertahankan selama integrasi. Jangan menghapus halaman yang belum memiliki backend. Implementasikan satu per satu hingga tombol tidak lagi sekadar menampilkan Toast atau dialog simulasi.
+
+MockData boleh tetap ada untuk preview/demo/testing, tetapi TIDAK BOLEH menjadi sumber data utama untuk akun produksi setelah Room selesai diintegrasikan. Pisahkan Demo Repository dari Production Repository.
+
+====================================================================
+E. TEMUAN AUDIT AWAL — WAJIB DITANGANI
+====================================================================
+
+Audit awal atas ZIP menunjukkan beberapa hal yang harus menjadi pekerjaan awal engineering. Ini temuan statis dari source, belum merupakan hasil Gradle build penuh.
+
+E1. Kemungkinan compile-blocking karena import Kotlin yang belum ada:
+- app/src/main/java/com/novera/app/ui/auth/OnboardingActivity.kt: memakai LinearLayout tetapi import android.widget.LinearLayout belum ada.
+- app/src/main/java/com/novera/app/ui/main/MainActivity.kt: memakai ImageButton tetapi import android.widget.ImageButton belum ada.
+- app/src/main/java/com/novera/app/util/Dialogs.kt: memakai ViewGroup.LayoutParams tetapi import android.view.ViewGroup belum ada.
+- app/src/main/java/com/novera/app/ui/series/VolumeActivity.kt: memakai ViewGroup.LayoutParams tetapi import android.view.ViewGroup belum ada; file ini juga memakai States tetapi belum mengimpor com.novera.app.util.States.
+- app/src/main/java/com/novera/app/ui/characters/VolumeCharactersActivity.kt: memakai TextView tetapi import android.widget.TextView belum ada.
+- app/src/main/java/com/novera/app/ui/characters/EditCharacterActivity.kt: memakai View tetapi import android.view.View belum ada.
+
+Verifikasi setiap item di atas, perbaiki, lalu lakukan pencarian seluruh source untuk import yang hilang, identifier yang tidak dikenal, resource yang tidak ditemukan, dan class manifest yang tidak tersedia. Jangan berhenti hanya setelah memperbaiki daftar ini; lakukan audit compile penuh.
+
+E2. Alur onboarding/auth salah arah:
+- SplashActivity saat ini selalu membuka OnboardingActivity.
+- OnboardingActivity.finishFlow() saat ini mengatur Flags.loggedIn = true dan langsung membuka MainActivity.
+- Akibatnya pengguna dapat melewati LoginActivity dan ConsentActivity.
+- Dokumen handoff mengharuskan urutan pengguna baru Splash -> Onboarding -> Login -> Consent -> Beranda.
+
+Perbaiki dengan session/first-run routing yang nyata. Onboarding selesai harus menuju Login, bukan langsung Main. Pengguna tidak boleh dianggap login hanya karena menekan Lewati atau Mulai. Consent harus disimpan dengan versi dokumen/persetujuan dan waktu persetujuan yang jelas. Pengguna lama yang sudah memiliki sesi sah dan sudah menyetujui versi kebijakan saat ini boleh langsung ke Beranda. Jika sesi kedaluwarsa, arahkan ke Login. Jangan memalsukan session state dengan object Flags in-memory.
+
+E3. Editor belum menyimpan secara permanen:
+- EditorActivity menggunakan MockData.world dan mengubah Chapter.content di memori.
+- Status autosave sekarang hanya simulasi Handler/postDelayed.
+- Editor menyimpan teks melalui toString(), sehingga formatting Spannable dapat hilang.
+- Undo/redo, version history, dan cloud status masih simulasi.
+
+Ganti dengan penyimpanan Room yang sungguh-sungguh, mekanisme save yang dapat dipulihkan setelah aplikasi ditutup paksa, dan format konten yang mempertahankan bold/italic/underline/quote/scene break. Jangan menyatakan tersimpan sebelum transaksi lokal berhasil.
+
+E4. Media/cover belum nyata:
+- Cover Volume sekarang menggunakan nilai placeholder integer/variant.
+- Tombol unggah cover hanya membuka Dialog simulasi.
+- Portrait karakter masih placeholder.
+
+Implementasikan pemilihan file/gambar dengan Android Photo Picker atau Storage Access Framework yang sesuai. Simpan media dengan metode yang tahan terhadap URI permission yang hilang (misalnya salin file ke app-private storage dan simpan relative path/metadata). Setiap Volume harus memiliki cover berbeda. Sertakan cover dan portrait pada backup/restore.
+
+E5. Model mock belum cocok untuk persistensi produksi:
+- ID demo saat ini memakai pola seperti s1/v1/c2 dan sebagian dibuat dari ukuran list + 1.
+- Gunakan ID stabil (UUID atau strategi unik lain) untuk produksi agar tidak tabrakan setelah penghapusan atau restore.
+- Relasi yang saat ini berupa List<String>, Pair, atau string perlu dimodelkan dengan foreign key/link table atau converter teruji.
+- Pastikan relasi Series-Volume-Season-Arc-Chapter dan Character-VolumeCharacter-Version dapat dimigrasikan tanpa kehilangan data.
+
+E6. Build/repository:
+- ZIP hanya berisi gradle/wrapper/gradle-wrapper.properties; tidak ditemukan gradlew, gradlew.bat, atau gradle-wrapper.jar.
+- Workflow saat ini memakai Gradle yang dipasang oleh GitHub Actions. Tambahkan Gradle Wrapper resmi yang cocok dengan Gradle 8.7 dan commit file wrapper lengkap.
+- ZIP membungkus proyek dalam folder NoveraAndroid/. Pastikan workflow bekerja dengan lokasi proyek sebenarnya. Idealnya contents NoveraAndroid menjadi root repository (settings.gradle.kts, build.gradle.kts, app/, .github/ berada di root). Jika tetap memakai folder NoveraAndroid/, set working-directory dan artifact path secara konsisten.
+- README merujuk ke Novera_Design_Handoff.docx, tetapi DOCX tersebut tidak ada di ZIP. Lampiran yang tersedia adalah Novera_Design_Handoff.pdf. Perbarui README agar merujuk ke PDF atau sertakan DOCX bila memang dibuat.
+- README mengklaim jumlah activity yang berbeda dari hitungan deklarasi AndroidManifest. Perbarui statistik dokumentasi agar sesuai dengan source aktual; jangan mempertahankan angka lama jika tidak akurat.
+
+E7. PDF handoff:
+- PDF berisi 13 halaman, spesifikasi teks/tabel yang cukup lengkap, bukan screenshot aplikasi.
+- Daftar isi tampak memiliki entri berulang untuk bagian pertama dan nomor halaman yang belum diperbarui. Perbaiki DOCX sumber/ekspor PDF bila dokumen ini akan diterbitkan ulang. Untuk engineering, gunakan isi dan nomor bagian, bukan mengandalkan nomor halaman TOC yang keliru.
+
+====================================================================
+F. ARSITEKTUR ENGINEERING YANG DIHARAPKAN
+====================================================================
+
+Gunakan arsitektur modular yang wajar untuk aplikasi Android native. Jangan membuat abstraksi terlalu rumit, tetapi pisahkan UI, domain/data, auth, backup, dan file I/O agar dapat diuji.
+
+Rekomendasi lapisan:
+- UI: Activity, Fragment, XML, RecyclerView Adapter, dialog/sheet yang sudah ada.
+- Presentation: ViewModel + lifecycle-aware state (StateFlow/LiveData) bila diperlukan.
+- Domain: use cases/validasi aturan bisnis yang penting.
+- Data: Repository interfaces + implementation.
+- Local persistence: Room database + DAO + migrations.
+- Preferences/session: DataStore Preferences (atau SharedPreferences jika ada alasan, tetapi jangan menyimpan rahasia di sini).
+- Background jobs: WorkManager untuk backup otomatis dan pekerjaan tertunda.
+- Cloud: modul Google Drive repository terpisah.
+- Authentication: modul Auth repository terpisah.
+
+Pertahankan package com.novera.app dan layout/resource names selama mungkin agar perubahan UI minimal.
+
+Tambahkan dependencies berdasarkan dokumentasi resmi yang terbaru dan versi yang kompatibel dengan AGP/Kotlin/Gradle proyek. Pin versi yang digunakan. Jangan mengambil versi acak atau menggunakan library deprecated.
+
+Room:
+- Buat entity, DAO, database class, type converters yang diperlukan, repository, dan dependency injection sederhana (manual DI boleh pada tahap awal; jangan wajibkan framework DI besar tanpa alasan).
+- Database harus memiliki schema version dan migration eksplisit.
+- Jangan memakai fallbackToDestructiveMigration untuk data pengguna.
+- Aktifkan export schema dan simpan schema migration yang dibutuhkan.
+- Gunakan Flow untuk observasi data, suspend functions untuk operasi database, dan dispatcher IO.
+- Gunakan transaction untuk operasi multi-entitas.
+- Tambahkan foreign keys dan indexes pada relasi yang sering dicari.
+
+Entitas minimal yang perlu dipertimbangkan:
+1. SeriesEntity
+2. VolumeEntity
+3. SeasonEntity
+4. ArcEntity (dapat berada langsung di Volume atau di bawah Season)
+5. ChapterEntity (kind: PROLOG/BAB/EPILOG, nomor nullable untuk dokumen khusus)
+6. CharacterEntity (profil utama tingkat Series)
+7. CharacterAppearanceVersionEntity
+8. VolumeCharacterCrossRef (roster per Volume, role dan version pilihan)
+9. WorldEntryEntity
+10. TimelineEventEntity
+11. NoteEntity
+12. tabel relasi untuk karakter/lokasi/bab/arc/timeline/note bila diperlukan.
+13. App/account settings yang benar-benar perlu dipersist.
+
+Semua entitas harus memiliki ID stabil. Tambahkan createdAt/updatedAt sebagai timestamp yang konsisten, sortOrder, dan status bila dibutuhkan. Gunakan foreign key dan onDelete yang sesuai. Penghapusan Series/Volume dapat menghapus subtree sesuai konfirmasi, tetapi penghapusan Arc atau Season TIDAK BOLEH diam-diam menghapus Bab; pindahkan Bab ke parent tanpa Arc/Season atau minta pilihan pengguna.
+
+Jangan menganggap bahwa backup file = sinkronisasi real-time. Bangun backup/restore yang dapat dipercaya terlebih dahulu. Sinkronisasi multi-perangkat merupakan komponen terpisah dengan queue dan resolusi konflik yang harus didokumentasikan. Jangan melakukan last-write-wins secara diam-diam pada naskah panjang. Jika ada konflik dua versi Bab, pertahankan kedua versi/berikan salinan konflik dan biarkan pengguna memutuskan.
+
+====================================================================
+G. EDITOR NOVEL — FITUR PALING PENTING
+====================================================================
+
+Editor adalah prioritas tertinggi setelah database dasar tersedia. Editor harus stabil untuk dokumen panjang dan penggunaan harian.
+
+Fitur wajib:
+- Menulis/mengedit teks Bab/Prolog/Epilog.
+- Autosave ke database lokal dengan debounce yang wajar.
+- Flush pending save ketika onPause/onStop dan sebelum navigasi keluar.
+- Status simpan yang jujur.
+- Penghitung kata dan karakter yang terbarui.
+- Bold, italic, underline, quote, scene break.
+- Undo/redo yang nyata (bukan Toast simulasi).
+- Temukan & ganti, termasuk penggantian satu per satu dan semua.
+- Tema kertas editor Gelap/Sepia/Terang terpisah dari tema aplikasi.
+- Line spacing dan ukuran font.
+- Mode fokus.
+- Catatan internal Bab.
+- Navigasi Bab sebelumnya/berikutnya.
+- Breadcrumb/path lokasi Series/Volume/Season/Arc.
+- State ketika aplikasi dihentikan/dibuka lagi: isi dan formatting tetap ada.
+
+Pilih dan dokumentasikan satu format penyimpanan rich text yang tahan lama. Plain String dari Spannable.toString() TIDAK CUKUP untuk mempertahankan formatting. Pertimbangkan model dokumen terstruktur atau serialisasi yang dapat mempertahankan marks/blocks dan bisa dikonversi ke TXT/Markdown/DOCX/PDF. Hindari HTML mentah yang tidak tervalidasi. Pastikan round-trip save/load mempertahankan konten.
+
+Aturan status penyimpanan:
+1. Tersimpan lokal: hanya setelah Room commit berhasil.
+2. Menunggu sinkronisasi: perubahan lokal tersimpan dan antre menunggu cloud.
+3. Tersinkron ke cloud: hanya setelah upload/konfirmasi remote berhasil.
+4. Gagal/Offline: jelaskan bahwa data aman lokal jika memang sudah commit, tetapi belum tersinkron.
+
+Jangan tampilkan status Cloud Synced hanya karena ada koneksi internet atau karena timer selesai. Jangan pernah menghapus konten ketika save gagal. Berikan indikator error dan aksi retry.
+
+Untuk teks yang sangat panjang, hindari operasi berat di main thread, jangan melakukan query per karakter, dan lakukan penghitungan kata dengan efisien. Tambahkan test untuk save/load, format, word count, replace, dan recovery.
+
+====================================================================
+H. AUTENTIKASI DAN ALUR FIRST-RUN
+====================================================================
+
+Pengguna baru harus melalui alur:
+Splash -> Onboarding (3 slide, dapat dilewati) -> Login/Registrasi -> Consent -> Beranda.
+
+Pilihan login yang dikehendaki:
+- Masuk/daftar menggunakan email + password.
+- Masuk menggunakan akun Google.
+- Reset password.
+- Verifikasi email untuk registrasi email jika backend/provider mendukung.
+- Session yang persisten dan logout yang benar.
+
+Gunakan provider autentikasi yang aman dan terpelihara. Firebase Authentication dapat menjadi pilihan implementasi default karena mendukung email/password dan Google federated sign-in, tetapi periksa dokumentasi resmi dan compatibility sebelum menambahkan library. Jangan menggunakan API lama yang sudah deprecated bila ada alur resmi yang lebih baru.
+
+Jika memakai Firebase:
+- Siapkan interface AuthRepository dan implementasi provider.
+- Email/password sign-up, sign-in, email verification, password reset, auth state, sign-out.
+- Google Sign-In memakai Credential Manager/Google Identity sesuai dokumentasi resmi terbaru, lalu menukar ID token secara aman dengan provider auth.
+- Jangan mengarang google-services.json, client ID, Web Client ID, SHA certificate, API key, atau credential lain.
+- Sediakan contoh konfigurasi yang aman, .gitignore yang benar, dan panduan langkah demi langkah membuat project/config pada Firebase Console.
+- Jika file konfigurasi belum tersedia, proyek tetap dapat di-build dalam development mode dengan integrasi yang jelas berstatus setup required. Jangan mengaktifkan login palsu pada release build.
+
+Google Sign-In untuk identitas dan otorisasi Google Drive adalah dua hak akses yang berbeda. Jangan menganggap pengguna yang login Google otomatis memberikan izin Drive. Minta authorization Drive hanya ketika pengguna menghubungkan Backup & Cloud, jelaskan tujuan akses, dan gunakan scope paling sempit yang memadai.
+
+Consent:
+- Checkbox wajib dicentang secara manual.
+- Simpan consent version, timestamp, dan user/account yang menyetujuinya.
+- Jika versi Terms/Privacy berubah dan perlu persetujuan ulang, arahkan pengguna ke Consent sebelum fitur akun/cloud dilanjutkan.
+- Jangan membuat klaim legal yang tidak diberikan pemilik produk. Beri placeholder draft yang jelas perlu ditinjau.
+
+Session & offline:
+- Setelah login pertama berhasil, pengguna tetap dapat menulis offline selama aplikasi memiliki data lokal dan sesi lokal masih dapat dianggap valid.
+- Tidak boleh mewajibkan internet setiap kali membuka editor.
+- Jangan simpan password plaintext.
+- Token dan kredensial jangan diletakkan dalam source code, log, README, atau SharedPreferences biasa.
+- Pisahkan data lokal berdasarkan accountId agar akun yang berbeda tidak saling melihat naskah.
+- Logout jangan otomatis menghapus karya lokal. Tampilkan pilihan yang jelas tentang data lokal dan akun.
+- Saat berpindah akun, cegah kebocoran data antar pengguna.
+
+====================================================================
+I. GOOGLE DRIVE BACKUP & RESTORE
+====================================================================
+
+Implementasikan Backup & Cloud nyata setelah Room dan auth stabil.
+
+Fitur:
+- Hubungkan akun Google Drive secara eksplisit.
+- Tampilkan status koneksi yang sebenarnya.
+- Backup sekarang.
+- Backup otomatis dengan interval yang dapat diatur.
+- Opsi Wi-Fi only.
+- Riwayat backup: tanggal, ukuran, status, versi format, dan jenis backup.
+- Restore backup tertentu setelah konfirmasi dampak.
+- Retry untuk kegagalan upload/download.
+- Tampilkan error yang bisa dipahami pengguna.
+- Pengguna bisa mengekspor file backup ke lokasi yang dipilihnya melalui SAF.
+
+Gunakan Google Drive API dan dokumentasi resmi terkini. Pilih scope paling minimal. Untuk backup private aplikasi, evaluasi appDataFolder (folder app-private yang tidak tampak seperti file Drive biasa) dan jelaskan perilakunya dalam UI. Jika pengguna perlu file terlihat dan dapat dikelola langsung di Drive, gunakan mekanisme folder/file yang sesuai dengan scope minimum. Jangan meminta full Drive access tanpa alasan.
+
+Bentuk backup harus versioned dan portable. Format yang disarankan: arsip .novera berbasis ZIP yang berisi manifest.json (schemaVersion, appVersion, timestamp, account metadata minimal, checksum), data ekspor terstruktur, dan folder assets untuk cover/portrait. Jangan memasukkan access token, password, secret, atau data sensitif autentikasi.
+
+Keamanan dan integritas backup:
+- Validasi ukuran, struktur arsip, versi schema, dan checksum sebelum restore.
+- Restore harus memiliki preview: isi/jenis data yang akan diganti atau ditambahkan.
+- Buat backup lokal sementara sebelum restore yang destruktif.
+- Gunakan transaksi/strategi atomic restore; jangan meninggalkan database setengah ter-restore.
+- Jangan menimpa database lokal sebelum file lolos validasi penuh.
+- Tangani backup korup, versi aplikasi lebih lama/baru, file terpotong, jaringan putus, dan ruang penyimpanan tidak cukup.
+- Jangan menampilkan restore berhasil sebelum verifikasi dan commit tuntas.
+
+Gunakan WorkManager untuk backup otomatis dengan constraint koneksi dan Wi-Fi sesuai preferensi. Pastikan pekerjaan unik agar tidak ada backup ganda yang berjalan bersamaan. Terapkan retry/backoff.
+
+CATATAN: backup snapshot tidak otomatis sama dengan sinkronisasi dua arah. Implementasikan backup/restore dengan baik terlebih dahulu. Jika membuat sync multi-device, pisahkan status/komponen dan jangan mengklaim sync aktif sampai benar-benar diuji. Jangan pernah overwrite Bab yang berkonflik tanpa menyimpan salinan kedua atau meminta keputusan pengguna.
+
+====================================================================
+J. MEDIA, FILE SYSTEM, COVER ART, DAN KARAKTER
+====================================================================
+
+Cover Volume:
+- Tiap Volume memiliki cover sendiri dan bisa berbeda dari Volume lain.
+- Pengguna dapat memilih gambar dari perangkat.
+- Tampilkan preview crop/rasio 2:3 tanpa merusak file asli.
+- Simpan referensi/path yang stabil dan metadata (mime type, ukuran, waktu).
+- Pastikan cover tetap muncul setelah aplikasi restart dan setelah restore.
+
+Character portrait:
+- Pilih gambar dari perangkat.
+- Setiap Character Library dapat memiliki portrait utama.
+- Version penampilan dapat memiliki gambar sendiri jika diperlukan.
+- Pastikan versi karakter lama tetap bisa ditinjau.
+
+Jangan hanya menyimpan ID resource drawable placeholder untuk gambar pengguna. Simpan path media yang dikelola aplikasi atau URI dengan permission yang benar. Backup menyertakan file media dan manifest relasinya.
+
+Gunakan Android Photo Picker atau Storage Access Framework/Activity Result API yang sesuai. Jangan meminta READ_EXTERNAL_STORAGE/WRITE_EXTERNAL_STORAGE lama jika tidak dibutuhkan. Tangani gambar besar dengan decoding/resizing yang hemat memori.
+
+====================================================================
+K. IMPORT / EXPORT
+====================================================================
+
+Implementasikan alur file nyata menggunakan Storage Access Framework:
+- Import TXT.
+- Import Markdown (.md).
+- Import DOCX.
+- Import PDF untuk ekstraksi teks bila library Android yang dipilih dapat melakukannya dengan benar.
+- Export TXT dan Markdown.
+- Export PDF.
+- Export DOCX.
+- EPUB tetap berstatus Direncanakan sampai library/format diuji dan dipilih.
+
+Jangan mengklaim format sudah didukung jika hanya menampilkan progress palsu. Untuk PDF, pertahankan heading dan paragraf dengan pagination yang wajar. Untuk DOCX, gunakan library yang benar-benar kompatibel dengan Android dan dokumentasikan ukuran/dependency. Bila ada format yang perlu ditunda, UI harus menandainya secara jujur dan README menjelaskan statusnya.
+
+Saat import, tampilkan preview/metadata, pilihan target Series/Volume, validasi encoding, dan perlindungan terhadap konten kosong/format tidak didukung. Saat export, pengguna bisa memilih folder/nama file melalui system picker.
+
+====================================================================
+L. KEAMANAN, PRIVASI, DAN KEANDALAN
+====================================================================
+
+- Jangan pernah hard-code secret/credential/API token.
+- Jangan tulis password, access token, ID token, atau isi novel ke logcat.
+- Gunakan HTTPS untuk setiap komunikasi jaringan.
+- Gunakan least-privilege permission dan OAuth scopes.
+- Lindungi token menggunakan mekanisme credential yang sesuai; jangan menyimpan token mentah dalam file biasa.
+- Pertimbangkan enkripsi database/backup bila layak, tetapi jangan mengorbankan reliability atau membuat fitur tidak bisa dipulihkan. Jika menerapkan enkripsi, dokumentasikan pengelolaan kunci dengan Android Keystore dan mekanisme restore/pergantian perangkat.
+- Data novel adalah data privat pengguna. Jangan mengirim naskah ke server pihak ketiga kecuali fitur dan consent memang mengharuskannya.
+- Jangan menambahkan analytics/ads/AI service tanpa persetujuan dan dokumentasi.
+- Tangani permission denied, low storage, process death, app update, data migration, network loss, dan akun yang dicabut aksesnya.
+- Tindakan destruktif wajib menggunakan dialog yang menjelaskan dampak.
+- Hindari penghapusan berantai yang tak disengaja.
+- Semua error harus bisa dipulihkan atau dijelaskan; jangan force-close.
+
+====================================================================
+M. GITHUB ACTIONS, GRADLE, DAN WORKFLOW APK
+====================================================================
+
+Target pengguna membangun aplikasi dari HP Android menggunakan Termux dan GitHub. Proses build berat dapat dilakukan oleh GitHub Actions.
+
+Perbaiki/build workflow agar:
+1. Menggunakan JDK 17.
+2. Menggunakan Gradle Wrapper proyek yang benar.
+3. Menggunakan Android SDK/build-tools/platform yang sesuai dengan compileSdk.
+4. Menjalankan pemeriksaan resource/compile.
+5. Menjalankan unit tests.
+6. Menjalankan lint.
+7. Membangun debug APK.
+8. Mengunggah artifact APK dengan nama yang jelas dan path yang benar.
+9. Menampilkan error build yang lengkap bila gagal.
+
+Tambahkan workflow step yang relevan seperti:
+- ./gradlew --version
+- ./gradlew clean testDebugUnitTest lintDebug assembleDebug
+- upload artifact app/build/outputs/apk/debug/*.apk
+
+Sesuaikan path jika project tetap berada di folder NoveraAndroid. Jangan memakai path yang tidak cocok dengan struktur repository.
+
+Tambahkan Gradle Wrapper lengkap: gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar, dan gradle-wrapper.properties yang konsisten dengan Gradle 8.7 (atau versi kompatibel yang dipilih setelah diuji). Commit wrapper ke repository.
+
+Untuk release APK/AAB:
+- Jangan menandatangani release memakai debug key.
+- Sediakan konfigurasi release signing melalui GitHub Secrets/CI secrets.
+- Jangan menyimpan keystore atau password ke repository.
+- Jika secrets belum diatur, release build tidak boleh berpura-pura production-ready; dokumentasikan langkah setup.
+
+Tambahkan README yang benar-benar sesuai dengan proyek:
+- Struktur direktori aktual.
+- Cara build di Termux.
+- Cara build di GitHub Actions.
+- Cara mengambil APK artifact.
+- Cara mengatur Firebase/Google OAuth/Drive.
+- Fitur yang sudah nyata dan yang belum tersedia.
+- Cara backup/restore dan keterbatasannya.
+- Versi Gradle/JDK/SDK yang diuji.
+
+====================================================================
+N. PENGUJIAN DAN KRITERIA PENERIMAAN
+====================================================================
+
+Jangan menganggap pekerjaan selesai hanya karena APK berhasil dibuat. Perlu build + test + pemeriksaan alur pengguna.
+
+Build/Static checks:
+- Project Gradle sync/build berhasil dari clean checkout.
+- Seluruh Kotlin compile.
+- Semua XML/resource bisa diproses AAPT.
+- Semua activity/fragment yang dirujuk Manifest tersedia.
+- Tidak ada resource ID/layout/drawable/string/style yang hilang.
+- Lint tidak memiliki error blocker yang belum ditangani.
+- Unit tests berhasil.
+- GitHub Actions berhasil dari repository root.
+
+Auth tests:
+- First-run onboarding -> login -> consent -> home.
+- Email sign-up dan email sign-in.
+- Validasi field.
+- Google sign-in success/cancel/failure.
+- Email verification/reset flow.
+- Session restored setelah restart.
+- Logout dan account switching tidak membocorkan data.
+- App tidak melewati auth/consent secara otomatis.
+
+Data/structure tests:
+- Buat Series.
+- Buat beberapa Volume dengan cover yang berbeda.
+- Buat Season atau pilih tanpa Season.
+- Buat Arc pada struktur Season dan dukung struktur no-Season.
+- Buat Prolog, Bab di dalam Arc, Bab tanpa Arc, dan Epilog.
+- Pindahkan Bab antar-Arc.
+- Hapus Arc tanpa menghapus Bab.
+- Hapus Season tanpa menghapus dokumen secara diam-diam.
+- Buat Character di Library Series, tambahkan ke beberapa Volume, buat versi penampilan, dan hapus dari roster tanpa menghapus profil.
+- Tambah/edit/hapus World entries, Timeline events, dan Notes.
+- Data tetap ada setelah process death dan restart.
+
+Editor tests:
+- Tulis naskah panjang.
+- Autosave dan paksa tutup/reopen.
+- Formatting tetap terjaga setelah save/load.
+- Undo/redo.
+- Find/replace one/all.
+- Word/character count.
+- Perubahan saat offline tetap aman lokal.
+- Status cloud tidak pernah false-positive.
+
+Media/import/export tests:
+- Cover berbeda per Volume tetap ada setelah restart.
+- Portrait karakter tetap ada setelah restart.
+- Backup/restore menyertakan media.
+- Import/export masing-masing format yang ditandai tersedia.
+- Izin file ditolak dan file rusak ditangani tanpa crash.
+
+Backup tests:
+- Manual backup.
+- Scheduled backup.
+- Wi-Fi only.
+- Upload interruption/retry.
+- Restore dari backup valid.
+- Restore dari file rusak/versi tidak didukung ditolak dengan pesan aman.
+- Backup lokal sebelum restore destructive.
+- Konflik tidak menimpa naskah diam-diam.
+
+UX/accessibility tests:
+- HP portrait ukuran kecil.
+- Keyboard Android tidak menutupi field/editor.
+- Touch target minimum sekitar 44dp.
+- Tema gelap dan terang.
+- State empty/loading/error/offline/success.
+- TalkBack contentDescription pada tombol ikon.
+- Tampilan tetap terbaca pada ukuran font sistem lebih besar.
+
+====================================================================
+O. URUTAN PENGERJAAN — WAJIB BERTAHAP
+====================================================================
+
+Jangan implementasikan semua hal sekaligus dalam satu perubahan besar tanpa checkpoint. Bagi pekerjaan menjadi milestone berikut dan pastikan aplikasi tetap dapat dibangun setiap kali milestone selesai.
+
+MILESTONE 0 — REPOSITORY AUDIT & BASELINE BUILD
+- Baca ZIP dan PDF.
+- Buat inventory file.
+- Audit package, Manifest, Gradle, resources, XML, imports, navigation, and dependencies.
+- Perbaiki compile blockers yang sudah ditemukan.
+- Buat/benarkan Gradle Wrapper.
+- Perbaiki workflow root/path.
+- Build debug APK dari clean checkout.
+- Jalankan lint dan tests dasar.
+- Catat blocker dan hasil build nyata. Jangan klaim build berhasil jika tidak dijalankan.
+
+MILESTONE 1 — DATA FOUNDATION
+- Implementasikan Room entities/DAO/database/migrations.
+- Repository + Flow + dispatcher IO.
+- UUID dan relasi yang tepat.
+- Perbaiki model Season opsional/Arc.
+- Pisahkan mock dan production repository.
+- Tests CRUD dan relasi.
+
+MILESTONE 2 — APP NAVIGATION + AUTH
+- Perbaiki first-run routing.
+- Implementasikan AuthRepository/provider.
+- Email/password, Google sign-in, verification/reset bila tersedia di backend.
+- Consent versioning.
+- Session restore/logout/account isolation.
+- Setup documentation untuk Firebase/OAuth yang membutuhkan tindakan pemilik akun.
+- Build + tests.
+
+MILESTONE 3 — SERIES / VOLUME / SEASON / ARC / CHAPTER CRUD
+- Sambungkan semua form dan detail screen ke Room repository.
+- Validasi nomor, judul, parent relation.
+- Tangani edit/hapus/move dengan transaksi.
+- Season opsional dan Arc parent yang benar.
+- Tetap pertahankan layout XML.
+
+MILESTONE 4 — EDITOR REAL PERSISTENCE
+- Save/load konten.
+- Rich-text serialization.
+- Autosave + lifecycle flush.
+- Word/character counter, formatting, undo/redo, search/replace, focus, typography, notes, navigation.
+- Empat status storage yang truthful.
+- Stress test naskah panjang.
+
+MILESTONE 5 — CHARACTER LIBRARY, WORLD, TIMELINE, NOTES, SEARCH
+- CRUD nyata seluruh data.
+- Roster Volume dan character versions.
+- Relasi timeline/notes.
+- Global search dari database.
+- Tests dan empty state.
+
+MILESTONE 6 — COVER / PORTRAIT / FILE STORAGE
+- Photo picker/SAF.
+- Simpan media ke lokasi private yang stabil.
+- Cover art per Volume.
+- Character portrait/per-version image.
+- Clean-up media yang tidak lagi dipakai.
+
+MILESTONE 7 — GOOGLE DRIVE BACKUP & RESTORE
+- Drive authorization.
+- Versioned backup format.
+- Manual backup/restore.
+- WorkManager automatic backup.
+- Integrity validation, retries, conflict safety, logs/status.
+
+MILESTONE 8 — IMPORT / EXPORT
+- TXT/MD first.
+- PDF export and supported PDF text import.
+- DOCX import/export with compatible library.
+- EPUB stays planned unless implemented and tested.
+
+MILESTONE 9 — FINAL QA, PERFORMANCE, DOCUMENTATION, RELEASE
+- Full clean build.
+- Full test suite.
+- Lint.
+- Manual/device test checklist.
+- README and engineering handoff update.
+- Debug APK artifact.
+- Release signing guide (no secrets committed).
+
+Setiap milestone harus menghasilkan ringkasan file yang diubah, fitur yang benar-benar selesai, test yang dijalankan, hasil build, dan item yang masih membutuhkan konfigurasi eksternal.
+
+====================================================================
+P. ATURAN PENTING SELAMA ENGINEERING
+====================================================================
+
+1. Jangan menghapus atau merombak design system Z.ai tanpa alasan teknis.
+2. Jangan mengganti Kotlin/XML dengan teknologi web atau Compose.
+3. Jangan menjadikan tombol penting sebagai Toast/dialog simulasi setelah fitur tersebut masuk milestone implementasi.
+4. Jangan mengklaim Google login, Drive backup, offline save, import/export, atau sync sudah berfungsi sebelum benar-benar diuji.
+5. Jangan memasukkan kredensial, API key, OAuth secrets, Firebase private data, atau keystore ke source code.
+6. Jangan menghapus MockData sebelum ada repository nyata dan jalur demo/test pengganti.
+7. Jangan gunakan destructive migration.
+8. Jangan menimpa naskah pengguna ketika ada konflik.
+9. Jangan menghapus Bab saat Arc/Season dihapus kecuali pengguna memilih tindakan destruktif yang jelas dan telah mengonfirmasi dampaknya.
+10. Jangan menyimpan gambar pengguna hanya sebagai drawable variant integer.
+11. Semua UI string baru harus masuk strings.xml; jangan menambah string literal yang tersebar di Kotlin bila dapat dilokalisasi.
+12. Pertahankan state dark/light/system dan editor paper theme yang terpisah.
+13. Pastikan loading/error/empty/offline states memiliki makna dan tindakan retry yang benar.
+14. Gunakan dependency yang terpelihara, sesuai Android 7.0+, dan kompatibel dengan proyek.
+15. Gunakan background thread untuk file/database/network; jangan blokir main thread.
+16. Jangan mengklaim telah menguji pada perangkat fisik bila tidak benar-benar dilakukan.
+17. Jangan menulis seluruh source code di satu file besar. Pertahankan modularitas.
+18. Jangan mengubah applicationId com.novera.app tanpa instruksi eksplisit, karena akan memengaruhi identitas paket dan pembaruan APK.
+19. Tingkatkan versionCode/versionName secara benar saat menyiapkan release, bukan setiap build debug secara acak.
+20. Beri tahu pemilik proyek setiap kali tindakan manual di Firebase Console, Google Cloud Console, GitHub Secrets, atau perangkat Android diperlukan.
+
+====================================================================
+Q. OUTPUT YANG HARUS KAMU SERAHKAN
+====================================================================
+
+Pada setiap milestone, berikan:
+- Ringkasan apa yang dikerjakan.
+- Daftar file baru/diubah.
+- Penjelasan arsitektur dan keputusan penting.
+- Hasil perintah build/test/lint yang benar-benar dijalankan.
+- Error yang belum diselesaikan (jangan disembunyikan).
+- Setup manual yang perlu dilakukan pemilik proyek.
+
+Pada tahap akhir, serahkan:
+1. Source project Novera yang lengkap dan dapat dibangun.
+2. Gradle Wrapper lengkap.
+3. Room schema dan migrations.
+4. Auth integration + panduan konfigurasi provider.
+5. Google Drive backup/restore yang benar-benar berfungsi atau status jelas bila belum dapat diaktifkan tanpa konfigurasi eksternal.
+6. Import/export yang benar-benar berfungsi untuk format yang dinyatakan didukung.
+7. GitHub Actions workflow yang berhasil membangun APK.
+8. README.md yang sesuai source aktual.
+9. ENGINEERING_HANDOFF.md yang mencatat arsitektur, database, auth, backup, permission, build, test, dan known limitations.
+10. Debug APK sebagai artifact CI, dan release signing guide yang aman.
+
+====================================================================
+R. MULAI SEKARANG
+====================================================================
+
+Langkah pertama yang harus kamu lakukan:
+1. Konfirmasi bahwa kamu telah membaca ZIP dan PDF yang dilampirkan.
+2. Tampilkan audit singkat struktur dan masalah yang kamu temukan.
+3. Mulai MILESTONE 0: perbaiki compile blockers, wrapper, dan CI path.
+4. Jalankan clean build dan tampilkan hasil sebenarnya.
+5. Setelah baseline build stabil, lanjutkan ke Milestone 1 secara berurutan.
+
+Prioritas tertinggi Novera adalah menjaga naskah pengguna tetap aman. UI yang indah tidak boleh mengorbankan data. Setiap perubahan harus mempertahankan pengalaman visual Novera yang dibuat Z.ai sambil mengubah simulasi menjadi sistem Android yang sungguh-sungguh bekerja.
+
+AKHIR MASTER PROMPT

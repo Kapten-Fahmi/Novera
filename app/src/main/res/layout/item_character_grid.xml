@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kartu karakter (grid Library) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:gravity="center_horizontal"
+    android:background="@drawable/bg_card" android:padding="14dp">
+
+    <TextView android:id="@+id/avatar" android:layout_width="64dp" android:layout_height="64dp"
+        android:gravity="center" android:textSize="22sp" android:textStyle="bold"
+        android:textColor="#F2E8CF" android:background="@drawable/bg_avatar_0"
+        android:contentDescription="@string/cd_avatar"/>
+
+    <TextView android:id="@+id/tvName" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:gravity="center" android:textSize="13.5sp"
+        android:textStyle="bold" android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
+
+    <TextView android:id="@+id/tvRole" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:textSize="10.5sp" android:textStyle="bold"
+        android:textColor="@color/cyan" android:background="@drawable/bg_badge_demo"
+        android:paddingLeft="8dp" android:paddingRight="8dp" android:paddingTop="3dp" android:paddingBottom="3dp"/>
+
+    <TextView android:id="@+id/tvMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:gravity="center" android:textSize="11sp"
+        android:textColor="@color/text_tertiary"/>
+</LinearLayout>

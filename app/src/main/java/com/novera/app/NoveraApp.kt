@@ -1,0 +1,33 @@
+package com.novera.app
+
+import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
+import com.novera.app.data.Flags
+
+/**
+ * Novera — Novel Writing Studio (Prototype UI Native Android).
+ * Tema gelap adalah default identitas; tema terang mengikuti DayNight resources.
+ */
+class NoveraApp : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+        val prefs = getSharedPreferences("novera", MODE_PRIVATE)
+        Flags.theme = prefs.getString("theme", "dark") ?: "dark"
+        applyTheme()
+    }
+
+    fun saveTheme(theme: String) {
+        Flags.theme = theme
+        getSharedPreferences("novera", MODE_PRIVATE).edit().putString("theme", theme).apply()
+        applyTheme()
+    }
+
+    fun applyTheme() {
+        AppCompatDelegate.setDefaultNightMode(when (Flags.theme) {
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "system" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            else -> AppCompatDelegate.MODE_NIGHT_YES
+        })
+    }
+}

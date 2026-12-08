@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NOVERA DESIGN TOKENS — palet GELAP (tema utama: midnight navy + emas hangat). -->
+<resources>
+    <color name="bg">#0B1020</color>
+    <color name="bg_deep">#080C18</color>
+    <color name="surface">#141D31</color>
+    <color name="surface_2">#1B2740</color>
+    <color name="surface_3">#22304D</color>
+    <color name="border">#2A3650</color>
+    <color name="border_strong">#3B4A6B</color>
+
+    <color name="text_primary">#F3F4F7</color>
+    <color name="text_secondary">#A6B0C3</color>
+    <color name="text_tertiary">#6F7B94</color>
+
+    <color name="gold">#D9B66F</color>
+    <color name="gold_strong">#E4C47D</color>
+    <color name="gold_text">#E4C47D</color>
+    <color name="gold_ink">#201A0B</color>
+    <color name="gold_dim">#21D9B66F</color>
+    <color name="gold_line">#59D9B66F</color>
+    <color name="gold_grad_start">#E9CF9A</color>
+    <color name="gold_grad_end">#C89B52</color>
+
+    <color name="cyan">#80BFD8</color>
+    <color name="cyan_dim">#1E80BFD8</color>
+
+    <color name="success">#5EB98A</color>
+    <color name="success_dim">#215EB98A</color>
+    <color name="success_text">#8FD9B4</color>
+    <color name="warning">#DFA257</color>
+    <color name="warning_dim">#21DFA257</color>
+    <color name="warning_text">#EFC389</color>
+    <color name="error">#E2726B</color>
+    <color name="error_dim">#21E2726B</color>
+    <color name="error_text">#F0A29C</color>
+
+    <color name="scrim">#9E04070E</color>
+
+    <color name="cover_a_start">#1C2A4E</color>
+    <color name="cover_a_end">#0D1428</color>
+    <color name="cover_b_start">#26324E</color>
+    <color name="cover_b_end">#111A30</color>
+    <color name="cover_c_start">#1F3550</color>
+    <color name="cover_c_end">#0E1830</color>
+    <color name="cover_d_start">#2A2C50</color>
+    <color name="cover_d_end">#131430</color>
+</resources>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg" android:scrollbars="none">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+        android:paddingBottom="40dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+            android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp"
+            android:layout_marginLeft="-12dp">
+            <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+                android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+                android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/title_backup" android:textSize="17sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+        </LinearLayout>
+
+        <!-- Status Google Drive -->
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <LinearLayout android:layout_width="38dp" android:layout_height="38dp" android:gravity="center"
+                        android:background="@drawable/bg_tile_cyan">
+                        <ImageView android:layout_width="19dp" android:layout_height="19dp" android:id="@+id/icDrive"
+                            android:src="@drawable/ic_cloud" app:tint="@color/cyan" android:contentDescription="@null"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginLeft="12dp" android:orientation="vertical">
+                        <TextView android:id="@+id/tvDriveStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                            android:text="Google Drive — Belum terhubung"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                            android:text="Simulasi — integrasi Drive API di tahap engineering"/>
+                    </LinearLayout>
+                    <TextView android:id="@+id/badgeDrive" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="@string/demo_belum_terhubung" android:textSize="10.5sp" android:textStyle="bold"
+                        android:textColor="@color/warning" android:background="@drawable/bg_badge_revisi"
+                        android:paddingLeft="8dp" android:paddingRight="8dp" android:paddingTop="3dp" android:paddingBottom="3dp"/>
+                </LinearLayout>
+                <Button android:id="@+id/btnConnect" style="@style/Widget.Novera.Button.Primary"
+                    android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="12dp"
+                    android:text="Hubungkan akun Google (Simulasi)"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Backup manual -->
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <Button android:id="@+id/btnBackupNow" style="@style/Widget.Novera.Button.Primary"
+                    android:layout_width="match_parent" android:layout_height="44dp" android:text="Backup sekarang"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                    android:text="Data yang disertakan: naskah, struktur (Volume/Season/Arc/Bab), karakter, worldbuilding, timeline, dan catatan. Cover art ikut bila tersimpan."
+                    android:textSize="11.5sp" android:textColor="@color/text_tertiary" android:lineSpacingExtra="2dp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Auto backup -->
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Auto Backup" android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Menunggu integrasi cloud — toggle ini simulasi" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swAuto"
+                        style="@style/Widget.Novera.Switch" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                    android:text="Frekuensi" style="@style/TextAppearance.Novera.Label"/>
+                <Spinner android:id="@+id/spFreq" android:layout_width="match_parent" android:layout_height="46dp"
+                    android:layout_marginTop="6dp" android:background="@drawable/bg_input" android:paddingLeft="14dp"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                    android:gravity="center_vertical" android:layout_marginTop="12dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Backup hanya via Wi-Fi" android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Hindari pemakaian data seluler" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swWifi"
+                        style="@style/Widget.Novera.Switch" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Info backup terakhir -->
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Backup terakhir" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                <TextView android:id="@+id/tvLast" style="@style/TextAppearance.Novera.Meta"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"/>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                    android:text="Ukuran" android:textSize="13sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                <TextView android:id="@+id/tvSize" style="@style/TextAppearance.Novera.Meta"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:text="Riwayat backup"/>
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvHistory"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:scrollbars="none"/>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:background="@drawable/bg_note_gold" android:padding="12dp"
+            android:layout_marginTop="14dp">
+            <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginTop="2dp"
+                android:src="@drawable/ic_info" app:tint="@color/gold_text" android:contentDescription="@null"/>
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="10dp" android:textSize="12.5sp" android:lineSpacingExtra="3dp"
+                android:textColor="@color/text_secondary"
+                android:text="Restore akan menimpa data lokal dengan isi backup — selalu tampilkan konfirmasi sebelum dijalankan."/>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

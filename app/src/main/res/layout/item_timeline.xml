@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Event timeline (kronologis vertikal) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:paddingBottom="16dp">
+
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_horizontal">
+        <View android:layout_width="11dp" android:layout_height="11dp" android:layout_marginTop="6dp"
+            android:background="@drawable/bg_dot_gold"/>
+        <View android:layout_width="1.5dp" android:layout_height="match_parent" android:layout_marginTop="4dp"
+            android:background="@color/border"/>
+    </LinearLayout>
+
+    <com.google.android.material.card.MaterialCardView xmlns:app="http://schemas.android.com/apk/res-auto"
+        style="@style/Widget.Novera.Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginLeft="12dp" android:foreground="?selectableItemBackground" android:clickable="true" android:focusable="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/tvPeriod" style="@style/TextAppearance.Novera.Label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/gold_text"/>
+            <TextView android:id="@+id/tvName" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textSize="14.5sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:id="@+id/tvDesc" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textSize="12.5sp" android:lineSpacingExtra="2dp"
+                android:textColor="@color/text_secondary"/>
+            <TextView android:id="@+id/tvRel" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:textSize="11sp" android:textColor="@color/cyan"/>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

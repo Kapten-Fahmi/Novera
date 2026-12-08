@@ -1,0 +1,238 @@
+package com.novera.app.ui.series
+
+import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.tabs.TabLayout
+import com.novera.app.R
+import com.novera.app.data.MockData
+import com.novera.app.ui.adapters.ActivityAdapter
+import com.novera.app.ui.adapters.CharacterGridAdapter
+import com.novera.app.ui.adapters.NoteAdapter
+import com.novera.app.ui.adapters.TimelineAdapter
+import com.novera.app.ui.adapters.TreeAdapter
+import com.novera.app.ui.adapters.VolumeAdapter
+import com.novera.app.ui.adapters.WorldCatAdapter
+import com.novera.app.ui.characters.CharacterProfileActivity
+import com.novera.app.ui.characters.EditCharacterActivity
+import com.novera.app.ui.notes.NoteEditActivity
+import com.novera.app.ui.timeline.TimelineActivity
+import com.novera.app.ui.world.WorldListActivity
+import com.novera.app.util.Dialogs
+import com.novera.app.util.Ext
+import com.novera.app.util.States
+
+/**
+ * SERIES DETAIL — tab internal: Overview, Structure, Characters, World, Timeline, Notes.
+ * Series adalah wadah utama; Volume berada di bawahnya (hierarki terlihat jelas).
+ */
+class SeriesActivity : AppCompatActivity() {
+
+    private val world get() = MockData.world
+    private var sid = "s1"
+    private val tabs = listOf("overview", "structure", "characters", "world", "timeline", "notes")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_series)
+        sid = intent.getStringExtra("sid") ?: "s1"
+        val series = world.seriesById(sid) ?: run { finish(); return }
+
+        findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<TextView>(R.id.tvPath).text = "Library / ${series.title}"
+        findViewById<com.novera.app.util.CoverArt>(R.id.cover).apply { variant = series.cover; title = "" }
+        findViewById<TextView>(R.id.tvSeriesTitle).text = series.title
+        findViewById<TextView>(R.id.tvGenre).text = series.genre.joinToString(" · ")
+        Ext.setBadge(findViewById(R.id.badge), series.status)
+        findViewById<TextView>(R.id.tvMeta).text =
+            "${world.volOf(sid).size} Volume · ${world.docsOf(sid).size} dokumen · ${Ext.fmt(world.wordsOf(sid))} kata"
+
+        findViewById<View>(R.id.btnMenu).setOnClickListener { v -> overflowMenu(v, series.title) }
+
+        val tabsBar = findViewById<TabLayout>(R.id.tabs)
+        val flipper = findViewById<android.widget.ViewFlipper>(R.id.flipper)
+
+        listOf("Overview", "Structure", "Characters", "World", "Timeline", "Notes").forEach {
+            tabsBar.addTab(tabsBar.newTab().setText(it))
+        }
+        tabsBar.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(t: TabLayout.Tab) { flipper.displayedChild = t.position }
+            override fun onTabUnselected(t: TabLayout.Tab) {}
+            override fun onTabReselected(t: TabLayout.Tab) {}
+        })
+
+        bindOverview()
+        bindStructure()
+        bindCharacters()
+        bindWorld()
+        bindTimeline()
+        bindNotes()
+
+        val initial = intent.getStringExtra("tab") ?: "overview"
+        tabsBar.selectTab(tabsBar.getTabAt(tabs.indexOf(initial)))
+    }
+
+    private fun overflowMenu(v: View, title: String) {
+        val pm = PopupMenu(this, v)
+        pm.menu.add("Edit metadata").setOnMenuItemClickListener {
+            Ext.go(this, CreateSeriesActivity::class.java, "editId" to sid); true
+        }
+        pm.menu.add("Arsipkan (demo)").setOnMenuItemClickListener { Ext.demoToast(this, "Series diarsipkan"); true }
+        pm.menu.add("Ekspor (aksi demo)").setOnMenuItemClickListener { Ext.demoToast(this, "Ekspor $title"); true }
+        pm.menu.add("Hapus…").setOnMenuItemClickListener {
+            Dialogs.confirm(this, "Hapus Series?",
+                "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c$title\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
+                Ext.demoToast(this, "Hapus — data demo tidak benar-benar dihapus"); finish()
+            }; true
+        }
+        pm.show()
+    }
+
+    // ---------- Overview ----------
+    private fun bindOverview() {
+        val series = world.seriesById(sid) ?: return
+        val view = findViewById<View>(R.id.viewOverview)
+        view.findViewById<TextView>(R.id.tvDesc).text = series.desc.ifBlank { "Belum ada sinopsis." }
+        val done = world.doneOf(sid); val tot = world.docsOf(sid).size
+        val pct = if (tot > 0) done * 100 / tot else 0
+        view.findViewById<TextView>(R.id.tvPct).text = "$pct%"
+        view.findViewById<android.widget.ProgressBar>(R.id.pbSeries).progress = pct
+        view.findViewById<TextView>(R.id.tvProgressMeta).text =
+            "$done dari $tot dokumen selesai · ${Ext.fmt(world.wordsOf(sid))} kata ditulis"
+        val rv = view.findViewById<RecyclerView>(R.id.rvVolumes)
+        val vols = world.volOf(sid)
+        val emptyBox = view.findViewById<LinearLayout>(R.id.volEmpty)
+        if (vols.isEmpty()) {
+            rv.visibility = View.GONE; emptyBox.visibility = View.VISIBLE
+            States.show(emptyBox, States.empty(this, R.drawable.ic_layers, "Belum ada Volume",
+                "Pisahkan cerita besar menjadi Volume — masing-masing dengan cover, status, dan Season sendiri.",
+                getString(R.string.btn_tambah_volume)) { addVolume() })
+        } else {
+            rv.visibility = View.VISIBLE; emptyBox.visibility = View.GONE
+            rv.layoutManager = LinearLayoutManager(this)
+            rv.adapter = VolumeAdapter(vols) { vid -> Ext.go(this, VolumeActivity::class.java, "vid" to vid) }
+        }
+        view.findViewById<View>(R.id.btnAddVolume).setOnClickListener { addVolume() }
+        view.findViewById<RecyclerView>(R.id.rvActivity).apply {
+            layoutManager = LinearLayoutManager(this@SeriesActivity)
+            adapter = ActivityAdapter(world.activity)
+        }
+        view.findViewById<View>(R.id.quickStructure).setOnClickListener { selectTab(1) }
+        view.findViewById<View>(R.id.quickTimeline).setOnClickListener { selectTab(4) }
+    }
+
+    private fun addVolume() { Ext.go(this, CreateVolumeActivity::class.java, "sid" to sid) }
+
+    // ---------- Structure ----------
+    private fun bindStructure() {
+        val view = findViewById<View>(R.id.viewStructure)
+        val rv = view.findViewById<RecyclerView>(R.id.rvTree)
+        val empty = view.findViewById<LinearLayout>(R.id.treeEmpty)
+        if (world.volOf(sid).isEmpty()) {
+            rv.visibility = View.GONE; empty.visibility = View.VISIBLE
+            States.show(empty, States.empty(this, R.drawable.ic_layers, "Belum ada struktur",
+                "Tambahkan Volume terlebih dahulu untuk menyusun Season, Arc, dan Bab.",
+                getString(R.string.btn_tambah_volume)) { addVolume() })
+            return
+        }
+        rv.visibility = View.VISIBLE; empty.visibility = View.GONE
+        rv.layoutManager = LinearLayoutManager(this)
+        rv.adapter = TreeAdapter(world, sid) { }
+    }
+
+    // ---------- Characters ----------
+    private fun bindCharacters() {
+        val view = findViewById<View>(R.id.viewCharacters)
+        val rv = view.findViewById<RecyclerView>(R.id.rvChars)
+        val empty = view.findViewById<LinearLayout>(R.id.charsEmpty)
+        val et = view.findViewById<android.widget.EditText>(R.id.etCharSearch)
+        fun refresh() {
+            val q = et.text.toString().trim().lowercase()
+            val chars = world.characters.filter { it.seriesId == sid }
+                .filter { q.isEmpty() || it.name.lowercase().contains(q) || it.alias.lowercase().contains(q) }
+            if (chars.isEmpty()) {
+                rv.visibility = View.GONE; empty.visibility = View.VISIBLE
+                States.show(empty, States.empty(this, R.drawable.ic_users,
+                    if (q.isEmpty()) "Belum ada karakter" else "Tidak ada hasil",
+                    if (q.isEmpty()) "Character Library global di tingkat Series — profil yang sama bisa dipakai di banyak Volume."
+                    else "Coba kata kunci lain.",
+                    if (q.isEmpty()) "+ Tambah Karakter" else null) { Ext.go(this, EditCharacterActivity::class.java, "sid" to sid) })
+            } else {
+                rv.visibility = View.VISIBLE; empty.visibility = View.GONE
+                rv.layoutManager = GridLayoutManager(this, 2)
+                rv.adapter = CharacterGridAdapter(chars) { chid ->
+                    Ext.go(this, CharacterProfileActivity::class.java, "chid" to chid)
+                }
+            }
+        }
+        et.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { refresh() }
+        })
+        view.findViewById<View>(R.id.btnAddChar).setOnClickListener {
+            Ext.go(this, EditCharacterActivity::class.java, "sid" to sid)
+        }
+        refresh()
+    }
+
+    // ---------- World ----------
+    private fun bindWorld() {
+        val view = findViewById<View>(R.id.viewWorld)
+        val rv = view.findViewById<RecyclerView>(R.id.rvWorldCats)
+        val icons = listOf(R.drawable.ic_pin, R.drawable.ic_shield, R.drawable.ic_globe, R.drawable.ic_spark,
+            R.drawable.ic_zap, R.drawable.ic_tag, R.drawable.ic_clock, R.drawable.ic_type)
+        val labels = resources.getStringArray(R.array.world_cats)
+        val cats = labels.mapIndexed { i, l -> l to Pair(icons[i % icons.size], world.world.count { it.cat == l }) }
+        rv.layoutManager = GridLayoutManager(this, 2)
+        rv.adapter = WorldCatAdapter(cats) { label -> Ext.go(this, WorldListActivity::class.java, "cat" to label) }
+    }
+
+    // ---------- Timeline ----------
+    private fun bindTimeline() {
+        val view = findViewById<View>(R.id.viewTimeline)
+        val rv = view.findViewById<RecyclerView>(R.id.rvTimeline)
+        val empty = view.findViewById<LinearLayout>(R.id.timelineEmpty)
+        if (world.timeline.isEmpty()) {
+            rv.visibility = View.GONE; empty.visibility = View.VISIBLE
+            States.show(empty, States.empty(this, R.drawable.ic_clock, "Timeline masih kosong",
+                "Catat urutan kejadian cerita — boleh pakai label fiksi seperti \u201cTahun 102\u201d.",
+                "+ Tambah Event") { Ext.go(this, TimelineActivity::class.java) })
+        } else {
+            rv.visibility = View.VISIBLE; empty.visibility = View.GONE
+            rv.layoutManager = LinearLayoutManager(this)
+            rv.adapter = TimelineAdapter(world.timeline) { tid ->
+                Ext.go(this, TimelineActivity::class.java)
+            }
+        }
+        view.findViewById<View>(R.id.btnAddEvent).setOnClickListener { Ext.go(this, TimelineActivity::class.java) }
+    }
+
+    // ---------- Notes ----------
+    private fun bindNotes() {
+        val view = findViewById<View>(R.id.viewNotes)
+        val rv = view.findViewById<RecyclerView>(R.id.rvNotes)
+        val empty = view.findViewById<LinearLayout>(R.id.notesEmpty)
+        if (world.notes.isEmpty()) {
+            rv.visibility = View.GONE; empty.visibility = View.VISIBLE
+            States.show(empty, States.empty(this, R.drawable.ic_note, "Belum ada catatan",
+                "Tempat untuk ide, referensi, potongan dialog, dan daftar hal yang perlu diperiksa.",
+                "+ Tambah Catatan") { Ext.go(this, NoteEditActivity::class.java) })
+        } else {
+            rv.visibility = View.VISIBLE; empty.visibility = View.GONE
+            rv.layoutManager = LinearLayoutManager(this)
+            rv.adapter = NoteAdapter(world.notes) { nid -> Ext.go(this, NoteEditActivity::class.java, "nid" to nid) }
+        }
+        view.findViewById<View>(R.id.btnAddNote).setOnClickListener { Ext.go(this, NoteEditActivity::class.java) }
+    }
+
+    private fun selectTab(pos: Int) {
+        findViewById<TabLayout>(R.id.tabs).selectTab(findViewById<TabLayout>(R.id.tabs).getTabAt(pos))
+    }
+}

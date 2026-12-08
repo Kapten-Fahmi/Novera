@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPLASH: brand di tengah; tanpa progress palsu -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center"
+    android:background="@drawable/bg_splash">
+
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:fontFamily="serif" android:textSize="34sp" android:textStyle="bold"
+        android:textColor="@color/text_primary" android:letterSpacing="0.05"
+        android:text="@string/app_name"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:textSize="13sp"
+        android:textColor="@color/gold_text" android:letterSpacing="0.04"
+        android:text="@string/tagline"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:text="@string/proto_chip" android:textSize="11sp"
+        android:textStyle="bold" android:textColor="@color/cyan"
+        android:background="@drawable/bg_badge_demo"
+        android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp"/>
+
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginBottom="34dp" android:textSize="12sp"
+        android:textColor="@color/text_tertiary" android:text="Memuat prototype…"/>
+</LinearLayout>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/edRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <!-- Top bar compact -->
+    <LinearLayout android:id="@+id/edTop" android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="4dp" android:paddingRight="4dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_chevron_left" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/tvEdTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="13sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:maxLines="1" android:ellipsize="end"/>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <View android:id="@+id/saveDot" android:layout_width="7dp" android:layout_height="7dp"
+                    android:background="@drawable/bg_dot_success"/>
+                <TextView android:id="@+id/tvSave" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp" android:text="@string/ed_saved" android:textSize="11sp"
+                    android:textStyle="bold" android:textColor="@color/text_tertiary"/>
+            </LinearLayout>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnFocus" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_eye" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/ed_focus"/>
+        <ImageButton android:id="@+id/btnMore" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_more" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_more"/>
+    </LinearLayout>
+
+    <!-- Temukan & ganti -->
+    <LinearLayout android:id="@+id/findBar" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@color/surface_2" android:padding="10dp" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <EditText android:id="@+id/etFind" style="@style/Widget.Novera.Field"
+                android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+                android:hint="Cari dalam bab…" android:inputType="text" android:maxLines="1" android:textSize="13.5sp"/>
+            <TextView android:id="@+id/btnReplaceOne" android:layout_width="wrap_content" android:layout_height="40dp"
+                android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp" android:layout_marginLeft="8dp"
+                android:background="@drawable/bg_btn_soft" android:text="Ganti" android:textSize="12.5sp"
+                android:textStyle="bold" android:textColor="@color/text_primary"/>
+            <TextView android:id="@+id/btnReplaceAll" android:layout_width="wrap_content" android:layout_height="40dp"
+                android:gravity="center" android:paddingLeft="12dp" android:paddingRight="12dp" android:layout_marginLeft="8dp"
+                android:background="@drawable/bg_btn_soft" android:text="Semua" android:textSize="12.5sp"
+                android:textStyle="bold" android:textColor="@color/text_primary"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+            <EditText android:id="@+id/etReplace" style="@style/Widget.Novera.Field"
+                android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1"
+                android:hint="Ganti dengan…" android:inputType="text" android:maxLines="1" android:textSize="13.5sp"/>
+            <ImageButton android:id="@+id/btnFindClose" android:layout_width="40dp" android:layout_height="40dp"
+                android:layout_marginLeft="8dp" android:src="@drawable/ic_close" app:tint="@color/text_secondary"
+                android:background="?selectableItemBackgroundBorderless" android:contentDescription="Tutup pencarian"/>
+        </LinearLayout>
+        <TextView android:id="@+id/tvFindCount" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+    </LinearLayout>
+
+    <!-- Area menulis -->
+    <ScrollView android:id="@+id/edPaper" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:scrollbars="none" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:gravity="center_horizontal">
+            <TextView android:id="@+id/tvChapterTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="26dp"
+                android:fontFamily="serif" android:textSize="26sp" android:textStyle="bold"
+                android:textColor="@color/text_primary" android:lineSpacingExtra="4dp"/>
+            <TextView android:id="@+id/tvChapterSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingLeft="24dp" android:paddingRight="24dp" android:textSize="12sp"
+                android:textColor="@color/text_tertiary"/>
+            <EditText android:id="@+id/etBody" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@null" android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="20dp"
+                android:paddingBottom="90dp" android:gravity="top" android:inputType="textMultiLine|textCapSentences"
+                android:textSize="17sp" android:lineSpacingExtra="11dp" android:fontFamily="serif"
+                android:hint="@string/ed_hint_start" android:textColorHint="@color/text_tertiary"
+                android:textColor="@color/text_primary"/>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Toolbar format compact -->
+    <HorizontalScrollView android:id="@+id/edTools" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:scrollbars="none"
+        android:background="@color/surface" android:paddingTop="6dp" android:paddingBottom="6dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:paddingLeft="8dp" android:paddingRight="8dp">
+            <ImageButton android:id="@+id/tbUndo" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_undo" android:contentDescription="Urungkan"/>
+            <ImageButton android:id="@+id/tbRedo" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_redo" android:contentDescription="Ulangi"/>
+            <ImageButton android:id="@+id/tbBold" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_bold" android:contentDescription="Tebal"/>
+            <ImageButton android:id="@+id/tbItalic" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_italic" android:contentDescription="Miring"/>
+            <ImageButton android:id="@+id/tbUnderline" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_underline" android:contentDescription="Garis bawah"/>
+            <ImageButton android:id="@+id/tbQuote" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_quote" android:contentDescription="Kutipan"/>
+            <ImageButton android:id="@+id/tbDivider" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_minus" android:contentDescription="Pemisah adegan"/>
+            <ImageButton android:id="@+id/tbFind" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_search" android:contentDescription="Temukan &amp; ganti"/>
+            <ImageButton android:id="@+id/tbTypo" style="@style/Widget.Novera.ToolBtn" android:src="@drawable/ic_type" android:contentDescription="Tipografi"/>
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Footer status -->
+    <LinearLayout android:id="@+id/edFoot" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="@color/surface" android:paddingLeft="18dp" android:paddingRight="18dp"
+        android:paddingTop="9dp" android:paddingBottom="9dp">
+        <TextView android:id="@+id/tvWordCount" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/text_tertiary"/>
+        <TextView android:id="@+id/tvSync" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="11.5sp" android:textStyle="bold" android:textColor="@color/text_tertiary"
+            android:drawableStart="@drawable/ic_cloud" android:drawableTint="@color/text_tertiary"
+            android:drawablePadding="5dp" android:gravity="center_vertical" android:text="@string/ed_sync_pending"/>
+    </LinearLayout>
+
+    <!-- Mode fokus: tombol keluar mengambang -->
+    <TextView android:id="@+id/fcExit" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="end|bottom" android:layout_margin="16dp" android:visibility="gone"
+        android:background="@drawable/bg_btn_soft" android:paddingLeft="14dp" android:paddingRight="14dp"
+        android:paddingTop="8dp" android:paddingBottom="8dp" android:text="Keluar fokus ✕"
+        android:textSize="12sp" android:textStyle="bold" android:textColor="@color/text_secondary"/>
+</LinearLayout>

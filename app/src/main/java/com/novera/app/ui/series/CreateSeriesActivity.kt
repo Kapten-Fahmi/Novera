@@ -1,0 +1,128 @@
+package com.novera.app.ui.series
+
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.Spinner
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.novera.app.R
+import com.novera.app.data.MockData
+import com.novera.app.data.Series
+import com.novera.app.util.Dialogs
+import com.novera.app.util.Ext
+
+/** CREATE / EDIT SERIES — wizard form; input tidak hilang saat kembali (nilai disimpan saat mengetik). */
+class CreateSeriesActivity : AppCompatActivity() {
+
+    private val genres = mutableListOf<String>()
+    private var editId: String? = null
+    private var coverVariant = 0
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_create_series)
+        editId = intent.getStringExtra("editId")
+
+        val etTitle = findViewById<EditText>(R.id.etTitle)
+        val etDesc = findViewById<EditText>(R.id.etDesc)
+        val etTags = findViewById<EditText>(R.id.etTags)
+        val spLang = findViewById<Spinner>(R.id.spLang)
+        val spStatus = findViewById<Spinner>(R.id.spStatus)
+        val errTitle = findViewById<TextView>(R.id.errTitle)
+        val tvTitle = findViewById<TextView>(R.id.tvTitle)
+        val btnSubmit = findViewById<Button>(R.id.btnSubmit)
+
+        spLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            resources.getStringArray(R.array.languages))
+        spStatus.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            resources.getStringArray(R.array.status_project))
+
+        val w = MockData.world
+        editId?.let { id ->
+            w.seriesById(id)?.let { s ->
+                tvTitle.text = getString(R.string.title_edit_series)
+                btnSubmit.text = getString(R.string.btn_simpan)
+                etTitle.setText(s.title); etDesc.setText(s.desc); etTags.setText(s.tags.joinToString(", "))
+                genres.addAll(s.genre); coverVariant = s.cover
+            }
+        }
+
+        buildGenreChips()
+        val preview = findViewById<com.novera.app.util.CoverArt>(R.id.coverPreview)
+        preview.variant = coverVariant
+        preview.title = etTitle.text.toString().ifBlank { "Pratinjau" }
+        findViewById<Button>(R.id.btnRotateCover).setOnClickListener {
+            coverVariant = (coverVariant + 1) % 4
+            preview.variant = coverVariant; preview.title = etTitle.text.toString().ifBlank { "Pratinjau" }
+            preview.invalidate()
+        }
+        findViewById<Button>(R.id.btnUpload).setOnClickListener { Dialogs.coverPickerDemo(this) }
+        etTitle.setOnTextChangedListener { preview.title = it.ifBlank { "Pratinjau" }; preview.invalidate() }
+
+        findViewById<Button>(R.id.btnCancel).setOnClickListener { finish() }
+        btnSubmit.setOnClickListener {
+            val title = etTitle.text.toString().trim()
+            if (title.isEmpty()) {
+                errTitle.visibility = View.VISIBLE
+                etTitle.setBackgroundResource(R.drawable.bg_input_error)
+                return@setOnClickListener
+            }
+            errTitle.visibility = View.GONE
+            etTitle.setBackgroundResource(R.drawable.bg_input)
+            val tags = etTags.text.toString().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (editId != null) {
+                w.seriesById(editId!!)?.let { s ->
+                    s.title = title; s.desc = etDesc.text.toString().trim()
+                    s.lang = spLang.selectedItem.toString(); s.status = statusKey(spStatus.selectedItemPosition)
+                    s.tags = tags; s.genre = genres.toList(); s.cover = coverVariant
+                }
+                Ext.demoToast(this, "Metadata Series diperbarui")
+            } else {
+                val id = "s" + (w.series.size + 1)
+                w.series.add(Series(id, title, genres.toList(), tags,
+                    etDesc.text.toString().trim(), statusKey(spStatus.selectedItemPosition),
+                    spLang.selectedItem.toString(), "Hari ini", "Hari ini",
+                    mutableListOf(), coverVariant))
+                Ext.demoToast(this, "Series dibuat")
+            }
+            finish()
+        }
+    }
+
+    private fun buildGenreChips() {
+        val box = findViewById<LinearLayout>(R.id.genreChips)
+        box.removeAllViews()
+        resources.getStringArray(R.array.genres).forEach { g ->
+            val t = TextView(this)
+            t.text = g
+            t.setPadding(dip(12), dip(5), dip(12), dip(5))
+            t.gravity = Gravity.CENTER
+            t.textSize = 12f
+            t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
+            t.setBackgroundResource(R.drawable.bg_chip)
+            t.setTextColor(getColor(if (g in genres) R.color.gold_text else R.color.text_secondary))
+            t.setOnClickListener { if (g in genres) genres.remove(g) else genres.add(g); buildGenreChips() }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dip(30))
+            lp.rightMargin = dip(8)
+            box.addView(t, lp)
+        }
+    }
+
+    private fun dip(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun statusKey(pos: Int) = when (pos) { 0->"ide"; 1->"perencanaan"; 3->"hiatus"; 4->"selesai"; else->"ditulis" }
+}
+
+private fun EditText.setOnTextChangedListener(block: (String) -> Unit) {
+    addTextChangedListener(object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        override fun afterTextChanged(s: android.text.Editable?) { block(s?.toString() ?: "") }
+    })
+}

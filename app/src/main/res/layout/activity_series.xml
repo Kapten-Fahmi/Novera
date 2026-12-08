@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="4dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Detail Series" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:id="@+id/tvPath" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="11sp" android:textColor="@color/text_tertiary" android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnMenu" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_more" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_more"/>
+    </LinearLayout>
+
+    <!-- Hero Series -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+        <com.novera.app.util.CoverArt android:id="@+id/cover" android:layout_width="52dp" android:layout_height="78dp"
+            android:contentDescription="@string/cd_cover"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:orientation="vertical">
+            <TextView android:id="@+id/tvSeriesTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="serif" android:textSize="19sp" android:textStyle="bold"
+                android:textColor="@color/text_primary" android:maxLines="2" android:ellipsize="end"/>
+            <TextView android:id="@+id/tvGenre" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="6dp" android:gravity="center_vertical">
+                <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="11sp" android:textStyle="bold" android:background="@drawable/bg_badge_demo"/>
+                <TextView android:id="@+id/tvMeta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp" android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.tabs.TabLayout android:id="@+id/tabs"
+        style="@style/Widget.Novera.TabLayout" android:layout_width="match_parent"
+        android:layout_height="44dp" android:layout_marginTop="10dp"
+        app:tabMode="scrollable" app:tabGravity="start"/>
+
+    <ViewFlipper android:id="@+id/flipper" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1">
+        <include android:id="@+id/viewOverview" layout="@layout/view_series_overview"/>
+        <include android:id="@+id/viewStructure" layout="@layout/view_series_structure"/>
+        <include android:id="@+id/viewCharacters" layout="@layout/view_series_characters"/>
+        <include android:id="@+id/viewWorld" layout="@layout/view_series_world"/>
+        <include android:id="@+id/viewTimeline" layout="@layout/view_series_timeline"/>
+        <include android:id="@+id/viewNotes" layout="@layout/view_series_notes"/>
+    </ViewFlipper>
+</LinearLayout>

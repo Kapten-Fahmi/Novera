@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Baris dokumen (Bab/Prolog/Epilog) — dipakai Structure, Arc, Planning, Season -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:background="@drawable/bg_card" android:padding="10dp" android:layout_marginBottom="8dp"
+    android:minHeight="48dp">
+
+    <LinearLayout android:layout_width="34dp" android:layout_height="34dp" android:gravity="center"
+        android:background="@drawable/bg_tile_neutral">
+        <ImageView android:id="@+id/ivIcon" android:layout_width="16dp" android:layout_height="16dp"
+            android:src="@drawable/ic_file_text" app:tint="@color/text_secondary" android:contentDescription="@null"/>
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginLeft="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="@color/text_primary"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/tvMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+    </LinearLayout>
+
+    <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textSize="11sp" android:textStyle="bold" android:layout_marginLeft="8dp"
+        android:background="@drawable/bg_badge_demo"/>
+</LinearLayout>
