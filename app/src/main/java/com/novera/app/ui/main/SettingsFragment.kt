@@ -76,7 +76,7 @@ class SettingsFragment : Fragment() {
 
     private fun fillRow(root: View, rowId: Int, iconRes: Int, title: String, sub: String?, onClick: () -> Unit) {
         val row = root.findViewById<LinearLayout>(rowId)
-        val d = dp(36, requireContext())
+        val d = 36.dp(requireContext())
         val tile = LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER
             background = requireContext().getDrawable(R.drawable.bg_tile_gold)
@@ -85,7 +85,7 @@ class SettingsFragment : Fragment() {
         val iv = ImageView(requireContext()).apply {
             setImageResource(iconRes)
             setColorFilter(requireContext().getColor(R.color.gold_text))
-            layoutParams = LinearLayout.LayoutParams(dp(18, requireContext()), dp(18, requireContext()))
+            layoutParams = LinearLayout.LayoutParams(18.dp(requireContext()), 18.dp(requireContext()))
         }
         tile.addView(iv)
         val col = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
@@ -99,13 +99,13 @@ class SettingsFragment : Fragment() {
             setTextColor(requireContext().getColor(R.color.text_tertiary))
         })
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        lp.leftMargin = dp(12, requireContext())
+        lp.leftMargin = 12.dp(requireContext())
         row.addView(tile)
         row.addView(col, lp)
         row.addView(ImageView(requireContext()).apply {
             setImageResource(R.drawable.ic_chevron_right)
             setColorFilter(requireContext().getColor(R.color.text_tertiary))
-            layoutParams = LinearLayout.LayoutParams(dp(16, requireContext()), dp(16, requireContext()))
+            layoutParams = LinearLayout.LayoutParams(16.dp(requireContext()), 16.dp(requireContext()))
         })
         row.setOnClickListener { onClick() }
     }

@@ -280,7 +280,7 @@ class EditorActivity : AppCompatActivity() {
         fun item(label: String, icon: Int, danger: Boolean = false, onClick: () -> Unit) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                minHeight = dip(48); setPadding(dip(4), 0, dip(4), 0)
+                minimumHeight = dip(48); setPadding(dip(4), 0, dip(4), 0)
                 setOnClickListener { sheet.dismiss(); onClick() }
             }
             row.addView(android.widget.ImageView(this).apply {

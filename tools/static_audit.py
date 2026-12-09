@@ -702,8 +702,9 @@ def parse_sig(c, name_pos_end):
         vararg = part.startswith("vararg ") or " vararg " in part
         t = re.sub(r"^(?:(?:private|public|internal|protected|override|vararg|noinline|crossinline)\s+)*(?:(?:val|var)\s+)?", "", part)
         nm = re.match(r"(\w+)\s*:", t)
+        _ptype = re.split(r"\s=\s", t.split(":", 1)[1].strip(), 1)[0] if ":" in t else ""
         params.append((nm.group(1) if nm else "?", "=" in re.sub(r"->", "", t.split(":", 1)[-1]) and
-                       re.search(r"(?<![=!<>])=(?!=)", t) is not None, vararg))
+                       re.search(r"(?<![=!<>])=(?!=)", t) is not None, vararg, _ptype))
     return params
 
 
@@ -741,8 +742,8 @@ def check_call(p, c, owner, name, argstart):
     reasons = []
     for ps in sigs[(owner, name)]:
         total = len(ps)
-        has_var = any(v for _, _, v in ps)
-        names = [n for n, _, _ in ps]
+        has_var = any(q[2] for q in ps)
+        names = [q[0] for q in ps]
         supplied_pos = positional + trailing
         if not has_var and supplied_pos > total:
             reasons.append(f"terlalu banyak argumen ({supplied_pos}>{total})")
@@ -751,11 +752,14 @@ def check_call(p, c, owner, name, argstart):
         if bad:
             reasons.append(f"nama argumen tak dikenal {bad}")
             continue
+        if trailing and ps and "->" not in ps[-1][3]:
+            reasons.append(f"trailing lambda terikat ke parameter terakhir '{ps[-1][0]}' bertipe non-fungsi ({ps[-1][3]})")
+            continue
         # trailing lambda selalu terikat ke parameter TERAKHIR; argumen posisi mengisi dari depan
         covered = set(names[:positional]) | set(named)
         if trailing and names:
             covered.add(names[-1])
-        missing = [n for n, d, v in ps if not d and not v and n not in covered]
+        missing = [q[0] for q in ps if not q[1] and not q[2] and q[0] not in covered]
         if missing:
             reasons.append(f"argumen wajib belum diisi {missing}")
             continue
@@ -977,6 +981,77 @@ for _p in kt_files:
             if re.search(r"(class|object)\s+$", _c[max(0, _m.start() - 8):_m.start()]):
                 continue
             check_call(_p, _c, "<cls>", _name, _m.end() - 1)
+
+
+# --------- 17. kelas error yang ditemukan compiler asli (CI run #2): lihat docs/ENGINEERING_HANDOFF.md
+def _close_brace(c, i):
+    d = 0
+    for j in range(i, len(c)):
+        d += (c[j] == "{") - (c[j] == "}")
+        if d == 0:
+            return j
+    return len(c) - 1
+
+
+_models = "Series|Volume|Season|Arc|Chapter|Character|VolumeChar|WorldEntry|TimelineEvent|Note|ActivityItem|CharVersion"
+_RV_OK = set("Adapter ViewHolder LayoutManager ItemDecoration State Recycler LayoutParams OnScrollListener ItemAnimator "
+             "RecycledViewPool SmoothScroller OnItemTouchListener AdapterDataObserver ViewCacheExtension NO_POSITION "
+             "NO_ID SCROLL_STATE_IDLE SCROLL_STATE_DRAGGING SCROLL_STATE_SETTLING HORIZONTAL VERTICAL".split())
+for _p in kt_files:
+    _c = code_of[_p]
+    _w = rel(_p)
+    # (a) parameter bertipe fungsi NULLABLE dipanggil langsung di dalam lambda listener -> gunakan ?.invoke()
+    #     (dibatasi ke badan fungsi/kelas yang mendeklarasikan parameter itu; nama sama di kelas lain tidak dihitung)
+    _nf = re.compile(r"\b(\w+)\s*:\s*\(\s*\([^()]*\)\s*->\s*[\w<>?.,\s]+\)\s*\?")
+    for _d in re.finditer(r"\b(class|fun)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)\s*\(", _c):
+        _pe = match_paren(_c, _d.end() - 1)
+        if _pe < 0:
+            continue
+        _names = set(m.group(1) for m in _nf.finditer(_c[_d.end():_pe]))
+        if not _names:
+            continue
+        _bi = _c.find("{", _pe)
+        if _bi < 0 or re.search(r"\b(fun|class|object|val|var)\b", _c[_pe + 1:_bi]) or \
+                (_d.group(1) == "fun" and "=" in _c[_pe + 1:_bi]):
+            continue
+        _body = _c[_bi:_close_brace(_c, _bi)]
+        for _n in _names:
+            for _mm in re.finditer(r"set\w+Listener\s*\{[^{}]*?(?<![\w.?])%s\s*\(" % re.escape(_n), _body):
+                blk(f"Fungsi nullable '{_n}' dipanggil langsung di dalam lambda listener: {_w}:"
+                    f"{_c[:_bi + _mm.start()].count(chr(10)) + 1} (K1: 'use explicit ?.invoke()') -> {_n}?.invoke(...)")
+    # (b) minHeight/minWidth hanya ada pada TextView/Button/EditText, bukan layout/ImageView/View
+    for _m in re.finditer(r"\b(LinearLayout|FrameLayout|RelativeLayout|ScrollView|HorizontalScrollView|ImageView|ImageButton|View)\s*\([^()]*\)\s*\.apply\s*\{", _c):
+        _s0 = _m.end() - 1
+        _blk = _c[_s0:_close_brace(_c, _s0)]
+        for _mm in re.finditer(r"(?<![\w.])(minHeight|minWidth)\s*=", _blk):
+            blk(f"'{_mm.group(1)}' tidak ada pada {_m.group(1)} (hanya TextView): {_w}:{_c[:_s0 + _mm.start()].count(chr(10)) + 1} "
+                f"-> minimum{_mm.group(1)[3:]}")
+    # (c) x = x di dalam apply{}: parameter fungsi menimpa properti receiver -> 'Val cannot be reassigned'
+    for _m in re.finditer(r"(?<![\w.=!<>])(\w+)\s*=(?!=)\s*\1\s*(?=;|\n|\})", _c):
+        blk(f"Penugasan diri '{_m.group(1)} = {_m.group(1)}': {_w}:{_c[:_m.start()].count(chr(10)) + 1} -> this.{_m.group(1)} = {_m.group(1)}")
+    # (d) anggota RecyclerView yang tidak ada (mis. RecyclerView.VH)
+    for _m in re.finditer(r"\bRecyclerView\.(\w+)", _c):
+        if _m.group(1) not in _RV_OK and not _c[max(0, _m.start() - 1):_m.start()] == ".":
+            blk(f"RecyclerView.{_m.group(1)} tidak ada: {_w}:{_c[:_m.start()].count(chr(10)) + 1}")
+    # (e) callback (String) -> Unit yang meneruskan parameter String ke fungsi lokal ber-parameter model
+    _local_models = dict(re.findall(r"\bfun\s+(\w+)\s*\(\s*\w+\s*:\s*(%s)\s*\)" % _models, _c))
+    for _m in re.finditer(r"(?:\)\s*|\bon\w+\s*=\s*)\{\s*(\w+)\s*->\s*(\w+)\(\s*\1\s*\)\s*\}", _c):
+        if _m.group(2) in _local_models and re.search(r"Adapter\s*\(", _c[max(0, _m.start() - 160):_m.start() + 2]):
+            blk(f"Callback adapter memberi String (id) tetapi {_m.group(2)}() meminta {_local_models[_m.group(2)]}: "
+                f"{_w}:{_c[:_m.start()].count(chr(10)) + 1} -> cari entitas dari id dulu")
+
+# (f) pemanggilan polos 'nama(...)' padahal 'nama' hanya fungsi EXTENSION (mis. dp(36, ctx) padahal Int.dp(ctx))
+_ext_names = {n for n, defs in top_funs.items() if any(e for _, e in defs)}
+for _p in kt_files:
+    _c = code_of[_p]
+    _supers = re.findall(r"\bclass\s+\w+[^{]*?:\s*([\w.]+)", _c)
+    if any(_x.split(".")[-1] in decl for _x in _supers):
+        continue            # mewarisi kelas proyek: fungsi polos bisa berasal dari superclass
+    _own = set(re.findall(r"\bfun\s+(?:<[^>]+>\s*)?(\w+)\s*\(", _c))
+    for _n in sorted(_ext_names - _own):
+        for _m in re.finditer(r"(?<![\w.])%s\s*\(" % re.escape(_n), _c):
+            blk(f"Pemanggilan polos '{_n}(...)' padahal hanya ada extension {_n}() pada suatu receiver: "
+                f"{rel(_p)}:{_c[:_m.start()].count(chr(10)) + 1} -> gunakan nilai.{_n}(...)")
 
 # ------------------------------------------------------------------ laporan
 print("=" * 70)

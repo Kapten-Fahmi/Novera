@@ -74,8 +74,10 @@ class SearchActivity : AppCompatActivity() {
         val rv = findViewById<RecyclerView>(R.id.rvRecent)
         val recents = listOf("Peta Hidup", "Lira", "Bab 02")
         rv.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        rv.adapter = object : RecyclerView.Adapter<RecyclerView.VH>() {
-            inner class VH(v: View) : RecyclerView.ViewHolder(v) { val t: TextView = v.findViewById(android.R.id.text1) }
+        // VH lokal di luar object (supertipe anonim tak bisa merujuk kelas miliknya). 'v' ADALAH TextView chip itu sendiri
+        // (tanpa id text1) -> findViewById(android.R.id.text1) mengembalikan null (crash) -> pakai cast.
+        class VH(v: View) : RecyclerView.ViewHolder(v) { val t: TextView = v as TextView }
+        rv.adapter = object : RecyclerView.Adapter<VH>() {
             override fun onCreateViewHolder(p: ViewGroup, vt: Int) = VH(TextView(this@SearchActivity).apply {
                 setPadding(dip(13), dip(6), dip(13), dip(6)); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
                 setBackgroundResource(R.drawable.bg_chip); setTextColor(getColor(R.color.text_secondary))
@@ -151,13 +153,13 @@ class SearchActivity : AppCompatActivity() {
         }
         noRes.visibility = View.GONE; rv.visibility = View.VISIBLE
         rv.layoutManager = LinearLayoutManager(this)
-        rv.adapter = object : RecyclerView.Adapter<RecyclerView.VH>() {
-            inner class VH(v: View) : RecyclerView.ViewHolder(v) {
-                val icon: ImageView = v.findViewById(R.id.ivIcon)
-                val title: TextView = v.findViewById(R.id.tvTitle)
-                val sub: TextView = v.findViewById(R.id.tvSub)
-                val catTv: TextView = v.findViewById(R.id.tvCat)
-            }
+        class VH(v: View) : RecyclerView.ViewHolder(v) {
+            val icon: ImageView = v.findViewById(R.id.ivIcon)
+            val title: TextView = v.findViewById(R.id.tvTitle)
+            val sub: TextView = v.findViewById(R.id.tvSub)
+            val catTv: TextView = v.findViewById(R.id.tvCat)
+        }
+        rv.adapter = object : RecyclerView.Adapter<VH>() {
             override fun onCreateViewHolder(p: ViewGroup, vt: Int) = VH(layoutInflater.inflate(R.layout.item_search_result, p, false))
             override fun getItemCount() = results.size
             override fun onBindViewHolder(h: VH, pos: Int) {

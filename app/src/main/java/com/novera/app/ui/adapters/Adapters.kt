@@ -171,7 +171,7 @@ class ChapterAdapter(
         h.title.text = "${chapterLabel(c.no, c.kind)} — ${c.title}"
         h.meta.text = if (showWords && c.kind == ChKind.BAB) "${Ext.fmt(c.words)} kata · ${Ext.statusLabel(c.status)}" else Ext.statusLabel(c.status)
         Ext.setBadge(h.badge, c.status)
-        if (onClick != null) h.itemView.setOnClickListener { onClick(c.id) }
+        if (onClick != null) h.itemView.setOnClickListener { onClick?.invoke(c.id) }
     }
 }
 
@@ -324,7 +324,7 @@ class ActivityAdapter(private val items: List<ActivityItem>, private val onClick
         h.text.text = a.text
         h.time.text = a.time
         h.dot.visibility = if (a.unread) View.VISIBLE else View.GONE
-        if (onClick != null) h.itemView.setOnClickListener { onClick() }
+        if (onClick != null) h.itemView.setOnClickListener { onClick?.invoke() }
     }
 }
 

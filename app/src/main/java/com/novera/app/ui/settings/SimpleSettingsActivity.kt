@@ -82,7 +82,7 @@ abstract class SimpleSettingsActivity : AppCompatActivity() {
     protected fun rowLink(parent: LinearLayout, title: String, sub: String, onClick: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(52); background = getDrawable(R.drawable.bg_card)
+            minimumHeight = dp(52); background = getDrawable(R.drawable.bg_card)
             setPadding(dp(16), dp(8), dp(12), dp(8))
             foreground = getDrawable(R.drawable.bg_btn_soft)?.apply { alpha = 0 }
             setOnClickListener { onClick() }
@@ -112,7 +112,7 @@ abstract class SimpleSettingsActivity : AppCompatActivity() {
             setImageResource(R.drawable.ic_info); setColorFilter(getColor(if (gold) R.color.gold_text else R.color.cyan))
         }, LinearLayout.LayoutParams(dp(15), dp(15)))
         box.addView(TextView(this).apply {
-            text = text; textSize = 12.5f; setTextColor(getColor(R.color.text_secondary))
+            this.text = text; textSize = 12.5f; setTextColor(getColor(R.color.text_secondary))   // this.text = properti TextView; text = parameter fungsi
             setLineSpacing(dp(2).toFloat(), 1f)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(10) })
         parent.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })

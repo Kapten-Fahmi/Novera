@@ -45,7 +45,7 @@ class WorldListActivity : AppCompatActivity() {
         } else {
             rv.visibility = View.VISIBLE; state.visibility = View.GONE
             rv.layoutManager = LinearLayoutManager(this)
-            rv.adapter = WorldEntryAdapter(entries) { e -> detail(e) }
+            rv.adapter = WorldEntryAdapter(entries) { id -> entries.firstOrNull { it.id == id }?.let { detail(it) } }
         }
     }
 

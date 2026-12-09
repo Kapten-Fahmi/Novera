@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
         fun item(label: String, icon: Int, sub: String? = null, onClick: (() -> Unit)? = null) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                minHeight = dip(48); setPadding(dip(4), dip(4), dip(4), dip(4))
+                minimumHeight = dip(48); setPadding(dip(4), dip(4), dip(4), dip(4))
                 background = getDrawable(R.drawable.bg_btn_soft)?.apply { alpha = 0 }
                 setOnClickListener {
                     sheet.dismiss(); onClick?.invoke()

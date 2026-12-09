@@ -72,7 +72,7 @@ class TimelineActivity : AppCompatActivity() {
         } else {
             rv.visibility = View.VISIBLE; state.visibility = View.GONE
             rv.layoutManager = LinearLayoutManager(this)
-            rv.adapter = TimelineAdapter(events) { e -> detail(e) }
+            rv.adapter = TimelineAdapter(events) { id -> events.firstOrNull { it.id == id }?.let { detail(it) } }
         }
     }
 

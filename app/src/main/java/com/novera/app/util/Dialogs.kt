@@ -26,10 +26,12 @@ object Dialogs {
             .show()
     }
 
-    fun info(ctx: android.content.Context, title: String, body: String, posText: String = "Pahami") {
+    /** [onDone] opsional dipanggil saat tombol positif ditekan (trailing lambda terikat ke parameter TERAKHIR ini). */
+    fun info(ctx: android.content.Context, title: String, body: String, posText: String = "Pahami",
+             onDone: (() -> Unit)? = null) {
         MaterialAlertDialogBuilder(ctx)
             .setTitle(title).setMessage(body)
-            .setPositiveButton(posText, null).show()
+            .setPositiveButton(posText) { _, _ -> onDone?.invoke() }.show()
     }
 
     /** Simulasi tombol Google — BUKAN OAuth. Integrasi Google Sign-In di tahap engineering. */
