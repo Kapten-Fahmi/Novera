@@ -126,7 +126,7 @@ class LibraryFragment : Fragment() {
             1 -> list.sortedByDescending { it.updated }
             2 -> list.sortedBy { it.title.lowercase() }
             3 -> list.sortedBy { it.created }
-            else -> list.sortedByDescending { it.opened }
+            else -> list   // 'Terakhir dibuka': model belum punya lastOpenedAt -> urutan asli (Milestone 1)
         }
         if (list.isEmpty()) {
             rv.visibility = View.GONE

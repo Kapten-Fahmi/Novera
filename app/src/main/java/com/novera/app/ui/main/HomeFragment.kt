@@ -93,8 +93,9 @@ class HomeFragment : Fragment() {
 
         val rv = v.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvRecent)
         rv.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-        rv.adapter = SeriesAdapter(series, mode = SeriesAdapter.MODE_GRID_SMALL) { sid ->
+        // trailing lambda di Kotlin terikat ke parameter TERAKHIR (onMenu), bukan onClick -> pakai argumen bernama
+        rv.adapter = SeriesAdapter(series, mode = SeriesAdapter.MODE_GRID_SMALL, onClick = { sid ->
             Ext.go(requireContext(), SeriesActivity::class.java, "sid" to sid, "tab" to "overview")
-        }
+        })
     }
 }

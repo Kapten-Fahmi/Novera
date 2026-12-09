@@ -178,7 +178,7 @@ object Dialogs {
 
     class View_1px(ctx: android.content.Context) : android.view.View(ctx) {
         override fun onDraw(c: android.graphics.Canvas) {
-            c.drawColor(ctx.getColor(R.color.border_strong))
+            c.drawColor(context.getColor(R.color.border_strong))   // 'ctx' = parameter konstruktor, tak terlihat di sini
         }
     }
 }

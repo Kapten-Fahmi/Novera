@@ -1,97 +1,113 @@
 # ENGINEERING_HANDOFF — Novera
 
-Dokumen kerja engineering. Diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **8 Desember 2026 — Milestone 0**.
+Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **9 Desember 2026 — Milestone 0, revisi 2 (setelah CI run #1)**.
 
 ## 1. Status milestone
 
 | M | Nama | Status |
 |---|---|---|
-| 0 | Repository audit & baseline build | **Selesai secara statis. Build Gradle BELUM diverifikasi** (lihat bagian 2 dan 6) |
-| 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai |
-| 2 | Navigasi first-run + Auth + Consent | Belum dimulai |
-| 3 | CRUD Series/Volume/Season/Arc/Bab | Belum dimulai |
-| 4 | Editor: penyimpanan nyata + rich text | Belum dimulai |
-| 5 | Karakter, World, Timeline, Notes, Search | Belum dimulai |
-| 6 | Cover/portrait/file storage | Belum dimulai |
-| 7 | Backup & restore Google Drive | Belum dimulai |
-| 8 | Import / Export | Belum dimulai |
-| 9 | QA akhir, performa, dokumentasi, rilis | Belum dimulai |
+| 0 | Repository audit & baseline build | **Revisi 2.** CI run #1 GAGAL di `:app:processDebugResources`; diperbaiki + 3 error Kotlin tambahan. **Build Gradle belum diverifikasi** (menunggu CI run #2) |
+| 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai — tidak dimulai sebelum M0 build hijau |
+| 2–9 | Auth, CRUD, Editor, Karakter/World/Notes, File, Backup, Import/Export, QA | Belum dimulai |
 
-## 2. Apa yang diverifikasi dan apa yang TIDAK (Milestone 0)
+## 2. Riwayat CI
 
-Sandbox pengerjaan **tidak memiliki** Gradle, Kotlin compiler, Android SDK, maupun akses internet.
+| Run | Hasil | Keterangan |
+|---|---|---|
+| #1 | **GAGAL** `:app:processDebugResources` (AAPT2 resource linking) | 4 kelompok error di `values/styles.xml` (bagian 3). Log `novera-reports.zip` tidak sampai ke engineer; daftar error berasal dari laporan pemilik proyek dan **direproduksi 1:1** oleh validator baru pada ZIP M0 lama (16 blocker) |
+| #2 | belum dijalankan | Isi baris ini dengan hasil nyata. Jangan dianggap lulus sebelum hijau |
 
-**Dijalankan:**
-- `tools/static_audit.py` pada source akhir: XML well-formed (semua `.xml`), semua `R.*` / `@resource` / `?attr`
-  terselesaikan, import Kotlin yang hilang, `R.id` vs layout yang di-inflate, tipe `findViewById<T>` vs tag XML,
-  custom view & class Manifest, kurung seimbang, anggota objek proyek (`Dialogs.x`, `States.x`, `Ext.x`, …),
-  jumlah/nama argumen pemanggilan fungsi proyek. Hasil akhir: **0 blocker**.
-- Pemeriksaan ad-hoc 56 pemanggilan konstruktor `data class` (jumlah argumen + tipe literal): 0 masalah.
-- Inventaris atribut/tag XML dan `styles.xml` (nama atribut & parent) diperiksa manual.
-- Sintaks YAML kedua workflow divalidasi.
+## 3. Akar masalah CI run #1 — `styles.xml`
 
-**TIDAK dijalankan (jangan dianggap lulus):** kompilasi Kotlin, AAPT2, `lintDebug`, unit test, build APK,
-uji emulator/perangkat. Pemeriksaan statis bersifat heuristik dan tidak mendeteksi tipe/overload/nullability.
+| Error AAPT2 | Perbaikan | Catatan |
+|---|---|---|
+| Induk implisit tak ada: `Shape.Novera`, `TextAppearance.Novera`, `Widget.Novera` (9 style bertitik) | Tiga style dasar didefinisikan; 9 style diberi `parent` eksplisit (+ 2 style yang induknya sudah ada dibuat eksplisit) | `Shape.Novera` → `ShapeAppearance.Material3.Corner.Medium` (tiap turunan menetapkan sudutnya sendiri → geometri tetap). `TextAppearance.Novera` & `Widget.Novera` = akar netral `parent=""` agar tipografi/tampilan turunan **tidak berubah** (parent M3 akan menambah letterSpacing/lineHeight) |
+| Atribut ShapeAppearance salah (`cornerTopLeftSize` …) | `cornerSizeTopLeft/TopRight/BottomLeft/BottomRight` | Geometri sama: atas 24dp, bawah 0dp |
+| MaterialCardView `cardStrokeWidth/Color` | `strokeWidth` / `strokeColor` | `cardBackgroundColor`, `cardCornerRadius`, `cardElevation`, `contentPadding` dipertahankan |
+| `labelVisibilityMode` = `1` | `labeled` | Keempat label nav tetap tampil |
 
-## 3. Temuan audit
+Satu perubahan visual yang disengaja: `Widget.Novera.NavIndicator` hanya berisi `android:background`, yang **tidak dibaca**
+`NavigationBarView` (ia membaca `android:width/height/color` + `shapeAppearance`). Style dilengkapi (64×32dp, warna token
+`gold_dim`, bentuk pil `Shape.Novera.Pill`) agar indikator pil emas yang dirancang di Design Handoff benar-benar tampil.
+Jika tidak diinginkan, kembalikan style itu ke versi minimal (cukup `parent="Widget.Novera"`).
 
-| ID | Temuan | Hasil verifikasi | Status |
-|---|---|---|---|
-| E1 | Import hilang pada 6 file (7 simbol) | Semua benar | **Diperbaiki** |
-| E1+ | `States.kt` memakai `Context` tanpa import | **Temuan baru** (tidak ada di daftar awal) | **Diperbaiki** |
-| baru | `NoteEditActivity` mencari `R.id.ivPin` yang hanya ada di `item_note.xml` → NPE saat membuka editor catatan | Benar, bug runtime | **Diperbaiki** (`btnPin`) |
-| baru | Parent `Widget.AppCompat.LinearLayout` & `Widget.AppCompat.TextView` pada `Widget.Novera.Row` / `.Chip` tak dapat diverifikasi tanpa SDK | Tindakan pencegahan | `parent=""` (tampilan tidak berubah) |
-| E2 | Splash selalu ke Onboarding; Onboarding set `Flags.loggedIn=true` lalu ke Main | Benar (`SplashActivity:19`, `OnboardingActivity:53-55`) | Milestone 2 |
-| E3 | Editor memakai `MockData`, autosave `postDelayed`, simpan via `toString()` | Benar (`EditorActivity:37,71,77`) | Milestone 4 |
-| E4 | Cover/portrait = integer varian; unggah = dialog simulasi | Benar | Milestone 6 |
-| E5 | ID `"s"+(size+1)` dst. di 8 lokasi; relasi `List<String>`/`Pair` | Benar | Milestone 1 |
-| E6 | Wrapper tak lengkap; proyek terbungkus `NoveraAndroid/`; README merujuk DOCX; angka activity salah | Benar | **Sebagian**: root diratakan, workflow & README diperbarui, wrapper via workflow (lihat 4) |
-| E7 | TOC PDF berulang / nomor halaman usang | Dicatat | Tidak diubah (sumber DOCX tidak tersedia) |
-| model | `Arc.seasonId` wajib (non-null) padahal `Volume.useSeason` membuat Season opsional | Benar (`Models.kt`) | Milestone 1 |
+Satu nama pustaka baru yang tidak dapat diverifikasi offline: `ShapeAppearance.Material3.Corner.Medium` (ada di tema
+Material 3 1.12.0; jika AAPT2 menolaknya, ganti dengan `parent=""` pada `Shape.Novera`).
 
-Catatan lain (ditunda, tidak memblokir):
-- 11 warna hex hard-coded: `#F2E8CF` (4 layout + `CoverArt.kt`) dan 6 nilai tema kertas editor di `EditorActivity` → jadikan token (M3/M4).
-- ±198 `android:text` literal di layout dan banyak literal di Kotlin → `strings.xml` (aturan #11, lokalisasi EN).
-- `android:allowBackup="true"`: putuskan di Milestone 7 (Auto Backup vs format `.novera` sendiri).
-- `NoteEditActivity`: status pin tidak ditulis ulang ke model setelah dibuat (perilaku demo) → Milestone 5.
-- Angka activity di README/PDF lama (29) tidak akurat; aktual: **33 Activity + 4 Fragment**.
+## 4. Koreksi atas klaim saya sebelumnya (jujur)
 
-## 4. Keputusan arsitektur (Milestone 0)
+- Saya menyatakan atribut di `styles.xml` "semua valid" — **keliru**; enam atribut salah lolos dari tinjauan saya.
+- Saya mengasumsikan AAPT2 menoleransi induk implisit yang tidak ada — **keliru** (bukti: log CI #1).
+- Pemeriksaan statis saya sebelumnya tidak memvalidasi nama atribut/enum/induk style. Kini ada (bagian 6).
 
-- **Root repository = isi `NoveraAndroid/`.** Workflow tanpa `working-directory`; path APK `app/build/outputs/apk/debug/*.apk`.
-- **Gradle Wrapper tidak ditulis tangan.** JAR biner tidak dapat dibuat tanpa internet, dan skrip tiruan bukan wrapper resmi.
-  Solusi: workflow `generate-gradle-wrapper.yml` (sekali jalan) membuat wrapper resmi 8.7 di folder sementara lalu meng-commit-nya.
-  `android-ci.yml` memakai `./gradlew` bila lengkap, selain itu jatuh ke Gradle 8.7 dari `setup-gradle` dengan peringatan eksplisit.
-- **CI:** JDK 17 · SDK platform 34 / build-tools 34.0.0 · `clean testDebugUnitTest assembleDebug --continue` → unggah APK (selalu) → `lintDebug` → unggah log/laporan (selalu).
-  `--continue` dan urutan ini agar APK tetap tersedia untuk diuji tanpa menyamarkan kegagalan (job tetap merah). Log lengkap + ringkasan error ditampilkan bila gagal.
-- **Tidak diubah:** `applicationId`, `compileSdk/targetSdk 34`, `minSdk 24`, `versionCode 1`, `versionName 0.9.0-demo`, AGP 8.5.2, Kotlin 1.9.24, semua layout/drawable/tokens.
-- **Dependensi:** tidak ada dependensi runtime baru. Ditambah `testImplementation junit:junit:4.13.2`.
-- **Tests:** `ExtTest` (logika murni: `statusLabel`, `initials`, `chapterLabel`) sebagai smoke test jalur unit-test.
-- **`tools/static_audit.py`** dipertahankan di repo sebagai preflight (tidak menjadi gerbang CI karena heuristik).
+## 5. Error Kotlin tambahan yang ditemukan proaktif (belum sempat muncul di CI karena AAPT2 gagal lebih dulu)
 
-## 5. Tindakan manual pemilik proyek
+| Lokasi | Masalah | Perbaikan |
+|---|---|---|
+| `util/Dialogs.kt` `View_1px.onDraw` | `ctx` hanya parameter konstruktor (bukan property) → `Unresolved reference` | `context.getColor(...)` |
+| `ui/main/LibraryFragment.kt:129` | `it.opened` tidak ada di model `Series` | Opsi urut 0 "Terakhir dibuka" = urutan asli (model belum punya `lastOpenedAt` → Milestone 1) |
+| `ui/main/HomeFragment.kt:96` | Trailing lambda Kotlin terikat ke parameter **terakhir** (`onMenu`) → `onClick` wajib kosong | `onClick = { … }` (argumen bernama) |
+| `data/MockData.kt` | `visibleSeries()` / `arcOrder()` tanpa tipe kembalian eksplisit | Tipe eksplisit (pencegahan inferensi generik) |
+| (revisi 1) 7 file | 8 import hilang; `NoteEditActivity` memakai id `ivPin` yang tidak ada (crash saat dibuka) | Import ditambah; id → `btnPin` |
 
-1. Push repo ke GitHub dengan isi folder ini sebagai root.
-2. Jalankan workflow **Generate Gradle Wrapper (sekali saja)**, lalu **Android CI — Build APK**.
-3. Bila CI merah: unduh artifact `novera-reports` (atau salin ringkasan error di halaman run) dan kirim ke engineer.
-   Isi hasil nyata ke tabel bagian 6.
+## 6. Yang diverifikasi dan yang TIDAK
 
-Belum ada setup eksternal yang dibutuhkan pada Milestone 0. Firebase/Google Cloud OAuth (Milestone 2/7) dan
-GitHub Secrets untuk signing rilis (Milestone 9) akan didokumentasikan saat milestone terkait.
+Sandbox pengerjaan **tidak memiliki** Gradle, Kotlin compiler, Android SDK, maupun internet. **Tidak ada** dari berikut
+yang dijalankan: `./gradlew :app:processDebugResources`, `testDebugUnitTest`, `assembleDebug`, `lintDebug`, build APK, uji perangkat.
 
-## 6. Catatan hasil build nyata
+Dijalankan (heuristik, tanpa compiler) — `tools/`:
+- `static_audit.py`: XML well-formed; `R.*`/`@resource`/`?attr`; import hilang (termasuk nama bentrok `java.lang`, mis. `Character`);
+  `R.id` vs layout; tipe `findViewById<T>` vs tag; custom view/Manifest; anggota objek proyek; jumlah/nama argumen (objek, fungsi
+  top-level, konstruktor kelas) termasuk aturan trailing lambda; **induk style implisit/eksplisit; atribut terverifikasi;
+  nilai enum/dimensi/warna; id ganda; `layout_width/height`; `ResourceAsColor`**.
+- `member_scan.py`: anggota yang tidak ada pada 13 model data di lambda koleksi `World`, variabel lokal, dan alias `world`.
+- `unresolved_scan.py`: parameter konstruktor non-property yang dipakai di metode; variabel tak dideklarasikan.
+- Terbukti pada ZIP M0 lama: `static_audit` = 17 blocker (16 error CI #1 + `SeriesAdapter`), `member_scan` menangkap `Series.opened`,
+  `unresolved_scan` menangkap `View_1px.ctx`. Pada pohon revisi 2: **semua 0 temuan**.
 
-| Tanggal | Commit | Hasil | Catatan |
-|---|---|---|---|
-| — | — | belum ada | CI pertama belum dijalankan; jangan dianggap lulus |
+Batas: tidak memeriksa tipe/overload/nullability penuh, API Android/Material, maupun aturan lint. Error lain mungkin masih muncul di
+`compileDebugKotlin` / `lintDebug`; CI memberi log lengkap (artifact `novera-reports`) untuk iterasi berikutnya.
 
-## 7. Inventaris (Milestone 0)
+## 7. Audit awal (E1–E7) — ringkas
+
+| ID | Temuan | Status |
+|---|---|---|
+| E1 | Import hilang (6 file) + `States.kt` | Diperbaiki (revisi 1) |
+| E2 | Splash → Onboarding selalu; `Flags.loggedIn=true` di Onboarding | Milestone 2 |
+| E3 | Editor memakai `MockData`; autosave `postDelayed` | Milestone 4 |
+| E4 | Cover/portrait = integer varian | Milestone 6 |
+| E5 | ID `"s"+(size+1)` di 8 lokasi; relasi `List<String>`/`Pair` | Milestone 1 |
+| E6 | Wrapper tak lengkap; root terbungkus; README salah | Root diratakan; wrapper via workflow; README diperbarui |
+| E7 | TOC PDF usang | Tidak diubah (sumber DOCX tidak tersedia) |
+| model | `Arc.seasonId` non-null padahal `Volume.useSeason` opsional | Milestone 1 |
+
+Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas editor) → token (M3/M4); ±198 `android:text` literal →
+`strings.xml`; `android:allowBackup="true"` → putuskan di M7; `NoteEditActivity` tidak menyimpan ulang status pin (demo) → M5;
+`android:min` pada SeekBar butuh API 26 (minSdk 24) → lint warning.
+
+## 8. Keputusan arsitektur (M0)
+
+- **Root repository = isi folder proyek**; workflow tanpa `working-directory`.
+- **Gradle Wrapper tidak ditulis tangan** (JAR biner butuh internet). Workflow `generate-gradle-wrapper.yml` membuat wrapper resmi 8.7 sekali jalan;
+  `android-ci.yml` memakai `./gradlew` bila lengkap, selain itu Gradle 8.7 dari `setup-gradle` dengan peringatan.
+- **CI:** preflight informatif → JDK 17 → SDK platform 34 → `clean testDebugUnitTest assembleDebug --continue` → unggah APK (selalu) → `lintDebug` → unggah log (selalu).
+- **Tidak diubah:** `applicationId`, `compileSdk/targetSdk 34`, `minSdk 24`, `versionCode 1`, `versionName 0.9.0-demo`, AGP 8.5.2, Gradle 8.7, Kotlin 1.9.24, Material 1.12.0.
+- **Dependensi:** tanpa dependensi runtime baru; `testImplementation junit:junit:4.13.2`.
+
+## 9. Tindakan manual pemilik proyek
+
+1. Push revisi ini ke GitHub (root repo = isi ZIP).
+2. Jalankan **Generate Gradle Wrapper (sekali saja)**, lalu **Android CI — Build APK**.
+3. Bila merah: kirim `build.log` (artifact `novera-reports`), atau tempel baris `e:` / `error:` / `What went wrong` dari ringkasan run.
+   Catat hasil nyata pada tabel bagian 2.
+
+## 10. Inventaris
 
 | Bagian | Isi |
 |---|---|
-| Kotlin (main) | 47 file, ±5,3 rb baris: root 1 · data 2 · util 4 · ui/adapters 2 · auth 4 · characters 3 · discover 1 · editor 1 · main 5 · notes 2 · series 8 · settings 9 · timeline 1 · tools 2 · world 2 |
+| Kotlin (main) | 47 file, ±5,3 rb baris |
 | Resource | 54 layout · 120 drawable (77 ikon + 43 latar/bentuk) · 1 menu · 2 mipmap · 2 color selector · values (6) + values-night (2) |
-| Manifest | 33 `<activity>`, 0 permission; hanya `SplashActivity` yang exported |
-| Test | 1 file (`ExtTest`) |
+| Manifest | 33 `<activity>`, 0 permission; hanya `SplashActivity` exported |
+| Test | `ExtTest` (logika murni) |
 | Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · (test) junit 4.13.2 |

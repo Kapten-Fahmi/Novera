@@ -2,7 +2,7 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Status: Milestone 0 (baseline repository) selesai secara statis. Build Gradle belum diverifikasi — jalankan CI.**
+**Status: Milestone 0, revisi 2. CI run #1 gagal di `:app:processDebugResources` (styles.xml); sudah diperbaiki, menunggu CI run #2. Build Gradle belum diverifikasi.**
 Aplikasi masih **prototype UI dengan data mock in-memory**. Database, login, backup Google Drive,
 import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Milestone 1–9
 (lihat [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md)). Tidak ada fitur yang diklaim berfungsi sebelum diuji.
@@ -12,9 +12,10 @@ import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Miles
 | Area | Status |
 |---|---|
 | UI/UX, tema gelap/terang, design tokens | Ada (prototype), dipertahankan apa adanya |
-| Compile blocker (import hilang, 8 lokasi) | Diperbaiki; menunggu konfirmasi build CI |
+| Resource linking (`styles.xml`: induk implisit, atribut salah, enum) | Diperbaiki (revisi 2); menunggu CI |
+| Compile blocker Kotlin (8 import + 3 error lain) | Diperbaiki; menunggu konfirmasi build CI |
 | Bug runtime `ivPin` (editor catatan crash) | Diperbaiki |
-| CI GitHub Actions (build + unit test + lint + APK) | Ditulis ulang; **belum pernah dijalankan** |
+| CI GitHub Actions (build + unit test + lint + APK) | Run #1 gagal (resource linking); run #2 belum dijalankan |
 | Gradle Wrapper resmi | Dibuat lewat workflow sekali jalan (lihat di bawah); JAR belum ada di repo |
 | Room/database, Auth, Drive, Import/Export, editor permanen | **Belum** — Milestone 1–8 |
 
@@ -40,11 +41,12 @@ lewat `-Pandroid.aapt2FromMavenOverride=<path>` dan SDK Android sendiri. Jalur i
 
 ### Pemeriksaan statis (preflight)
 ```bash
-python3 tools/static_audit.py .
+python3 tools/static_audit.py .      # resource, atribut/enum/induk style ala AAPT2, import, id, tipe view, argumen
+python3 tools/member_scan.py .       # anggota yang tidak ada pada model data (mis. Series.opened)
+python3 tools/unresolved_scan.py .   # parameter konstruktor yang dipakai di metode, variabel tak dideklarasikan
 ```
-Memeriksa import Kotlin yang hilang, referensi `R.*`/`@resource`, id vs layout, tipe `findViewById`,
-custom view, class di Manifest, kurung seimbang, dan jumlah argumen pemanggilan fungsi proyek.
-**Bukan pengganti build Gradle** (tidak memeriksa tipe/overload/nullability).
+Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. Setiap alat terbukti menangkap kesalahan
+nyata pada ZIP M0 lama. **Bukan pengganti build Gradle** (tidak memeriksa tipe/overload/nullability secara penuh).
 
 ## Struktur repository (aktual)
 
@@ -69,7 +71,7 @@ custom view, class di Manifest, kurung seimbang, dan jumlah argumen pemanggilan 
 │       └── test/java/com/novera/app/util/ExtTest.kt   # unit test smoke
 ├── docs/                              # PDF handoff desain + master prompt engineering
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
-├── tools/static_audit.py              # preflight statis
+├── tools/                             # static_audit.py, member_scan.py, unresolved_scan.py (preflight)
 ├── build.gradle.kts  settings.gradle.kts  gradle.properties
 └── ENGINEERING_HANDOFF.md  README.md  .gitignore
 ```

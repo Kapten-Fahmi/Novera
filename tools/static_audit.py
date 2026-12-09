@@ -11,6 +11,13 @@ Memeriksa secara heuristik:
   6. Kelas custom view / fragment di layout, kelas di Manifest
   7. Keseimbangan kurung Kotlin
   8. Warna hex hard-coded di layout/Kotlin
+  9. (CI run #1) AAPT2 TIDAK menoleransi induk implisit style bertitik yang tak ada ("Shape.Novera not found"),
+     nama atribut yang salah (cornerTopLeftSize, cardStrokeWidth) dan nilai enum numerik (labelVisibilityMode=1).
+     Pemeriksaan #13-#14 menangkap ketiganya memakai daftar atribut TERVERIFIKASI. Atribut baru yang belum ada
+     di daftar akan ditandai: periksa dokumentasi resmi lalu tambahkan ke ANDROID_ATTR_OK / APP_ATTR_OK.
+ 10. Nama kelas proyek yang bentrok dengan java.lang/kotlin (mis. Character) wajib di-import.
+ 11. Praktik lint-fatal/crash runtime: id ganda per layout (DuplicateIds), layout_width/height hilang
+     (InflateException; ukuran dari style= diperhitungkan), R.color dipakai sebagai warna langsung (ResourceAsColor).
 
 PENTING: ini BUKAN pengganti build Gradle. Skrip ini tidak dapat memeriksa tipe,
 overload, nullability, atau atribut XML. Build resmi tetap lewat ./gradlew.
@@ -397,6 +404,11 @@ for p in kt_files:
             continue
         seen[name] = body[:m.start()].count("\n") + 1
     for name, line in seen.items():
+        if name in KOTLIN_DEFAULT and name in decl and name not in imps and name not in declared_here \
+                and pkg not in decl[name]:
+            blk(f"Nama '{name}' bentrok dengan java.lang/kotlin; kelas proyek harus di-import "
+                f"({sorted(decl[name])[0]}.{name}) di {rel(p)}:{line}")
+            continue
         if name in imps or name in declared_here or name in KOTLIN_DEFAULT:
             continue
         # sepaket
@@ -688,7 +700,7 @@ def parse_sig(c, name_pos_end):
     params = []
     for part in split_args(c[name_pos_end + 1:e], True):
         vararg = part.startswith("vararg ") or " vararg " in part
-        t = re.sub(r"^(vararg|noinline|crossinline)\s+", "", part)
+        t = re.sub(r"^(?:(?:private|public|internal|protected|override|vararg|noinline|crossinline)\s+)*(?:(?:val|var)\s+)?", "", part)
         nm = re.match(r"(\w+)\s*:", t)
         params.append((nm.group(1) if nm else "?", "=" in re.sub(r"->", "", t.split(":", 1)[-1]) and
                        re.search(r"(?<![=!<>])=(?!=)", t) is not None, vararg))
@@ -750,7 +762,7 @@ def check_call(p, c, owner, name, argstart):
         ok = True
         break
     if not ok and reasons:
-        warn(f"Jumlah/nama argumen mencurigakan: {owner}.{name} di {rel(p)}:{line} -> {reasons[0]}")
+        blk(f"Jumlah/nama argumen tidak cocok: {owner}.{name} di {rel(p)}:{line} -> {reasons[0]}")
 
 
 for p in kt_files:
@@ -766,6 +778,206 @@ for p in kt_files:
             for m in re.finditer(r"(?<![\w.])%s\.%s\s*\(" % (owner, re.escape(name)), c):
                 check_call(p, c, owner, name, m.end() - 1)
 
+
+# ------------------------------------------ 13/14. style & atribut XML ala AAPT2
+ANDROID_ATTR_OK = set("""
+allowBackup angle background centerColor checked clickable clipToPadding color colorBackground configChanges
+contentDescription dashGap dashWidth drawable drawableEnd drawablePadding drawableStart drawableTint elevation
+ellipsize endColor exported fillColor fillViewport focusable fontFamily foreground gravity height hint icon id
+imeOptions inputType insetBottom insetTop label layout_gravity layout_height layout_margin layout_marginBottom
+layout_marginEnd layout_marginLeft layout_marginRight layout_marginTop layout_weight layout_width letterSpacing
+lineHeight lineSpacingExtra max maxLines min minHeight minLines name navigationBarColor orientation padding
+paddingBottom paddingLeft paddingRight paddingTop pathData progress progressDrawable radius roundIcon scaleX scaleY
+screenOrientation scrollbars shape src startColor stateListAnimator state_checked state_focused state_selected
+statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl text textAllCaps textColor
+textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
+translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
+windowSoftInputMode
+""".split())
+APP_ATTR_OK = set("""
+backgroundTint bottomSheetDialogTheme bottomSheetStyle buttonBarNegativeButtonStyle buttonBarPositiveButtonStyle
+cardBackgroundColor cardCornerRadius cardElevation colorError colorOnPrimary colorOnPrimaryContainer
+colorOnSecondary colorOnSurface colorOnSurfaceVariant colorOutline colorPrimary colorPrimaryContainer
+colorSecondary colorSurface colorSurfaceVariant contentPadding cornerSize cornerSizeBottomLeft cornerSizeBottomRight
+cornerSizeTopLeft cornerSizeTopRight elevation fontFamily itemActiveIndicatorStyle itemIconTint itemTextColor
+labelVisibilityMode materialAlertDialogTheme menu shapeAppearance shapeAppearanceCornerLarge strokeColor
+strokeWidth tabBackground tabGravity tabIndicatorColor tabIndicatorHeight tabMode tabRippleColor
+tabSelectedTextColor tabTextAppearance tabTextColor thumbTint tint trackTint
+""".split())
+WRONG_ATTR = {
+    "cornerTopLeftSize": "cornerSizeTopLeft", "cornerTopRightSize": "cornerSizeTopRight",
+    "cornerBottomLeftSize": "cornerSizeBottomLeft", "cornerBottomRightSize": "cornerSizeBottomRight",
+    "cardStrokeWidth": "strokeWidth", "cardStrokeColor": "strokeColor",
+}
+_GRAV = set("top bottom left right center_vertical fill_vertical center_horizontal fill_horizontal center fill "
+            "clip_vertical clip_horizontal start end".split())
+ENUM_ATTR = {   # nilai wajib simbolik (AAPT2: "'1' is incompatible with attribute ... enum")
+    "labelVisibilityMode": ({"auto", "selected", "labeled", "unlabeled"}, False),
+    "tabMode": ({"scrollable", "fixed", "auto"}, False),
+    "tabGravity": ({"fill", "center", "start"}, False),
+    "android:orientation": ({"horizontal", "vertical"}, False),
+    "android:visibility": ({"visible", "invisible", "gone"}, False),
+    "android:shape": ({"rectangle", "oval", "line", "ring"}, False),
+    "android:ellipsize": ({"none", "start", "middle", "end", "marquee"}, False),
+    "android:strokeLineCap": ({"butt", "round", "square"}, False),
+    "android:strokeLineJoin": ({"miter", "round", "bevel"}, False),
+    "android:scrollbars": ({"none", "horizontal", "vertical"}, True),
+    "android:gravity": (_GRAV, True), "android:layout_gravity": (_GRAV, True),
+    "android:textStyle": ({"normal", "bold", "italic"}, True),
+}
+_DIM = re.compile(r"^-?\d+(\.\d+)?(dp|dip|sp|px|pt|mm|in)$")
+DIM_ATTR = set("""android:padding android:paddingTop android:paddingBottom android:paddingLeft android:paddingRight
+android:layout_margin android:layout_marginTop android:layout_marginBottom android:layout_marginLeft
+android:layout_marginRight android:layout_marginEnd android:textSize android:minHeight android:radius
+android:elevation android:lineSpacingExtra android:drawablePadding android:dashGap android:dashWidth
+android:topLeftRadius android:topRightRadius android:insetTop android:insetBottom android:lineHeight
+android:width android:height tabIndicatorHeight elevation contentPadding cardCornerRadius cardElevation
+strokeWidth""".split())
+_COLOR = re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+COLOR_ATTR = set("android:color android:startColor android:endColor android:centerColor android:fillColor "
+                 "android:strokeColor android:textColor".split())
+LIB_PARENT = ("Theme.Material", "ThemeOverlay.Material", "Widget.Material", "Widget.AppCompat",
+              "TextAppearance.Material", "TextAppearance.AppCompat", "ShapeAppearance.Material", "android:",
+              "Theme.AppCompat", "ThemeOverlay.AppCompat")
+
+
+def check_attr(where, key, value):
+    """key = 'android:foo' atau 'foo'; value = literal"""
+    short = key.split(":", 1)[1] if key.startswith("android:") else key
+    known = ANDROID_ATTR_OK if key.startswith("android:") else APP_ATTR_OK
+    if short in WRONG_ATTR and not key.startswith("android:"):
+        blk(f"Atribut salah '{key}' di {where} -> gunakan '{WRONG_ATTR[short]}'")
+        return
+    if short not in known and not short.startswith("layout_constraint"):
+        blk(f"Atribut tidak ada di daftar terverifikasi '{key}' di {where} (cek dokumentasi resmi lalu tambahkan ke daftar)")
+        return
+    if value.startswith(("@", "?")):
+        return
+    if key in ENUM_ATTR:
+        allowed, flags = ENUM_ATTR[key]
+        toks = value.split("|") if flags else [value]
+        bad = [t for t in toks if t not in allowed]
+        if bad:
+            blk(f"Nilai enum/flag tidak valid {key}=\"{value}\" di {where} (harus simbolik: {sorted(allowed)[:6]}...)")
+    elif key in DIM_ATTR:
+        if key in ("android:width", "android:height") and False:
+            pass
+        elif not (_DIM.match(value) or (key == "cornerSize" and value.endswith("%"))):
+            if not (key in ("android:layout_width", "android:layout_height") and value in
+                    ("match_parent", "wrap_content", "fill_parent")):
+                blk(f"Nilai dimensi tidak valid {key}=\"{value}\" di {where} (butuh satuan dp/sp/px)")
+    elif key in COLOR_ATTR and not _COLOR.match(value):
+        blk(f"Nilai warna tidak valid {key}=\"{value}\" di {where}")
+
+
+# 13) <style> di values*/
+styles_raw = {}
+for d in sorted(os.listdir(RES)):
+    if not d.startswith("values"):
+        continue
+    for f in sorted(os.listdir(os.path.join(RES, d))):
+        if not f.endswith(".xml"):
+            continue
+        fp = os.path.join(RES, d, f)
+        try:
+            root = ET.parse(fp).getroot()
+        except ET.ParseError:
+            continue
+        for st in root.findall("style"):
+            styles_raw[st.get("name")] = (st, fp)
+lib_parents_used = set()
+for name, (st, fp) in styles_raw.items():
+    where = f"{rel(fp)} style '{name}'"
+    parent = st.get("parent")
+    if parent is None and "." in name:
+        pref = name.rsplit(".", 1)[0]
+        if pref not in styles_raw:
+            blk(f"Induk implisit tidak ada: style '{name}' -> '{pref}' ({rel(fp)}). "
+                f"AAPT2: \"style/{pref} not found\". Beri parent eksplisit atau definisikan '{pref}'.")
+    elif parent:
+        if parent not in styles_raw and not parent.startswith(LIB_PARENT):
+            blk(f"Parent tidak ditemukan: style '{name}' parent='{parent}' ({rel(fp)})")
+        elif parent.startswith(LIB_PARENT):
+            lib_parents_used.add(parent)
+    for it in st.findall("item"):
+        nm = it.get("name") or ""
+        check_attr(where, nm, (it.text or "").strip())
+
+# 14) atribut di layout / drawable / menu / color / mipmap / manifest
+A_NS = "{http://schemas.android.com/apk/res/android}"
+R_NS = "{http://schemas.android.com/apk/res-auto}"
+scan = []
+for d in sorted(os.listdir(RES)):
+    if d.split("-")[0] in ("layout", "drawable", "menu", "color", "mipmap", "xml", "anim"):
+        scan += [os.path.join(RES, d, f) for f in sorted(os.listdir(os.path.join(RES, d))) if f.endswith(".xml")]
+scan.append(MANIFEST)
+for fp in scan:
+    try:
+        root = ET.parse(fp).getroot()
+    except ET.ParseError:
+        continue
+    for el in root.iter():
+        for k, v in el.attrib.items():
+            if k.startswith(A_NS):
+                check_attr(rel(fp), "android:" + k[len(A_NS):], v)
+            elif k.startswith(R_NS):
+                check_attr(rel(fp), k[len(R_NS):], v)
+
+
+# ------------------ 15. lint-fatal & crash inflate: id ganda, ukuran hilang, ResourceAsColor
+_styles_with_size = set()
+for _n, (_st, _fp) in styles_raw.items():
+    _names = {(_i.get("name") or "") for _i in _st.findall("item")}
+    if "android:layout_width" in _names and "android:layout_height" in _names:
+        _styles_with_size.add(_n)
+for lname, lp in sorted(layout_files.items()):
+    try:
+        lroot = ET.parse(lp).getroot()
+    except ET.ParseError:
+        continue
+    seen_ids = defaultdict(int)
+    for el in lroot.iter():
+        rid = el.get(A_NS + "id")
+        if rid and rid.startswith("@+id/"):
+            seen_ids[rid] += 1
+        tag = el.tag.split(".")[-1]
+        if tag in ("merge", "requestFocus", "tag", "item", "include"):
+            continue
+        sty = (el.get("style") or "").replace("@style/", "")
+        if sty in _styles_with_size:
+            continue
+        if el.get(A_NS + "layout_width") is None or el.get(A_NS + "layout_height") is None:
+            blk(f"layout_width/height hilang pada <{tag}> id={rid} di {rel(lp)} (InflateException saat runtime)")
+    for k, n in seen_ids.items():
+        if n > 1:
+            blk(f"Id ganda {k} x{n} dalam satu layout: {rel(lp)} (lint DuplicateIds = Fatal)")
+_color_setters = re.compile(
+    r"(setTextColor|setBackgroundColor|setColorFilter|setHintTextColor|setCardBackgroundColor|setStrokeColor|setTint)"
+    r"\(\s*R\.color\.|\.color\s*=\s*R\.color\.")
+for p in kt_files:
+    for m in _color_setters.finditer(code_of[p]):
+        blk(f"R.color dipakai sebagai warna langsung (ResourceAsColor): {rel(p)}:{code_of[p][:m.start()].count(chr(10)) + 1}")
+
+
+# ------------------ 16. jumlah/nama argumen konstruktor kelas non-data (adapter dll)
+_cls_names = {}
+for _p in kt_files:
+    _c = code_of[_p]
+    for _m in re.finditer(r"(?<![\w.])class\s+(\w+)\s*(?:<[^>]*>)?\s*(?:@\w+\s+)?(?:constructor\s*)?\(", _c):
+        if re.search(r"data\s+$", _c[max(0, _m.start() - 6):_m.start()]):
+            continue
+        _ps = parse_sig(_c, _m.end() - 1)
+        if _ps is not None and _m.group(1) not in _cls_names:
+            sigs[("<cls>", _m.group(1))].append(_ps)
+            _cls_names[_m.group(1)] = len(_ps)
+for _p in kt_files:
+    _c = code_of[_p]
+    for _name in _cls_names:
+        for _m in re.finditer(r"(?<![\w.])%s\s*\(" % _name, _c):
+            if re.search(r"(class|object)\s+$", _c[max(0, _m.start() - 8):_m.start()]):
+                continue
+            check_call(_p, _c, "<cls>", _name, _m.end() - 1)
+
 # ------------------------------------------------------------------ laporan
 print("=" * 70)
 print("NOVERA STATIC AUDIT")
@@ -778,6 +990,7 @@ print(f"<activity>    : {n_activities} di Manifest")
 print(f"resource      : " + ", ".join(f"{k}={len(v)}" for k, v in sorted(res.items())))
 print()
 print(f"?attr/ non-proyek (Material/AppCompat, cek manual): {', '.join(non_custom) or '-'}")
+print(f"parent library yang dipakai (tak dapat diverifikasi offline, cek manual): {', '.join(sorted(lib_parents_used)) or '-'}")
 print()
 print(f"BLOCKER ({len(blockers)}):")
 for b in blockers:

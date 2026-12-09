@@ -195,7 +195,7 @@ class World {
     )
 
     // ---------- helpers ----------
-    fun visibleSeries() = if (Flags.freshMode) emptyList() else series
+    fun visibleSeries(): List<Series> = if (Flags.freshMode) emptyList() else series
     fun volOf(sid: String) = volumes.filter { it.seriesId == sid }
     fun volume(id: String) = volumes.find { it.id == id }
     fun seriesById(id: String) = series.find { it.id == id }
@@ -205,7 +205,7 @@ class World {
     fun character(id: String) = characters.find { it.id == id }
     fun seasonsOf(vid: String) = seasons.filter { it.volId == vid }
     fun arcsOf(seid: String) = arcOrder(seid).mapNotNull { arc(it) }
-    fun arcOrder(seid: String) = season(seid)?.arcOrder ?: mutableListOf()
+    fun arcOrder(seid: String): MutableList<String> = season(seid)?.arcOrder ?: mutableListOf()
     fun chaptersOfVol(vid: String) = chapters.filter { it.volId == vid }
     fun chaptersOfArc(aid: String) = chapters.filter { it.arcId == aid && it.kind == ChKind.BAB }.sortedBy { it.no ?: 0 }
     fun looseChapters(vid: String) = chapters.filter { it.volId == vid && it.arcId == null && it.kind == ChKind.BAB }.sortedBy { it.no ?: 0 }

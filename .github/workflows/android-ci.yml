@@ -23,6 +23,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Informatif (continue-on-error): pemindai heuristik; BUKAN pengganti build. Memberi pesan cepat & terbaca.
+      - name: Preflight statis (informatif)
+        continue-on-error: true
+        shell: bash
+        run: |
+          for t in static_audit member_scan unresolved_scan; do
+            echo "::group::$t"
+            python3 "tools/$t.py" . || echo "::warning title=Preflight $t::ada temuan - lihat log langkah ini"
+            echo "::endgroup::"
+          done
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
