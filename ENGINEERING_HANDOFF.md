@@ -1,13 +1,13 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **9 Desember 2026 — Milestone 0, revisi 3 (setelah CI run #2)**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **10 Desember 2026 — Milestone 0, revisi 4 (setelah CI run #3 dan uji pertama di perangkat)**.
 
 ## 1. Status milestone
 
 | M | Nama | Status |
 |---|---|---|
-| 0 | Repository audit & baseline build | **Revisi 3.** Run #1 gagal di resource linking → diperbaiki dan **terbukti lolos** di run #2. Run #2 gagal di `:app:compileDebugKotlin` (18 error) → diperbaiki. **Belum ada build hijau** (menunggu CI run #3) |
+| 0 | Repository audit & baseline build | **Revisi 4.** Run #3: **build + 3 tes unit + APK BERHASIL**; hanya lint gagal (5 error) → diperbaiki. APK terpasang di perangkat: onboarding jalan, **crash saat "Mulai" (layar utama)** → akar masalah ditemukan dan diperbaiki. Menunggu CI run #4 dan uji ulang di perangkat |
 | 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai — tidak dimulai sebelum M0 build hijau |
 | 2–9 | Auth, CRUD, Editor, Karakter/World/Notes, File, Backup, Import/Export, QA | Belum dimulai |
 
@@ -17,7 +17,8 @@ dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **9 Desember 2026 —
 |---|---|---|
 | #1 | **GAGAL** `:app:processDebugResources` (AAPT2 resource linking) | 4 kelompok error di `values/styles.xml` (bagian 3). Log `novera-reports.zip` tidak sampai ke engineer; daftar error berasal dari laporan pemilik proyek dan **direproduksi 1:1** oleh validator baru pada ZIP M0 lama (16 blocker) |
 | #2 | **GAGAL** `:app:compileDebugKotlin` (18 error Kotlin) | Log `build.log` diterima. **Semua task resource/manifest lolos**, termasuk `processDebugResources` → perbaikan `styles.xml` terverifikasi compiler asli. Error Kotlin pada bagian 3A; diperbaiki di revisi 3 |
-| #3 | belum dijalankan | Isi dengan hasil nyata. Jangan dianggap lulus sebelum hijau |
+| #3 | **Build SUKSES**, lint GAGAL | `clean testDebugUnitTest assembleDebug` = BUILD SUCCESSFUL (Kotlin terkompilasi, 3/3 tes unit lulus, APK terbentuk dan terpasang di perangkat). `lintDebug` gagal: 5 Error (bagian 3B). Pada perangkat: crash saat membuka layar utama (bagian 3B) |
+| #4 | belum dijalankan | Isi dengan hasil nyata. Jangan dianggap lulus sebelum hijau |
 
 ## 3. Akar masalah CI run #1 — `styles.xml`
 
@@ -51,6 +52,24 @@ Material 3 1.12.0; jika AAPT2 menolaknya, ganti dengan `parent=""` pada `Shape.N
 Bug runtime ikutan (kode yang sama): chip "Pencarian terakhir" memanggil `findViewById(android.R.id.text1)` pada `TextView` yang tak punya id itu →
 crash saat layar Pencarian dibuka. Diganti `v as TextView`.
 
+## 3B. Run #3 dan uji perangkat #1
+
+**Crash saat menekan "Mulai" (onboarding → layar utama).** Akar masalah: `SeriesAdapter` (mode `MODE_GRID_SMALL`, daftar "proyek terbaru" di beranda)
+mengganti `layoutParams` view `cover` dengan `LinearLayout.LayoutParams`, padahal di `item_series_grid.xml` `cover` berada di dalam
+`FrameLayout`. Saat `FrameLayout` mengukur anaknya ia melakukan cast ke `FrameLayout.LayoutParams` → `ClassCastException` → aplikasi tertutup.
+Perbaikan: ubah `width/height` pada `LayoutParams` yang sudah ada; item daftar horizontal diberi lebar 150dp + jarak 12dp (sesuai ukuran cover yang dimaksud kode).
+Kompiler, AAPT2, dan tes unit tidak dapat mendeteksi ini; hanya terlihat saat runtime di perangkat.
+
+**5 error lint (`lintDebug`)**
+
+| Lokasi | Error | Perbaikan |
+|---|---|---|
+| `values/styles.xml:120` | `android:lineHeight` butuh API 28 (minSdk 24) — `NewApi` | Style dasar memakai `lineSpacingExtra`; varian `values-v28/styles.xml` memakai `android:lineHeight` 30sp |
+| `activity_consent.xml:41, 64, 94`, `activity_login.xml:60` | `UseAppTint`: elemen mendeklarasikan `xmlns:app="…/apk/res/android"` (URI salah) sehingga `app:tint` terbaca `android:tint` | URI diperbaiki menjadi `http://schemas.android.com/apk/res-auto` |
+
+**Pelapor crash khusus debug** (`util/CrashReporter.kt`, dipasang di `NoveraApp`): bila aplikasi crash, stack trace disimpan di file privat. Saat aplikasi dibuka lagi,
+sebuah dialog menampilkannya dengan tombol **Salin** — tempel ke chat engineer (tanpa adb/logcat). Aktif hanya pada build `debuggable`; tidak ada data keluar perangkat.
+
 ## 4. Koreksi atas klaim saya sebelumnya (jujur)
 
 - Saya menyatakan atribut di `styles.xml` "semua valid" — **keliru**; enam atribut salah lolos dari tinjauan saya.
@@ -81,6 +100,8 @@ Dijalankan (heuristik, tanpa compiler) — `tools/`:
 - `unresolved_scan.py`: parameter konstruktor non-property yang dipakai di metode; variabel tak dideklarasikan.
 - Terbukti pada ZIP M0 lama: `static_audit` = 17 blocker (16 error CI #1 + `SeriesAdapter`), `member_scan` menangkap `Series.opened`,
   `unresolved_scan` menangkap `View_1px.ctx`.
+- Aturan baru dari kegagalan run #3 / perangkat (bagian 3B) — id antar-layout per kelas, jenis `LayoutParams` vs jenis induk di XML, namespace `xmlns:app`,
+  atribut butuh API > minSdk — masing-masing terbukti menangkap bug nyata pada ZIP r3. Alat tetap heuristik: crash runtime lain mungkin masih ada.
 - **Batas yang terbukti:** sebelum run #2, alat-alat ini TIDAK menangkap 18 error `compileDebugKotlin` di atas. Setelah dilengkapi dengan
   aturan dari log nyata, `static_audit` menangkap 17 dari 18 pada ZIP r2 — artinya alat bagus untuk *mencegah pengulangan*, bukan pengganti compiler.
   **Compiler (CI) tetap satu-satunya validator yang sah.** Pohon revisi 3: semua alat 0 temuan.
@@ -120,6 +141,7 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 2. Jalankan **Generate Gradle Wrapper (sekali saja)**, lalu **Android CI — Build APK**.
 3. Bila merah: kirim `build.log` (artifact `novera-reports`), atau tempel baris `e:` / `error:` / `What went wrong` dari ringkasan run.
    Catat hasil nyata pada tabel bagian 2.
+4. Bila **aplikasi crash di perangkat**: buka lagi aplikasinya; dialog "Aplikasi sempat berhenti" akan muncul → tekan **Salin** → tempel ke chat.
 
 ## 10. Inventaris
 
@@ -143,3 +165,6 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 8. Callback adapter berisi **id (String)**; ambil entitasnya lebih dulu sebelum memanggil fungsi yang meminta entitas.
 9. Nama atribut/enum XML diverifikasi terhadap dokumentasi resmi; `AAPT2` tidak menoleransi induk style implisit yang tak ada.
 10. Setiap perubahan: jalankan `python3 tools/static_audit.py .` lalu **andalkan CI** untuk kebenaran akhir.
+11. **Jangan mengganti `layoutParams` view dari XML dengan kelas LayoutParams lain.** Jenis LayoutParams ditentukan INDUK view di XML; ubah `width/height/margin` pada instance yang ada.
+12. `xmlns:app` selalu `http://schemas.android.com/apk/res-auto`. Atribut berAPI > 24 di `values/` harus dipindah ke `values-vNN/`.
+13. Kompilasi sukses ≠ aplikasi jalan: uji alur nyata di perangkat setiap milestone dan baca laporan crash (dialog Salin) bila ada.

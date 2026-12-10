@@ -117,7 +117,7 @@
     <style name="TextAppearance.Novera.Editor" parent="TextAppearance.Novera">
         <item name="fontFamily">@string/font_serif</item>
         <item name="android:textSize">@dimen/ts_editor</item>
-        <item name="android:lineHeight">30sp</item>
+        <item name="android:lineSpacingExtra">10sp</item>   <!-- API < 28: perkiraan tinggi baris ~30sp; API 28+ memakai values-v28 -->
         <item name="android:textColor">@color/text_primary</item>
     </style>
 

@@ -38,7 +38,7 @@
                         android:orientation="horizontal" android:gravity="center_vertical">
                         <ImageView android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp"
                             android:src="@drawable/ic_file_text" app:tint="@color/gold_text"
-                            android:background="@drawable/bg_tile_gold" xmlns:app="http://schemas.android.com/apk/res/android"
+                            android:background="@drawable/bg_tile_gold" xmlns:app="http://schemas.android.com/apk/res-auto"
                             android:contentDescription="@null"/>
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                             android:layout_marginLeft="10dp" android:text="Terms of Service — Ringkasan"
@@ -61,7 +61,7 @@
                         android:orientation="horizontal" android:gravity="center_vertical">
                         <ImageView android:layout_width="34dp" android:layout_height="34dp" android:padding="7dp"
                             android:src="@drawable/ic_shield" app:tint="@color/gold_text"
-                            android:background="@drawable/bg_tile_gold" xmlns:app="http://schemas.android.com/apk/res/android"
+                            android:background="@drawable/bg_tile_gold" xmlns:app="http://schemas.android.com/apk/res-auto"
                             android:contentDescription="@null"/>
                         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                             android:layout_marginLeft="10dp" android:text="Privacy Policy — Ringkasan"
@@ -91,7 +91,7 @@
                 android:orientation="horizontal" android:background="@drawable/bg_note_cyan" android:padding="12dp"
                 android:layout_marginTop="4dp">
                 <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginTop="2dp"
-                    android:src="@drawable/ic_info" app:tint="@color/cyan" xmlns:app="http://schemas.android.com/apk/res/android"
+                    android:src="@drawable/ic_info" app:tint="@color/cyan" xmlns:app="http://schemas.android.com/apk/res-auto"
                     android:contentDescription="@null"/>
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                     android:layout_marginLeft="10dp" android:text="@string/consent_note"

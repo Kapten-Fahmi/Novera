@@ -50,8 +50,15 @@ class SeriesAdapter(
         val layout = when (mode) { MODE_ROW -> R.layout.item_series_row; else -> R.layout.item_series_grid }
         val v = LayoutInflater.from(p.context).inflate(layout, p, false)
         if (mode == MODE_GRID_SMALL) {
-            v.findViewById<com.novera.app.util.CoverArt>(R.id.cover).layoutParams =
-                LinearLayout.LayoutParams(p.dip(150), p.dip(225))
+            // 'cover' berada di dalam FrameLayout (item_series_grid.xml). JANGAN diganti LinearLayout.LayoutParams:
+            // FrameLayout meng-cast anaknya ke FrameLayout.LayoutParams saat mengukur -> ClassCastException (crash beranda).
+            // Ubah ukuran pada LayoutParams yang sudah ada. Item daftar horizontal selebar cover + jarak antar-kartu.
+            val cv = v.findViewById<com.novera.app.util.CoverArt>(R.id.cover)
+            cv.layoutParams = cv.layoutParams.apply { width = p.dip(150); height = p.dip(225) }
+            v.layoutParams = v.layoutParams.apply {
+                width = p.dip(150)
+                (this as? ViewGroup.MarginLayoutParams)?.marginEnd = p.dip(12)
+            }
             v.findViewById<View>(R.id.btnMore)?.visibility = View.GONE
         }
         return VH(v)

@@ -1053,6 +1053,110 @@ for _p in kt_files:
             blk(f"Pemanggilan polos '{_n}(...)' padahal hanya ada extension {_n}() pada suatu receiver: "
                 f"{rel(_p)}:{_c[:_m.start()].count(chr(10)) + 1} -> gunakan nilai.{_n}(...)")
 
+# ----- 18/19. crash RUNTIME yang lolos kompilasi (ditemukan lewat crash nyata di perangkat: lihat handoff bagian 3B)
+# parent tag untuk tiap id (untuk memeriksa LayoutParams)
+id_parent = defaultdict(lambda: defaultdict(set))
+for _ln, _lp in layout_files.items():
+    try:
+        _lr = ET.parse(_lp).getroot()
+    except ET.ParseError:
+        continue
+    def _walk_parent(el, parent, _ln=_ln):
+        rid = el.get(A_NS + "id")
+        if rid and rid.startswith("@+id/") and parent is not None:
+            id_parent[_ln][rid[5:]].add(parent.tag.split(".")[-1])
+        for ch in el:
+            _walk_parent(ch, el)
+    _walk_parent(_lr, None)
+
+
+def _class_bodies(c):
+    """(nama, badan) untuk deklarasi class/object tingkat atas (kolom 0)."""
+    out = []
+    for m in re.finditer(r"(?m)^(?:(?:private|internal|public|open|abstract|data|sealed|enum)\s+)*(?:class|object)\s+(\w+)", c):
+        i = m.end()
+        j = i
+        while j < len(c):
+            ch = c[j]
+            if ch == "(":
+                k = match_paren(c, j)
+                if k < 0:
+                    break
+                j = k + 1
+                continue
+            if ch == "{":
+                out.append((m.group(1), c[j:_close_brace(c, j)]))
+                break
+            if ch == "\n" and re.match(r"\n(?:class|object|fun|val|var|private|internal|data|enum|import|package|/)", c[j:j + 12]):
+                break               # deklarasi tanpa badan
+            j += 1
+    return out
+
+
+for _p in kt_files:
+    _c = code_of[_p]
+    _w = rel(_p)
+    # (18) id harus ada pada layout yang di-inflate OLEH KELAS YANG SAMA (bukan sekadar layout mana pun di file itu)
+    for _name, _body in _class_bodies(_c):
+        _layouts = set(re.findall(r"R\.layout\.(\w+)", _body))
+        _ids = set(re.findall(r"(?<![\w.])R\.id\.(\w+)", _body))
+        if not _layouts or not _ids:
+            continue
+        _avail = set()
+        for _l in _layouts:
+            _avail |= layout_closure(_l)
+        _miss = sorted(i for i in _ids if i not in _avail and i not in menu_ids and i in id_decl)
+        if _miss:
+            blk(f"Kelas {_name} memakai R.id yang tidak ada di layout yang di-inflate kelas itu "
+                f"({', '.join(sorted(_layouts))}): {', '.join(_miss)} ({_w}) -> NPE/crash runtime")
+    # (19a) view.layoutParams = X.LayoutParams(...) harus cocok dengan jenis INDUK view itu di XML
+    _lay_file = set(re.findall(r"R\.layout\.(\w+)", _c))
+    for _m in re.finditer(r"findViewById<[\w.]+>\(\s*R\.id\.(\w+)\s*\)\s*\??\.layoutParams\s*=\s*(\w+)\.LayoutParams", _c):
+        _par = set()
+        for _l in _lay_file:
+            _par |= id_parent.get(_l, {}).get(_m.group(1), set())
+        _bad = sorted(t for t in _par if t != "include" and not is_a(t, _m.group(2)))
+        if _bad:
+            blk(f"{_m.group(2)}.LayoutParams dipasang ke view '{_m.group(1)}' yang induknya {_bad} di XML: {_w}:"
+                f"{_c[:_m.start()].count(chr(10)) + 1} -> ClassCastException saat induk mengukur anak")
+    # (19b) container.addView(child, X.LayoutParams(...)): jenis container (dibuat di kode / dari XML) harus cocok
+    for _m in re.finditer(r"(?m)^[^\n]*?(\w+)\.addView\([^\n]*?\b(LinearLayout|FrameLayout|RelativeLayout|ConstraintLayout)\.LayoutParams\(", _c):
+        _d = re.search(r"\b(?:val|var)\s+%s\s*(?::[^=\n]+)?=\s*([^\n]+)" % re.escape(_m.group(1)), _c)
+        if not _d:
+            continue
+        _ctor = re.match(r"(?:android\.widget\.)?(\w+)\s*\(", _d.group(1))
+        _fv = re.match(r"(?:\w+\.)?findViewById<[\w.]+>\(\s*R\.id\.(\w+)", _d.group(1))
+        if _fv:
+            _types = tags_for(_lay_file, _fv.group(1))
+        elif _ctor and _ctor.group(1) in PARENT:
+            _types = {_ctor.group(1)}
+        else:
+            continue
+        _bad = sorted(t for t in _types if t != "include" and not is_a(t, _m.group(2)))
+        if _bad:
+            blk(f"{_m.group(2)}.LayoutParams dipakai pada addView ke '{_m.group(1)}' bertipe {_bad}: {_w}:"
+                f"{_c[:_m.start()].count(chr(10)) + 1} -> ClassCastException")
+
+# ----- 21. kelas error LINT dari CI run #3: namespace XML salah & atribut butuh API > minSdk di values/ tanpa qualifier
+for _fp in scan + [os.path.join(RES, d, f) for d in sorted(os.listdir(RES)) if d.startswith("values")
+                   for f in sorted(os.listdir(os.path.join(RES, d))) if f.endswith(".xml")]:
+    _txt = open(_fp, encoding="utf-8").read()
+    for _m in re.finditer(r'xmlns:(\w+)="([^"]+)"', _txt):
+        _pre, _uri = _m.group(1), _m.group(2)
+        if _pre == "app" and _uri != "http://schemas.android.com/apk/res-auto":
+            blk(f"xmlns:app menunjuk ke '{_uri}' (harus http://schemas.android.com/apk/res-auto): {rel(_fp)}:"
+                f"{_txt[:_m.start()].count(chr(10)) + 1} -> app:tint dll. terbaca sebagai android:* (lint UseAppTint)")
+        if _pre == "android" and _uri != "http://schemas.android.com/apk/res/android":
+            blk(f"xmlns:android salah di {rel(_fp)}")
+_API_ATTR = {"android:lineHeight": 28}
+for _name, (_st, _fp) in styles_raw.items():
+    _q = re.search(r"-v(\d+)", os.path.basename(os.path.dirname(_fp)))
+    _api = int(_q.group(1)) if _q else 1
+    for _it in _st.findall("item"):
+        _need = _API_ATTR.get(_it.get("name") or "")
+        if _need and _api < _need and _need > 24:
+            blk(f"{_it.get('name')} butuh API {_need} (minSdk 24) tetapi ada di {rel(_fp)} style '{_name}' -> pindahkan ke values-v{_need}/ (lint NewApi = Error)")
+
 # ------------------------------------------------------------------ laporan
 print("=" * 70)
 print("NOVERA STATIC AUDIT")

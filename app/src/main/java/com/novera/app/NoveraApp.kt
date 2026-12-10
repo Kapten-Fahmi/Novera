@@ -3,6 +3,7 @@ package com.novera.app
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
 import com.novera.app.data.Flags
+import com.novera.app.util.CrashReporter
 
 /**
  * Novera — Novel Writing Studio (Prototype UI Native Android).
@@ -12,6 +13,7 @@ class NoveraApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        CrashReporter.install(this)   // hanya build debug: simpan stack trace crash + tampilkan dialog 'Salin' saat dibuka lagi
         val prefs = getSharedPreferences("novera", MODE_PRIVATE)
         Flags.theme = prefs.getString("theme", "dark") ?: "dark"
         applyTheme()

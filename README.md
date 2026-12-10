@@ -2,7 +2,7 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Status: Milestone 0, revisi 3. Run #1 gagal di resource linking (diperbaiki, terbukti lolos di run #2); run #2 gagal di `:app:compileDebugKotlin` (18 error, diperbaiki). Menunggu CI run #3; belum ada build hijau.**
+**Status: Milestone 0, revisi 4. CI run #3: build, tes unit, dan APK BERHASIL (APK terpasang dan onboarding berjalan di perangkat). Crash saat membuka layar utama sudah diperbaiki, begitu pula 5 error lint. Menunggu CI run #4 dan uji ulang di perangkat.**
 Aplikasi masih **prototype UI dengan data mock in-memory**. Database, login, backup Google Drive,
 import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Milestone 1–9
 (lihat [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md)). Tidak ada fitur yang diklaim berfungsi sebelum diuji.
@@ -13,9 +13,12 @@ import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Miles
 |---|---|
 | UI/UX, tema gelap/terang, design tokens | Ada (prototype), dipertahankan apa adanya |
 | Resource linking (`styles.xml`: induk implisit, atribut salah, enum) | **Lolos di CI run #2** (terverifikasi compiler asli) |
-| Compile Kotlin (8 import + 3 error + 18 error dari log CI #2) | Diperbaiki; menunggu konfirmasi CI run #3 |
+| Compile Kotlin (8 import + 3 error + 18 error dari log CI #2) | **Lolos di CI run #3** (3/3 tes unit lulus, APK terbentuk) |
+| Crash saat "Mulai" → layar utama (`LayoutParams` salah jenis di `SeriesAdapter`) | Diperbaiki (revisi 4); perlu uji ulang di perangkat |
+| Lint (5 error: `NewApi` lineHeight, namespace `xmlns:app` salah) | Diperbaiki (revisi 4); menunggu CI run #4 |
+| Pelapor crash debug (dialog "Salin" saat aplikasi dibuka setelah crash) | Ditambahkan (khusus build debug) |
 | Bug runtime `ivPin` (editor catatan crash) | Diperbaiki |
-| CI GitHub Actions (build + unit test + lint + APK) | Run #1 gagal (resource linking), run #2 gagal (compileDebugKotlin); run #3 belum dijalankan |
+| CI GitHub Actions (build + unit test + lint + APK) | Run #1 gagal (resource linking), #2 gagal (compileDebugKotlin), **#3 build sukses** (lint gagal → diperbaiki); #4 belum dijalankan |
 | Gradle Wrapper resmi | Dibuat lewat workflow sekali jalan (lihat di bawah); JAR belum ada di repo |
 | Room/database, Auth, Drive, Import/Export, editor permanen | **Belum** — Milestone 1–8 |
 

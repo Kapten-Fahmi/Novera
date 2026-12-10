@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tinggi baris editor 30sp: android:lineHeight baru tersedia mulai API 28 (minSdk proyek = 24).
+         Resource ini menimpa style dasar di values/styles.xml pada API 28+. Isi harus lengkap (override per-resource). -->
+    <style name="TextAppearance.Novera.Editor" parent="TextAppearance.Novera">
+        <item name="fontFamily">@string/font_serif</item>
+        <item name="android:textSize">@dimen/ts_editor</item>
+        <item name="android:lineHeight">30sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+</resources>
