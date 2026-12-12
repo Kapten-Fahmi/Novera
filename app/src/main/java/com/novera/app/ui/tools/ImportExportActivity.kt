@@ -51,7 +51,7 @@ class ImportExportActivity : AppCompatActivity() {
                 "${w.series.first().title.replace(" ", "-")}_${if (scopeVol) "Vol-01" else "Series"}.${fmts[fmtIdx].lowercase()}"
         }
         findViewById<View>(R.id.btnChangeScope).setOnClickListener {
-            AlertDialog.Builder(this).setTitle("Cakupan ekspor")
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Cakupan ekspor")
                 .setItems(arrayOf("Volume 01 — The Beginning", "Seluruh Series")) { _, which ->
                     scopeVol = which == 0; renderScope()
                 }.show()
@@ -95,7 +95,7 @@ class ImportExportActivity : AppCompatActivity() {
                     p += 25; progress.progress = p
                     if (p >= 100) {
                         dlg.dismiss()
-                        AlertDialog.Builder(this@ImportExportActivity)
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(this@ImportExportActivity)
                             .setTitle("Ekspor selesai (Simulasi)")
                             .setMessage("File \u201c${findViewById<TextView>(R.id.tvFileName).text}\u201d siap. Pada tahap implementasi, file nyata akan ditulis ke storage melalui SAF.")
                             .setPositiveButton("Tutup", null).show()

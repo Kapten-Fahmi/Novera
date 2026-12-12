@@ -21,16 +21,18 @@ class EditorSettingsActivity : AppCompatActivity() {
         val tvLine = findViewById<TextView>(R.id.tvLineVal)
         sbSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                tvSize.text = "${p}sp"; tvPreview.textSize = p.toFloat()
+                val size = p + 14   // rentang 14..22sp; offset di kode karena android:min baru berlaku API 26 (minSdk 24)
+                tvSize.text = "${size}sp"; tvPreview.textSize = size.toFloat()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
         sbLine.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                val lh = String.format(java.util.Locale.ROOT, "%.2f", 1.2f + p * 0.05f)
+                val step = p + 6    // rentang 6..16 (offset di kode; lihat catatan di atas)
+                val lh = String.format(java.util.Locale.ROOT, "%.2f", 1.2f + step * 0.05f)
                 tvLine.text = "${lh}x"
-                tvPreview.setLineSpacing(0f, 1.2f + p * 0.05f)
+                tvPreview.setLineSpacing(0f, 1.2f + step * 0.05f)
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}

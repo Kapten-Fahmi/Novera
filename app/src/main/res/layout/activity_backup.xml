@@ -38,7 +38,7 @@
                             android:text="Simulasi — integrasi Drive API di tahap engineering"/>
                     </LinearLayout>
                     <TextView android:id="@+id/badgeDrive" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/demo_belum_terhubung" android:textSize="10.5sp" android:textStyle="bold"
+                        android:text="@string/demo_belum_terhubung" android:textSize="11sp" android:textStyle="bold"
                         android:textColor="@color/warning" android:background="@drawable/bg_badge_revisi"
                         android:paddingLeft="8dp" android:paddingRight="8dp" android:paddingTop="3dp" android:paddingBottom="3dp"/>
                 </LinearLayout>

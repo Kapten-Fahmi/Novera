@@ -19,6 +19,7 @@ app/build
 google-services.json
 *.jks
 *.keystore
+!app/debug.keystore
 keystore.properties
 signing.properties
 secrets.properties

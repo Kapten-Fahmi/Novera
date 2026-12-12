@@ -51,7 +51,7 @@ object Dialogs {
 
     fun coverPickerDemo(ctx: android.content.Context) {
         info(ctx, "Unggah gambar — Simulasi",
-            "Pemilih file perangkat (safer + crop preview rasio 2:3) akan aktif pada tahap implementasi. Prototype memakai placeholder desain.")
+            "Unggah gambar dari perangkat belum tersedia di versi demo ini. Sementara, pilih salah satu gaya sampul bawaan Novera.")
     }
 
     /** Dokumen ToS/Privacy versi demo. */

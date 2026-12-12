@@ -43,7 +43,7 @@ class ProfileActivity : SimpleSettingsActivity() {
                 if (values[0].isNotBlank()) Ext.demoToast(this, "Profil diperbarui (Simulasi)")
             }
         }
-        rowLink(content, "Kelola akun Google", "Placeholder — Google Sign-In di tahap engineering") {
+        rowLink(content, "Kelola akun Google", "Belum terhubung — tersedia setelah Google Sign-In diaktifkan") {
             Ext.demoToast(this, "Kelola akun Google")
         }
         label(content, "PENYIMPANAN AKUN")

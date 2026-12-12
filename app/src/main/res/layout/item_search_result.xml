@@ -19,7 +19,7 @@
             android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
     </LinearLayout>
     <TextView android:id="@+id/tvCat" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textSize="10.5sp" android:textStyle="bold" android:textColor="@color/cyan"
+        android:textSize="11sp" android:textStyle="bold" android:textColor="@color/cyan"
         android:background="@drawable/bg_badge_demo" android:paddingLeft="8dp" android:paddingRight="8dp"
         android:paddingTop="3dp" android:paddingBottom="3dp"/>
 </LinearLayout>

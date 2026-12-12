@@ -4,13 +4,13 @@ import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
 import com.novera.app.data.MockData
 import com.novera.app.data.WorldEntry
 import com.novera.app.ui.adapters.WorldEntryAdapter
+import com.novera.app.util.DetailSheet
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
@@ -50,21 +50,15 @@ class WorldListActivity : AppCompatActivity() {
     }
 
     private fun detail(e: WorldEntry) {
-        val rel = if (e.rel.isEmpty()) "—" else e.rel.joinToString("\n• ", prefix = "• ")
-        val body = "${e.desc}\n\nRelasi:\n$rel" +
-            (if (e.notes.isNotBlank()) "\n\nCatatan: ${e.notes}" else "") +
-            "\n\n[Placeholder gambar entri — unggah gambar aktif pada tahap implementasi]"
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(e.name)
-            .setMessage(body)
-            .setPositiveButton("Edit") { _, _ -> editEntry(e) }
-            .setNegativeButton("Tutup", null)
-            .setNeutralButton("Hapus") { _, _ ->
-                Dialogs.confirm(this, "Hapus entri?", "Entri \u201c${e.name}\u201d akan dihapus (demo).") {
+        DetailSheet.show(this, e.cat, e.name, e.desc, e.rel, e.notes,
+            onEdit = { editEntry(e) },
+            onDelete = {
+                Dialogs.confirm(this, "Hapus entri?",
+                    "Entri \u201c${e.name}\u201d akan dihapus dari kategori ${e.cat} (data demo, tidak tersimpan permanen). " +
+                        "Entri lain yang berelasi tidak ikut terhapus.") {
                     world.world.remove(e); Ext.demoToast(this, "Entri dihapus"); render()
                 }
-            }
-            .show()
+            })
     }
 
     private fun addEntry() {

@@ -103,4 +103,16 @@
     <string name="doc_privacy">1. Naskah, karakter, dan worldbuilding tersimpan di perangkat (konsep offline-first).\n\n2. Data cloud hanya diunggah setelah kamu menghubungkan akun dan mengaktifkan backup.\n\n3. Prototype ini tidak mengumpulkan data pribadi — semua angka adalah contoh.\n\n4. Kamu dapat mengekspor atau menghapus seluruh data kapan saja lewat Import/Export.\n\nCatatan prototype: dokumen ini adalah ringkasan simulasi, bukan dokumen legal final.</string>
     <string name="consent_agree">Saya telah membaca dan menyetujui Terms of Service serta Privacy Policy Novera.</string>
     <string name="consent_note">Pada prototype ini, persetujuan hanya disimulasikan dan tidak disimpan sebagai dokumen legal sungguhan.</string>
+    <string name="lib_grid">Grid</string>
+    <string name="lib_list">List</string>
+    <string name="cd_sort">Urutkan</string>
+    <string name="cd_close">Tutup</string>
+    <string name="btn_edit">Edit</string>
+    <string name="detail_no_illustration">Belum ada ilustrasi</string>
+    <string name="detail_no_illustration_hint">Unggah gambar belum tersedia di versi demo ini.</string>
+    <string name="detail_section_desc">Deskripsi</string>
+    <string name="detail_section_rel">Relasi</string>
+    <string name="detail_section_notes">Catatan</string>
+    <string name="detail_no_desc">Belum ada deskripsi.</string>
+    <string name="detail_no_rel">Belum ada relasi.</string>
 </resources>

@@ -45,7 +45,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
             rv.layoutManager = LinearLayoutManager(this)
             rv.adapter = RosterAdapter(world, roster) { chId ->
                 val c = world.character(chId)!!
-                AlertDialog.Builder(this)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                     .setTitle("Hapus dari Volume?")
                     .setMessage("\u201c${c.name}\u201d akan dihapus dari roster Volume ini, tetapi profil utamanya tetap ada di Character Library.")
                     .setNegativeButton(R.string.btn_batal, null)
@@ -67,7 +67,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
             return
         }
         val names = candidates.map { "${it.name} · ${it.role}" }.toTypedArray()
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("Pilih karakter dari Library")
             .setItems(names) { _, which ->
                 val c = candidates[which]

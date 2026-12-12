@@ -796,7 +796,7 @@ screenOrientation scrollbars shape src startColor stateListAnimator state_checke
 statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl text textAllCaps textColor
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
 translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
-windowSoftInputMode
+windowSoftInputMode alpha importantForAccessibility
 """.split())
 APP_ATTR_OK = set("""
 backgroundTint bottomSheetDialogTheme bottomSheetStyle buttonBarNegativeButtonStyle buttonBarPositiveButtonStyle
@@ -1156,6 +1156,34 @@ for _name, (_st, _fp) in styles_raw.items():
         _need = _API_ATTR.get(_it.get("name") or "")
         if _need and _api < _need and _need > 24:
             blk(f"{_it.get('name')} butuh API {_need} (minSdk 24) tetapi ada di {rel(_fp)} style '{_name}' -> pindahkan ke values-v{_need}/ (lint NewApi = Error)")
+
+# ----- 22. States.show(X, ...) memanggil X.removeAllViews(): X tidak boleh memuat view lain di XML
+# (regresi crash Library: libBody memuat rvLibrary -> NPE + macet di loading). Gunakan wadah keadaan khusus.
+_id_children = defaultdict(dict)
+for _ln, _lp in layout_files.items():
+    try:
+        _lr = ET.parse(_lp).getroot()
+    except ET.ParseError:
+        continue
+    for _el in _lr.iter():
+        _rid = _el.get(A_NS + "id")
+        if _rid and _rid.startswith("@+id/"):
+            _id_children[_ln][_rid[5:]] = [((_c.get(A_NS + "id") or _c.tag).split("/")[-1]) for _c in _el]
+for _p in kt_files:
+    _c = code_of[_p]
+    _lay = set(re.findall(r"R\.layout\.(\w+)", _c))
+    _seen = set()
+    for _m in re.finditer(r"States\.show\(\s*([\w.]+)\s*,", _c):
+        _var = _m.group(1)
+        _d = re.search(r"(?:val|var)\s+%s\s*(?::[^=\n]+)?=\s*[^\n]*?R\.id\.(\w+)" % re.escape(_var), _c)
+        if not _d or (_var, _d.group(1)) in _seen:
+            continue
+        for _l in _lay:
+            _kids = _id_children.get(_l, {}).get(_d.group(1))
+            if _kids:
+                _seen.add((_var, _d.group(1)))
+                blk(f"States.show() pada wadah '{_d.group(1)}' ({_l}) yang memuat anak XML {_kids}: removeAllViews() akan MELEPAS anak itu "
+                    f"({rel(_p)}:{_c[:_m.start()].count(chr(10)) + 1}) -> pakai wadah keadaan khusus tanpa anak")
 
 # ------------------------------------------------------------------ laporan
 print("=" * 70)

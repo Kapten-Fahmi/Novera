@@ -122,7 +122,7 @@ class ArcActivity : AppCompatActivity() {
         val loose = world.looseChapters(vid)
         val items = mutableListOf("Buat Bab baru")
         loose.forEach { items.add("Pakai Bab yang ada: ${chapterLabelOf(it)} — ${it.title}") }
-        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        val builder = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
         builder.setTitle("Tambah Bab di Arc ini")
         builder.setItems(items.toTypedArray()) { _, which ->
             if (which == 0) {

@@ -86,7 +86,7 @@ object States {
             gravity = Gravity.CENTER
         }
         box.addView(t)
-        box.addView(descView(ctx, "Ini keadaan demo untuk kegagalan jaringan/pemuatan pada tahap implementasi."))
+        box.addView(descView(ctx, "Data demo tidak berhasil dimuat (simulasi kegagalan). Ketuk tombol di bawah untuk mencoba lagi."))
         val b = Button(ctx, null, 0).apply {
             text = "Coba muat ulang"
             setBackgroundResource(R.drawable.bg_btn_soft)

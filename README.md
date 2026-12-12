@@ -2,7 +2,7 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Status: Milestone 0, revisi 4. CI run #3: build, tes unit, dan APK BERHASIL (APK terpasang dan onboarding berjalan di perangkat). Crash saat membuka layar utama sudah diperbaiki, begitu pula 5 error lint. Menunggu CI run #4 dan uji ulang di perangkat.**
+**Status: Milestone 0, revisi 5. CI run #4: build, 3 tes unit, dan lint (0 error) BERHASIL; Beranda dan Series tampil di perangkat. Crash Library + UI detail World diperbaiki di revisi 5. Menunggu CI run #5 dan uji ulang di perangkat.**
 Aplikasi masih **prototype UI dengan data mock in-memory**. Database, login, backup Google Drive,
 import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Milestone 1–9
 (lihat [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md)). Tidak ada fitur yang diklaim berfungsi sebelum diuji.
@@ -14,8 +14,11 @@ import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Miles
 | UI/UX, tema gelap/terang, design tokens | Ada (prototype), dipertahankan apa adanya |
 | Resource linking (`styles.xml`: induk implisit, atribut salah, enum) | **Lolos di CI run #2** (terverifikasi compiler asli) |
 | Compile Kotlin (8 import + 3 error + 18 error dari log CI #2) | **Lolos di CI run #3** (3/3 tes unit lulus, APK terbentuk) |
-| Crash saat "Mulai" → layar utama (`LayoutParams` salah jenis di `SeriesAdapter`) | Diperbaiki (revisi 4); perlu uji ulang di perangkat |
-| Lint (5 error: `NewApi` lineHeight, namespace `xmlns:app` salah) | Diperbaiki (revisi 4); menunggu CI run #4 |
+| Crash saat "Mulai" → layar utama (`LayoutParams` salah jenis di `SeriesAdapter`) | **Terbukti diperbaiki di perangkat** (Beranda tampil) |
+| Crash Library (NPE `rvLibrary`; macet di "Memuat…") | Diperbaiki (revisi 5); perlu uji ulang di perangkat |
+| UI detail World (dialog polos + teks "Placeholder") | Diganti lembar detail bertema (revisi 5) |
+| APK tidak bisa menimpa versi lama (tanda tangan debug berubah tiap run CI) | Keystore debug tetap (revisi 5); **uninstall sekali** saat pemasangan pertama |
+| Lint (revisi 4: 5 error; run #4) | **0 error, 751 warning** (tidak ada yang menyebabkan crash; triase di handoff) |
 | Pelapor crash debug (dialog "Salin" saat aplikasi dibuka setelah crash) | Ditambahkan (khusus build debug) |
 | Bug runtime `ivPin` (editor catatan crash) | Diperbaiki |
 | CI GitHub Actions (build + unit test + lint + APK) | Run #1 gagal (resource linking), #2 gagal (compileDebugKotlin), **#3 build sukses** (lint gagal → diperbaiki); #4 belum dijalankan |
@@ -57,6 +60,7 @@ nyata pada ZIP M0 lama. **Bukan pengganti build Gradle** (tidak memeriksa tipe/o
 .
 ├── .github/workflows/
 │   ├── android-ci.yml                 # build + unit test + lint + unggah APK/log
+│   ├── android-instrumented-tests.yml # manual: tes UI Espresso di emulator (API 33)
 │   └── generate-gradle-wrapper.yml    # sekali jalan: buat & commit Gradle Wrapper resmi
 ├── app/
 │   ├── build.gradle.kts  proguard-rules.pro
@@ -72,7 +76,7 @@ nyata pada ZIP M0 lama. **Bukan pengganti build Gradle** (tidak memeriksa tipe/o
 │       │   └── res/                   # 54 layout, 120 drawable (77 ikon + 43 latar/bentuk),
 │       │                              # menu, mipmap, color, values, values-night
 │       └── test/java/com/novera/app/util/ExtTest.kt   # unit test smoke
-├── docs/                              # PDF handoff desain + master prompt engineering
+├── docs/                              # PDF handoff desain, master prompt, SCREEN_MAP.md (peta layar)
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
 ├── tools/                             # static_audit.py, member_scan.py, unresolved_scan.py (preflight)
 ├── build.gradle.kts  settings.gradle.kts  gradle.properties

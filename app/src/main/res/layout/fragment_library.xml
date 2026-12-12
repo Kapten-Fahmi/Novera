@@ -20,7 +20,7 @@
             android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_search"/>
         <ImageButton android:id="@+id/btnSort" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_sort" app:tint="@color/text_secondary"
-            android:background="?selectableItemBackgroundBorderless" android:contentDescription="Urutkan"/>
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/cd_sort"/>
     </LinearLayout>
 
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -33,11 +33,11 @@
         android:orientation="horizontal" android:gravity="end" android:paddingLeft="20dp" android:paddingRight="20dp">
         <TextView android:id="@+id/segGrid" android:layout_width="wrap_content" android:layout_height="36dp"
             android:gravity="center" android:paddingLeft="14dp" android:paddingRight="14dp"
-            android:text="Grid" android:textSize="12.5sp" android:textStyle="bold"
+            android:text="@string/lib_grid" android:textSize="12.5sp" android:textStyle="bold"
             android:background="@drawable/bg_btn_primary" android:textColor="@color/gold_ink"/>
         <TextView android:id="@+id/segList" android:layout_width="wrap_content" android:layout_height="36dp"
             android:gravity="center" android:paddingLeft="14dp" android:paddingRight="14dp"
-            android:text="List" android:textSize="12.5sp" android:textStyle="bold"
+            android:text="@string/lib_list" android:textSize="12.5sp" android:textStyle="bold"
             android:background="@drawable/bg_btn_soft" android:textColor="@color/text_primary"
             android:layout_marginLeft="6dp"/>
     </LinearLayout>
@@ -45,7 +45,13 @@
     <FrameLayout android:id="@+id/libBody" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:paddingTop="10dp" android:paddingLeft="20dp" android:paddingRight="20dp">
 
+        <!-- rvLibrary = anak PERMANEN selama siklus hidup view; JANGAN dilepas/ditambah ulang dari kode. -->
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvLibrary"
             android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="none"/>
+
+        <!-- Wadah KHUSUS keadaan loading / error / kosong. States.show() hanya boleh dipanggil pada wadah ini,
+             tidak pernah pada libBody (yang memuat rvLibrary). -->
+        <FrameLayout android:id="@+id/libStateContainer"
+            android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"/>
     </FrameLayout>
 </LinearLayout>

@@ -30,14 +30,14 @@
             <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="18dp" android:text="UKURAN FONT"/>
             <SeekBar android:id="@+id/sbSize" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:min="14" android:max="22" android:progress="17"/>
+                android:max="8" android:progress="3"/>
             <TextView android:id="@+id/tvSizeVal" style="@style/TextAppearance.Novera.Meta"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17sp"/>
 
             <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp" android:text="LINE SPACING"/>
             <SeekBar android:id="@+id/sbLine" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:min="6" android:max="16" android:progress="11"/>
+                android:max="10" android:progress="5"/>
             <TextView android:id="@+id/tvLineVal" style="@style/TextAppearance.Novera.Meta"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1.75x"/>
 

@@ -84,6 +84,14 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
+      # Informatif (continue-on-error): memastikan kode tes UI (androidTest) terkompilasi. Tes UI dijalankan lewat workflow manual.
+      - name: Kompilasi UI test (informatif)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          ${GRADLE_CMD} assembleDebugAndroidTest --stacktrace 2>&1 | tee androidtest-compile.log
+
       - name: Lint (debug)
         shell: bash
         run: |
@@ -110,6 +118,7 @@ jobs:
           path: |
             build.log
             lint.log
+            androidtest-compile.log
             app/build/reports/**
             app/build/test-results/**
           if-no-files-found: ignore

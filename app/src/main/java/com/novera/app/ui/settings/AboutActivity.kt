@@ -29,7 +29,7 @@ class AboutActivity : SimpleSettingsActivity() {
             setTextColor(getColor(R.color.gold_text)); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         header.addView(TextView(this).apply {
-            text = "Versi 0.9.0 (Prototype UI)"; textSize = 11.5f
+            text = "Versi 0.9.1 (Prototype UI)"; textSize = 11.5f
             setTextColor(getColor(R.color.text_tertiary)); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         content.addView(header)
@@ -47,7 +47,7 @@ class AboutActivity : SimpleSettingsActivity() {
         }
 
         label(content, "DUKUNGAN")
-        rowLink(content, "Hubungi dukungan", "Placeholder — kanal aktif saat rilis") {
+        rowLink(content, "Hubungi dukungan", "Belum tersedia — kanal dukungan dibuka saat rilis") {
             Ext.demoToast(this, "Kanal dukungan")
         }
         label(content, "LEGAL")

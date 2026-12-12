@@ -15,7 +15,7 @@
         android:textStyle="bold" android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
 
     <TextView android:id="@+id/tvRole" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:textSize="10.5sp" android:textStyle="bold"
+        android:layout_marginTop="6dp" android:textSize="11sp" android:textStyle="bold"
         android:textColor="@color/cyan" android:background="@drawable/bg_badge_demo"
         android:paddingLeft="8dp" android:paddingRight="8dp" android:paddingTop="3dp" android:paddingBottom="3dp"/>
 

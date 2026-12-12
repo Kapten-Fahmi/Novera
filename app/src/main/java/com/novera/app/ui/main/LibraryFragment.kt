@@ -1,40 +1,60 @@
 package com.novera.app.ui.main
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
 import com.novera.app.data.Flags
 import com.novera.app.data.MockData
+import com.novera.app.data.Series
 import com.novera.app.ui.adapters.SeriesAdapter
 import com.novera.app.ui.discover.SearchActivity
 import com.novera.app.ui.series.CreateSeriesActivity
+import com.novera.app.ui.series.SeriesActivity
 import com.novera.app.util.Ext
+import com.novera.app.util.LibraryLogic
 import com.novera.app.util.States
 
-/** LIBRARY — grid/list, filter genre, sort, skeleton loading, empty state, menu konteks per Series. */
+/**
+ * LIBRARY — grid/list, filter genre, sort, loading, empty/filter-empty, error+retry, menu konteks per Series.
+ *
+ * ATURAN (regresi crash NPE 'rvLibrary null'): rvLibrary adalah anak PERMANEN selama siklus hidup view.
+ * Keadaan loading/error/kosong HANYA ditampilkan di [stateBox] (libStateContainer, saudara rvLibrary) — jangan pernah
+ * memanggil States.show() pada libBody dan jangan melepas/menambah ulang rvLibrary. Callback tertunda dibatalkan di
+ * onDestroyView.
+ */
 class LibraryFragment : Fragment() {
 
     private var viewMode = 0 // 0 grid, 1 list
-    private var filterGenre = "Semua"
+    private var filterGenre = LibraryLogic.ALL
     private var sortIdx = 0
     private var loaded = false
+    private var loadScheduled = false
 
     private val world get() = MockData.world
+    private val handler = Handler(Looper.getMainLooper())
+
+    // Diisi di onViewCreated, dikosongkan di onDestroyView.
+    private var rv: RecyclerView? = null
+    private var stateBox: FrameLayout? = null
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_library, c, false)
 
     override fun onViewCreated(v: View, s: Bundle?) {
+        rv = v.findViewById(R.id.rvLibrary)
+        stateBox = v.findViewById(R.id.libStateContainer)
         v.findViewById<View>(R.id.btnSearch).setOnClickListener { Ext.go(requireContext(), SearchActivity::class.java) }
         v.findViewById<View>(R.id.btnSort).setOnClickListener { showSortSheet() }
         v.findViewById<View>(R.id.segGrid).setOnClickListener { viewMode = 0; render() }
@@ -43,14 +63,20 @@ class LibraryFragment : Fragment() {
         render()
     }
 
+    override fun onDestroyView() {
+        handler.removeCallbacksAndMessages(null)   // jangan render() pada view yang sudah hancur
+        loadScheduled = false
+        rv = null
+        stateBox = null
+        super.onDestroyView()
+    }
+
     private fun dip(x: Int) = (x * resources.displayMetrics.density).toInt()
 
     private fun buildChips() {
-        val box = requireView().findViewById<LinearLayout>(R.id.chips)
+        val box = view?.findViewById<LinearLayout>(R.id.chips) ?: return
         box.removeAllViews()
-        val genres = mutableListOf("Semua")
-        world.visibleSeries().forEach { s -> s.genre.forEach { g -> if (!genres.contains(g)) genres.add(g) } }
-        genres.forEach { g ->
+        LibraryLogic.genres(world.visibleSeries()).forEach { g ->
             val t = TextView(requireContext())
             t.text = g
             t.setPadding(dip(13), dip(6), dip(13), dip(6))
@@ -95,51 +121,62 @@ class LibraryFragment : Fragment() {
         }
     }
 
+    /** Satu-satunya pintu penyajian: menentukan keadaan lewat LibraryLogic, lalu menampilkannya secara eksplisit. */
     private fun render() {
-        val v = requireView()
-        (v.findViewById<TextView>(R.id.segGrid)).setBackgroundResource(if (viewMode == 0) R.drawable.bg_btn_primary else R.drawable.bg_btn_soft)
-        (v.findViewById<TextView>(R.id.segGrid)).setTextColor(requireContext().getColor(if (viewMode == 0) R.color.gold_ink else R.color.text_primary))
-        (v.findViewById<TextView>(R.id.segList)).setBackgroundResource(if (viewMode == 1) R.drawable.bg_btn_primary else R.drawable.bg_btn_soft)
-        (v.findViewById<TextView>(R.id.segList)).setTextColor(requireContext().getColor(if (viewMode == 1) R.color.gold_ink else R.color.text_primary))
+        val root = view ?: return
+        if (rv == null || stateBox == null) return
+        val ctx = requireContext()
 
-        val body = v.findViewById<FrameLayout>(R.id.libBody)
-        val rv = v.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvLibrary)
+        root.findViewById<TextView>(R.id.segGrid).setBackgroundResource(if (viewMode == 0) R.drawable.bg_btn_primary else R.drawable.bg_btn_soft)
+        root.findViewById<TextView>(R.id.segGrid).setTextColor(ctx.getColor(if (viewMode == 0) R.color.gold_ink else R.color.text_primary))
+        root.findViewById<TextView>(R.id.segList).setBackgroundResource(if (viewMode == 1) R.drawable.bg_btn_primary else R.drawable.bg_btn_soft)
+        root.findViewById<TextView>(R.id.segList).setTextColor(ctx.getColor(if (viewMode == 1) R.color.gold_ink else R.color.text_primary))
 
-        if (Flags.failLoad) {
-            rv.visibility = View.GONE
-            States.show(body, States.error(requireContext()) {
-                Flags.failLoad = false; render()
-            })
-            return
-        }
-        if (!loaded) {
-            rv.visibility = View.GONE
-            States.show(body, States.loading(requireContext()))
-            rv.postDelayed({ loaded = true; if (isAdded && view != null) render() }, 700)
-            return
-        }
-        rv.visibility = View.VISIBLE
-        var list = world.visibleSeries()
-        v.findViewById<TextView>(R.id.tvCount).text = "${list.size} Series"
-        if (filterGenre != "Semua") list = list.filter { filterGenre in it.genre }
-        list = when (sortIdx) {
-            1 -> list.sortedByDescending { it.updated }
-            2 -> list.sortedBy { it.title.lowercase() }
-            3 -> list.sortedBy { it.created }
-            else -> list   // 'Terakhir dibuka': model belum punya lastOpenedAt -> urutan asli (Milestone 1)
-        }
-        if (list.isEmpty()) {
-            rv.visibility = View.GONE
-            States.show(body, States.empty(requireContext(), R.drawable.ic_book_open, "Belum ada karya",
+        val total = world.visibleSeries()
+        val filtered = LibraryLogic.filterAndSort(total, filterGenre, sortIdx)
+        val state = LibraryLogic.uiState(Flags.failLoad, loaded, total.size, filtered.size)
+        root.findViewById<TextView>(R.id.tvCount).text =
+            if (state == LibraryLogic.UiState.LOADING || state == LibraryLogic.UiState.ERROR) "" else "${total.size} Series"
+
+        when (state) {
+            LibraryLogic.UiState.ERROR -> showState(States.error(ctx) { Flags.failLoad = false; render() })
+            LibraryLogic.UiState.LOADING -> { showState(States.loading(ctx)); scheduleLoad() }
+            LibraryLogic.UiState.EMPTY -> showState(States.empty(ctx, R.drawable.ic_book_open, "Belum ada karya",
                 "Semua Series yang kamu buat akan tampil di sini sebagai koleksi pribadimu.",
-                getString(R.string.btn_buat_series)) { Ext.go(requireContext(), CreateSeriesActivity::class.java) })
-            return
+                getString(R.string.btn_buat_series)) { Ext.go(ctx, CreateSeriesActivity::class.java) })
+            LibraryLogic.UiState.FILTER_EMPTY -> showState(States.empty(ctx, R.drawable.ic_book_open,
+                "Tidak ada Series bergenre $filterGenre",
+                "Coba pilih genre lain atau tampilkan semua Series.",
+                "Tampilkan semua") { filterGenre = LibraryLogic.ALL; buildChips(); render() })
+            LibraryLogic.UiState.CONTENT -> showContent(filtered)
         }
-        rv.visibility = View.VISIBLE
-        body.removeAllViews(); body.addView(rv)
-        rv.adapter = SeriesAdapter(list, if (viewMode == 0) SeriesAdapter.MODE_GRID else SeriesAdapter.MODE_ROW,
-            onClick = { sid -> Ext.go(requireContext(), com.novera.app.ui.series.SeriesActivity::class.java, "sid" to sid, "tab" to "overview") })
-        rv.layoutManager = if (viewMode == 0) GridLayoutManager(requireContext(), 2)
-        else LinearLayoutManager(requireContext())
+    }
+
+    /** loading / error / kosong: RecyclerView GONE, wadah keadaan VISIBLE (hanya isi wadah keadaan yang diganti). */
+    private fun showState(content: View) {
+        rv?.visibility = View.GONE
+        val box = stateBox ?: return
+        States.show(box, content)
+        box.visibility = View.VISIBLE
+    }
+
+    /** konten: wadah keadaan dikosongkan & GONE, RecyclerView VISIBLE dengan adapter/layout manager. */
+    private fun showContent(list: List<Series>) {
+        val recycler = rv ?: return
+        stateBox?.let { it.removeAllViews(); it.visibility = View.GONE }
+        recycler.visibility = View.VISIBLE
+        recycler.layoutManager = if (viewMode == 0) GridLayoutManager(requireContext(), 2) else LinearLayoutManager(requireContext())
+        recycler.adapter = SeriesAdapter(list, if (viewMode == 0) SeriesAdapter.MODE_GRID else SeriesAdapter.MODE_ROW,
+            onClick = { sid -> Ext.go(requireContext(), SeriesActivity::class.java, "sid" to sid, "tab" to "overview") })
+    }
+
+    /** Dijadwalkan sekali; dibatalkan di onDestroyView; memeriksa siklus hidup view sebelum render(). */
+    private fun scheduleLoad() {
+        if (loadScheduled) return
+        loadScheduled = true
+        handler.postDelayed({
+            loadScheduled = false
+            if (isAdded && view != null) { loaded = true; render() }
+        }, 700)
     }
 }

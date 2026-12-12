@@ -1,24 +1,25 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **10 Desember 2026 — Milestone 0, revisi 4 (setelah CI run #3 dan uji pertama di perangkat)**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **11 Desember 2026 — Milestone 0, revisi 5 (setelah CI run #4 dan uji perangkat #2)**.
 
 ## 1. Status milestone
 
 | M | Nama | Status |
 |---|---|---|
-| 0 | Repository audit & baseline build | **Revisi 4.** Run #3: **build + 3 tes unit + APK BERHASIL**; hanya lint gagal (5 error) → diperbaiki. APK terpasang di perangkat: onboarding jalan, **crash saat "Mulai" (layar utama)** → akar masalah ditemukan dan diperbaiki. Menunggu CI run #4 dan uji ulang di perangkat |
-| 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai — tidak dimulai sebelum M0 build hijau |
+| 0 | Repository audit & baseline build | **Revisi 5.** CI run #4: build + 3 tes unit + lint (0 error) **BERHASIL**; APK terpasang. Uji perangkat #2: Beranda, Series Overview/Structure **tampil** (perbaikan crash r4 terbukti); **Library crash saat dipakai** + UI detail World tidak sesuai desain → diperbaiki di revisi 5 (bagian 3C). Menunggu CI run #5 dan uji ulang di perangkat |
+| 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai — tidak dimulai sebelum M0 lolos uji perangkat |
 | 2–9 | Auth, CRUD, Editor, Karakter/World/Notes, File, Backup, Import/Export, QA | Belum dimulai |
 
 ## 2. Riwayat CI
 
 | Run | Hasil | Keterangan |
 |---|---|---|
-| #1 | **GAGAL** `:app:processDebugResources` (AAPT2 resource linking) | 4 kelompok error di `values/styles.xml` (bagian 3). Log `novera-reports.zip` tidak sampai ke engineer; daftar error berasal dari laporan pemilik proyek dan **direproduksi 1:1** oleh validator baru pada ZIP M0 lama (16 blocker) |
-| #2 | **GAGAL** `:app:compileDebugKotlin` (18 error Kotlin) | Log `build.log` diterima. **Semua task resource/manifest lolos**, termasuk `processDebugResources` → perbaikan `styles.xml` terverifikasi compiler asli. Error Kotlin pada bagian 3A; diperbaiki di revisi 3 |
-| #3 | **Build SUKSES**, lint GAGAL | `clean testDebugUnitTest assembleDebug` = BUILD SUCCESSFUL (Kotlin terkompilasi, 3/3 tes unit lulus, APK terbentuk dan terpasang di perangkat). `lintDebug` gagal: 5 Error (bagian 3B). Pada perangkat: crash saat membuka layar utama (bagian 3B) |
-| #4 | belum dijalankan | Isi dengan hasil nyata. Jangan dianggap lulus sebelum hijau |
+| #1 | GAGAL `:app:processDebugResources` | 4 kelompok error `styles.xml` (bagian 3) |
+| #2 | GAGAL `:app:compileDebugKotlin` | 18 error Kotlin (bagian 3A); resource linking terbukti lolos |
+| #3 | Build SUKSES, lint GAGAL | 5 error lint (bagian 3B); crash di perangkat saat layar utama (bagian 3B) |
+| #4 | **SUKSES penuh** | `assembleDebug` + 3/3 tes unit + `lintDebug`: 0 error, 751 warning (bagian 3C-E). Perangkat: Library crash (NPE `rvLibrary`) |
+| #5 | belum dijalankan | Isi dengan hasil nyata. Jangan dianggap lulus sebelum hijau **dan** lulus uji manual (bagian 12) |
 
 ## 3. Akar masalah CI run #1 — `styles.xml`
 
@@ -69,6 +70,41 @@ Kompiler, AAPT2, dan tes unit tidak dapat mendeteksi ini; hanya terlihat saat ru
 
 **Pelapor crash khusus debug** (`util/CrashReporter.kt`, dipasang di `NoveraApp`): bila aplikasi crash, stack trace disimpan di file privat. Saat aplikasi dibuka lagi,
 sebuah dialog menampilkannya dengan tombol **Salin** — tempel ke chat engineer (tanpa adb/logcat). Aktif hanya pada build `debuggable`; tidak ada data keluar perangkat.
+
+## 3C. Uji perangkat #2 (APK run #4) — revisi 5
+
+**A. Crash Library (NPE) — akar masalah.** `fragment_library.xml` menaruh `rvLibrary` di dalam `libBody`, dan `LibraryFragment` memanggil
+`States.show(libBody, …)` yang menjalankan `removeAllViews()` → `rvLibrary` **terlepas permanen**. Dua akibat: (1) render berikutnya (ketuk chip/Grid/List/Urutkan)
+mendapat `findViewById(rvLibrary) == null` → NPE; (2) render pertama menjadwalkan `rv.postDelayed(...)` pada view yang sudah terlepas → callback **tidak pernah jalan**,
+Library macet di "Memuat…". Perbaikan: `rvLibrary` anak permanen; keadaan loading/error/kosong hanya di wadah saudara `libStateContainer`; transisi visibilitas eksplisit;
+callback tertunda memakai `Handler` yang dibatalkan di `onDestroyView` dan diperiksa `isAdded`; hanya satu jadwal loading; keadaan **kosong-karena-filter** punya tombol "Tampilkan semua".
+Keputusan UI dipisah ke `util/LibraryLogic.kt` (fungsi murni) + `LibraryLogicTest` (5 tes JVM, dijalankan CI).
+Audit seluruh `States.show()`: 16 pemanggilan; **hanya Library** memakai wadah yang memuat view lain; 15 lainnya memakai wadah khusus tanpa anak. Aturan audit #22 mencegah pengulangan.
+
+**B. UI detail World.** `detail()` memakai `AlertDialog.Builder` polos + teks pengembang `[Placeholder gambar entri …]`. Diganti `util/DetailSheet.kt` + `sheet_entry_detail.xml`:
+bottom sheet bertema (kategori, judul serif, panel "Belum ada ilustrasi" yang jujur bahwa unggah belum tersedia, deskripsi, relasi, catatan, **Edit** dan **Hapus**; hapus tetap lewat
+konfirmasi yang menjelaskan dampak). Area gulir dibatasi tingginya agar tombol aksi tetap terlihat di layar pendek. Dipakai juga oleh detail event Timeline (tanpa panel ilustrasi).
+Dialog polos lain (6 tempat: Volume, Arc, Karakter Volume ×2, Import/Export ×2) diganti `MaterialAlertDialogBuilder` (tema Novera yang sama dengan `Dialogs.*`).
+Teks berbau pengembang ("Placeholder — …", "pada tahap implementasi") ditulis ulang menjadi label wajar (tetap jujur: *belum terhubung / belum tersedia di versi demo*).
+
+**C. Audit layar** (`docs/SCREEN_MAP.md`, dihasilkan dari kode): 33 Activity + 4 Fragment. Tidak ada `RecyclerView` tanpa adapter (22 dicek), tidak ada wadah kosong berlatar yang tak terisi,
+tidak ada root item `match_parent`. **Tidak terjangkau:** `WorldHubActivity` (duplikat dari Series → tab World; dibiarkan, keputusan owner) dan `ConsentActivity`
+(belum tersambung ke Login; Milestone 2). Tab Series (6) terjangkau lewat `TabLayout` scrollable. **"Area abu-abu besar kosong" dari tangkapan layar tidak dapat
+diidentifikasi tanpa tangkapan layarnya**; satu-satunya layar macet-kosong yang terbukti adalah Library (di atas). Kirim ulang tangkapan layar bila masih terlihat.
+
+**D. Tes.** JVM (dijalankan CI): `ExtTest` 3 + `LibraryLogicTest` 5 = 8. Instrumentasi Espresso `LibraryFlowTest` (4 tes: Beranda memuat daftar terbaru; Library lolos filter/Grid-List/Urutkan/pindah tab;
+error→retry; kosong) **sudah ditulis tetapi BELUM dijalankan** (butuh emulator). Dijalankan lewat workflow manual *Android instrumented tests (emulator, manual)* (API 33). CI utama hanya
+mengompilasi kodenya (langkah informatif).
+
+**E. Lint (751 warning, 0 error).** HardcodedText 244 · SetTextI18n 132 · RtlHardcoded 118 · UnusedResources 104 · Autofill 34 · Overdraw 31 · UseCompatLoadingForDrawables 26 · RtlSymmetry 21 ·
+UseCompatTextViewDrawableXml 10 · lainnya ≤5. Tidak ada yang menyebabkan crash. **Diperbaiki:** `UnusedAttribute` (slider editor memakai `android:min`, API 26 → di Android 7.0/7.1 rentang jadi 0..22;
+kini offset di kode), `SmallSp` (4× 10.5sp → 11sp), `RedundantNamespace` (2 drawable). **Ditunda:** lokalisasi (HardcodedText/SetTextI18n), RTL, resource tak terpakai, Autofill, Overdraw/DrawAllocation (performa),
+`OldTargetApi`/`GradleDependency` (tidak ada upgrade sembarangan), `CustomSplashScreen`.
+
+**F. Versi dan penandatanganan.** `versionCode 2`, `versionName 0.9.1-demo` (Tentang: "Versi 0.9.1"). APK run #3 dan #4 **bertanda tangan berbeda** (SHA-256 `7D:30:7D:3D…BA:61` vs `1A:15:AF:66…A9:CD`):
+runner GitHub membuat keystore debug baru tiap run, sehingga APK baru tidak bisa menimpa yang lama. Revisi 5 memakai **keystore debug tetap** `app/debug.keystore`
+(SHA-256 `BD:70:92:CA…9C:B9`; bukan rahasia; HANYA debug; rilis memakai GitHub Secrets pada Milestone 9; pengecualian `.gitignore` sudah ada; bila berkas hilang AGP memakai keystore bawaan, build tidak gagal).
+**Pemasangan pertama revisi 5 WAJIB uninstall versi lama (sekali saja)**; setelahnya update langsung tanpa uninstall.
 
 ## 4. Koreksi atas klaim saya sebelumnya (jujur)
 
@@ -137,21 +173,22 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 
 ## 9. Tindakan manual pemilik proyek
 
-1. Push revisi ini ke GitHub (root repo = isi ZIP).
-2. Jalankan **Generate Gradle Wrapper (sekali saja)**, lalu **Android CI — Build APK**.
-3. Bila merah: kirim `build.log` (artifact `novera-reports`), atau tempel baris `e:` / `error:` / `What went wrong` dari ringkasan run.
-   Catat hasil nyata pada tabel bagian 2.
-4. Bila **aplikasi crash di perangkat**: buka lagi aplikasinya; dialog "Aplikasi sempat berhenti" akan muncul → tekan **Salin** → tempel ke chat.
+1. Pastikan **`app/debug.keystore` ikut ter-push** (ada di ZIP; `.gitignore` punya pengecualian). Push revisi ini ke GitHub.
+2. Jalankan **Android CI — Build APK** (wrapper sudah ada bila workflow wrapper pernah dijalankan). Unduh artifact `novera-debug-apk`.
+3. **Uninstall versi lama sekali saja** (tanda tangan berbeda), pasang APK baru (versi 0.9.1-demo), lalu lakukan uji manual bagian 12.
+4. Bila CI merah: kirim `build.log` / zip `novera-reports`. Bila aplikasi crash: buka lagi aplikasinya → dialog laporan → **Salin** → tempel ke chat.
+5. (Opsional) Jalankan workflow manual **Android instrumented tests (emulator, manual)** dan kirim hasilnya.
 
 ## 10. Inventaris
 
 | Bagian | Isi |
 |---|---|
-| Kotlin (main) | 47 file, ±5,3 rb baris |
-| Resource | 54 layout · 120 drawable (77 ikon + 43 latar/bentuk) · 1 menu · 2 mipmap · 2 color selector · values (6) + values-night (2) |
+| Kotlin (main) | 50 file, ±5.5 rb baris |
+| Resource | 55 layout · 120 drawable · 1 menu · 2 mipmap · 2 color selector · values (6) + values-night (2) + values-v28 (1) |
 | Manifest | 33 `<activity>`, 0 permission; hanya `SplashActivity` exported |
-| Test | `ExtTest` (logika murni) |
-| Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · (test) junit 4.13.2 |
+| Tes | JVM: `ExtTest` (3) + `LibraryLogicTest` (5) · Instrumentasi: `LibraryFlowTest` (4, belum dijalankan) |
+| Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · (test) junit 4.13.2 · (androidTest) ext:junit 1.1.5, espresso-core 3.5.1 |
+| Versi | versionCode 2 · versionName 0.9.1-demo · keystore debug tetap (`app/debug.keystore`) |
 
 ## 11. Aturan penulisan Kotlin (pelajaran dari error CI nyata — wajib untuk milestone berikutnya)
 
@@ -168,3 +205,19 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 11. **Jangan mengganti `layoutParams` view dari XML dengan kelas LayoutParams lain.** Jenis LayoutParams ditentukan INDUK view di XML; ubah `width/height/margin` pada instance yang ada.
 12. `xmlns:app` selalu `http://schemas.android.com/apk/res-auto`. Atribut berAPI > 24 di `values/` harus dipindah ke `values-vNN/`.
 13. Kompilasi sukses ≠ aplikasi jalan: uji alur nyata di perangkat setiap milestone dan baca laporan crash (dialog Salin) bila ada.
+14. **`States.show(wadah, …)` menjalankan `removeAllViews()`** → hanya pada wadah khusus keadaan yang tidak memuat view lain di XML (aturan audit #22).
+15. Callback tertunda memakai `Handler` yang dibatalkan di `onDestroyView` (+ cek `isAdded`); **jangan** `view.postDelayed` pada view yang bisa terlepas (tidak akan pernah jalan).
+16. Pisahkan keputusan keadaan UI ke fungsi murni (`util/*Logic.kt`) dan uji unit; layar hanya menyajikan.
+17. Atribut dengan API > minSdk (mis. `android:min`) jangan dipakai tanpa padanan lintas-API (offset di kode atau `values-vNN/`).
+
+## 12. Langkah uji manual di perangkat (revisi 5)
+
+1. Buka aplikasi → **Mulai** → Beranda tampil (daftar "proyek terbaru" tampil, bukan crash).
+2. Tab **Library**: tunggu ±1 detik → daftar muncul (tidak macet di "Memuat…").
+3. Ketuk chip **Fantasi / Sci-Fi / Semua**; ganti **Grid ↔ List** 3×; **Urutkan** → pilih setiap opsi. Tidak boleh crash.
+4. Pindah ke Beranda lalu kembali ke Library → daftar muncul lagi.
+5. Pengaturan → Mode Demo: aktifkan **gagal memuat** → Library menampilkan panel error + tombol coba lagi → daftar muncul. Aktifkan **pengguna baru** → panel kosong + tombol "Buat Series".
+6. Worldbuilding → Lokasi → **Kota Auralin**: lembar detail bertema (tanpa teks "Placeholder"); **Edit** membuka form; **Hapus** meminta konfirmasi.
+7. Series → tab **Timeline** → ketuk event: lembar detail tanpa panel ilustrasi.
+8. Pengaturan → Editor: slider ukuran font 14–22sp dan jarak baris bekerja.
+9. Catat layar mana pun yang masih tampak kosong (kirim tangkapan layar + langkahnya).

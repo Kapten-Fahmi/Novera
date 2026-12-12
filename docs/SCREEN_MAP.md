@@ -1,0 +1,48 @@
+# Peta layar Novera (dihasilkan otomatis dari kode)
+
+Sumber: `AndroidManifest.xml` + pemanggilan `Ext.go(...)`/`Fragment()` di kode. Diperbarui pada Milestone 0 revisi 5.
+
+| Layar | Layout | Dibuka oleh |
+|---|---|---|
+| AboutActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
+| AppearanceActivity | activity_appearance | SettingsFrag |
+| ArcActivity | activity_arc | PlanningFrag, Season, TreeAdapter |
+| BackupActivity | activity_backup | Profile, SettingsFrag |
+| CharacterProfileActivity | activity_character_profile | Adapters, Arc, Search, Series, Volume |
+| ConsentActivity | activity_consent | **— tidak ada —** |
+| CreateChapterActivity | activity_create_chapter | Arc, Season, TreeAdapter, Volume |
+| CreateSeasonActivity | activity_create_season | Volume |
+| CreateSeriesActivity | activity_create_series | Adapters, HomeFrag, LibraryFrag, Main, PlanningFrag, Series |
+| CreateVolumeActivity | activity_create_volume | Main, Series, Volume |
+| DemoStateActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
+| EditCharacterActivity | activity_edit_character | CharacterProfile, Series |
+| EditorActivity | activity_editor | Arc, CreateChapter, HomeFrag, PlanningFrag, Search, Season, TreeAdapter, Volume |
+| EditorSettingsActivity | activity_editor_settings | SettingsFrag |
+| HomeFragment | fragment_home | Main |
+| ImportExportActivity | activity_import_export | Privacy, SettingsFrag |
+| LibraryFragment | fragment_library | Main |
+| LoginActivity | activity_login | Profile, SettingsFrag |
+| MainActivity | activity_main | Consent, Notifications, Onboarding |
+| NoteEditActivity | activity_note_edit | Notes, PlanningFrag, Search, Series, Volume |
+| NotesActivity | activity_notes | HomeFrag, Main |
+| NotificationsActivity | programatik (SimpleSettingsActivity) | HomeFrag, SettingsFrag |
+| OnboardingActivity | activity_onboarding | Splash |
+| PlanningFragment | fragment_planning | Main |
+| PrivacyActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
+| ProfileActivity | programatik (SimpleSettingsActivity) | HomeFrag, SettingsFrag |
+| SearchActivity | activity_search | HomeFrag, LibraryFrag, Notes, WorldList |
+| SeasonActivity | activity_season | TreeAdapter, Volume |
+| SeriesActivity | activity_series | HomeFrag, LibraryFrag, PlanningFrag, Search |
+| SettingsFragment | fragment_settings | Main |
+| SplashActivity | activity_splash | (launcher) |
+| StorageActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
+| TimelineActivity | activity_timeline | Series, Volume |
+| VolumeActivity | activity_volume | Series, TreeAdapter |
+| VolumeCharactersActivity | activity_volume_characters | Volume |
+| WorldHubActivity | activity_world_hub | **— tidak ada —** |
+| WorldListActivity | activity_world_list | Search, Series, WorldHub |
+
+## Catatan keterjangkauan
+- `WorldHubActivity` **tidak dibuka dari mana pun**. Fungsinya (grid kategori World → daftar entri) sudah tersedia di **Series → tab World**; layar standalone dibiarkan (tidak dihapus) menunggu keputusan owner.
+- Alur masuk belum nyata (temuan E2 → Milestone 2): Onboarding langsung ke Main. `LoginActivity` hanya terjangkau lewat Profil/Pengaturan → Keluar; **`ConsentActivity` tidak dibuka dari mana pun** (belum tersambung ke Login). Keduanya dilaporkan *belum terhubung* sampai Milestone 2.
+- Tab Series (Overview, Structure, Characters, World, Timeline, Notes) memakai `TabLayout` `scrollable`: enam tab terjangkau dengan menggeser tab bar ke kiri.

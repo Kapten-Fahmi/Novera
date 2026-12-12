@@ -13,6 +13,7 @@ import com.novera.app.R
 import com.novera.app.data.MockData
 import com.novera.app.data.TimelineEvent
 import com.novera.app.ui.adapters.TimelineAdapter
+import com.novera.app.util.DetailSheet
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
@@ -77,9 +78,9 @@ class TimelineActivity : AppCompatActivity() {
     }
 
     private fun detail(e: TimelineEvent) {
-        val rel = if (e.rel.isEmpty()) "—" else e.rel.joinToString("\n• ", prefix = "• ")
-        Dialogs.info(this, "${e.name}\n(${e.period})",
-            "${e.desc}\n\nTerkait:\n$rel\n\nTautan ke Bab/Arc/karakter aktif pada tahap implementasi.", "Tutup")
+        DetailSheet.show(this, e.period, e.name, e.desc, e.rel, "",
+            showIllustration = false,
+            footnote = "Tautan ke Bab, Arc, karakter, dan lokasi belum aktif di versi demo ini.")
     }
 
     private fun addEvent() {
