@@ -72,6 +72,9 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.2:** CI run kedua gagal (3 error) — `RecentAdapter` publik
+mengekspos `RecentVH` private-in-file; `RecentVH` dibuat publik dan checker
+ditambah aturan deteksi leakage (uji negatif 3/3).
 **Revisi r1.1:** CI run pertama gagal (21 error kompilasi, akar masalah di bagian Revisi
 r1.1 pada Design Handoff). Diperbaiki: 9 import paket salah dihapus, model `var` untuk
 favorite/name/desc, companion `MusicPickerActivity.start`, `rememberRecent`,

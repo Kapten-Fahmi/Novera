@@ -214,6 +214,14 @@ playlist); (3) `MusicPickerActivity.start(context, mode)` ditambahkan di compani
 luar objek); (7) `RecentAdapter` tidak lagi `private` di file terpisah.
 Tools ditambah `scripts`-ekuivalen: cek import-paket & cek visibilitas (0 temuan).
 
+### Revisi r1.2 — kebocoran visibilitas di RecentAdapter (3 error CI)
+Membuat `RecentAdapter` publik (r1.1) mengekspos `RecentVH` yang masih
+`private-in-file` sebagai type-argument supertype + tipe kembalian/parameter.
+Perbaikan: `RecentVH` menjadi publik (satu-satunya pola serupa di proyek; VH lain
+adalah `inner class` di dalam adapter sehingga aman). Checker import/visibilitas
+kini juga mendeteksi "publik mengekspos tipe private-in-file" — diuji negatif
+terhadap pola lama: 3/3 lokasi tertangkap (supertype, return type, parameter).
+
 ## 14. Langkah implementasi yang disarankan untuk Claude
 
 1. Push tree ini; jalankan Android CI; benar bila hijau.

@@ -8,8 +8,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
 import com.novera.app.util.dp
 
-/** VH di luar adapter anonim (aturan handoff §11.5): chip "pencarian terakhir". */
-private class RecentVH(v: View) : RecyclerView.ViewHolder(v)
+/** VH di luar adapter anonim (aturan handoff §11.5); wajib publik karena
+ *  menjadi type-argument supertype adapter publik (Kotlin melarang
+ *  'public' API mengekspos tipe private-in-file). */
+class RecentVH(v: View) : RecyclerView.ViewHolder(v)
 
 class RecentAdapter(
     private val items: List<String>,
