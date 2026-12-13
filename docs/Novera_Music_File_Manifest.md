@@ -72,6 +72,10 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.3:** CI run ketiga (3 error) — `notifyAll()`/`notify()` menabrak metode final
+`java.lang.Object`; semua direname `broadcast()`. Ditambah dua checker menyeluruh
+(JVM clash + resource/manifest) yang kini menjadi bagian standar validasi: semuanya LULUS
+(detail di bagian Revisi r1.3 pada Design Handoff).
 **Revisi r1.2:** CI run kedua gagal (3 error) — `RecentAdapter` publik
 mengekspos `RecentVH` private-in-file; `RecentVH` dibuat publik dan checker
 ditambah aturan deteksi leakage (uji negatif 3/3).

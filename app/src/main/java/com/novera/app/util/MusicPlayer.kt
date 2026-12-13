@@ -43,11 +43,11 @@ object MusicPlayer {
     // ---------- listener ----------
     fun addListener(l: () -> Unit) { listeners.add(l) }
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
-    private fun notifyAll() { listeners.forEach { it() } }
+    private fun broadcast() { listeners.forEach { it() } }
 
     // ---------- kontrol ----------
     fun play(track: MusicTrack, newQueue: List<MusicTrack>) {
-        if (track.unsupported) { playing = false; notifyAll(); return }
+        if (track.unsupported) { playing = false; broadcast(); return }
         queue = newQueue
         val i = newQueue.indexOfFirst { it.id == track.id }
         index = if (i >= 0) i else 0
@@ -55,23 +55,23 @@ object MusicPlayer {
         playing = true
         rememberRecent(track)
         startTicker()
-        notifyAll()
+        broadcast()
     }
 
     fun toggle() {
         if (current == null) return
         playing = !playing
         if (playing) startTicker() else stopTicker()
-        notifyAll()
+        broadcast()
     }
 
     fun next() { step(+1) }
-    fun prev() { if (positionSec > 5) { positionSec = 0; notifyAll() } else step(-1) }
+    fun prev() { if (positionSec > 5) { positionSec = 0; broadcast() } else step(-1) }
 
     fun seekTo(sec: Int) {
         val c = current ?: return
         positionSec = sec.coerceIn(0, c.durationSec)
-        notifyAll()
+        broadcast()
     }
 
     /** Loncat ke track di antrean (dari Queue "Putar sekarang"). */
@@ -81,7 +81,7 @@ object MusicPlayer {
         index = i; positionSec = 0; playing = true
         rememberRecent(queue[i])
         startTicker()
-        notifyAll()
+        broadcast()
     }
 
     /** Progress 0..100 untuk bar mini/hero. */
@@ -98,7 +98,7 @@ object MusicPlayer {
         val out = queue.toMutableList()
         out.add(t)
         queue = out
-        notifyAll()
+        broadcast()
     }
 
     /** "Putar Berikutnya": sisip setelah lagu berjalan. */
@@ -110,7 +110,7 @@ object MusicPlayer {
         out.add((index + 1).coerceAtMost(out.size), t)
         queue = out
         index = queue.indexOfFirst { it.id == current?.id }
-        notifyAll()
+        broadcast()
     }
 
     /** Hapus satu lagu dari antrean (file asli tidak disentuh). */
@@ -121,15 +121,15 @@ object MusicPlayer {
         out.removeAt(i)
         queue = out
         if (i < index) index -= 1
-        notifyAll()
+        broadcast()
     }
 
     /** Untuk "Kosongkan Antrean": sisakan lagu berjalan saja (file asli tidak disentuh). */
     fun clearUpcoming() {
-        val cur = current ?: run { queue = emptyList(); notifyAll(); return }
+        val cur = current ?: run { queue = emptyList(); broadcast(); return }
         queue = listOf(cur)
         index = 0
-        notifyAll()
+        broadcast()
     }
 
     /** Pindahkan lagu antrean ke atas/bawah. */
@@ -142,13 +142,13 @@ object MusicPlayer {
         val item = out.removeAt(i)
         out.add(j, item)
         queue = out
-        notifyAll()
+        broadcast()
     }
 
     fun stop() {
         playing = false
         stopTicker()
-        notifyAll()
+        broadcast()
     }
 
     /** Akhiri sesi (mini player disembunyikan). Tidak menyentuh file apa pun. */
@@ -157,7 +157,7 @@ object MusicPlayer {
         queue = emptyList()
         index = -1
         positionSec = 0
-        notifyAll()
+        broadcast()
     }
 
     private fun rememberRecent(t: MusicTrack) {
@@ -173,7 +173,7 @@ object MusicPlayer {
         if (shuffle && queue.size > 1) i = (index + dir + queue.size) % queue.size
         if (i >= queue.size) {
             if (repeat == Repeat.ALL) i = 0
-            else { playing = false; positionSec = 0; stopTicker(); notifyAll(); return }
+            else { playing = false; positionSec = 0; stopTicker(); broadcast(); return }
         }
         if (i < 0) i = if (repeat == Repeat.ALL) queue.size - 1 else 0
         index = i
@@ -181,7 +181,7 @@ object MusicPlayer {
         playing = true
         current?.let { rememberRecent(it) }
         startTicker()
-        notifyAll()
+        broadcast()
     }
 
     // ---------- ticker demo playback ----------
@@ -198,7 +198,7 @@ object MusicPlayer {
                         else -> { next(); return }
                     }
                 }
-                notifyAll()
+                broadcast()
                 handler.postDelayed(this, 1000)
             }
         }
@@ -223,11 +223,11 @@ object MusicPlayer {
             running = true; paused = false
             tick()
         }
-        fun pause() { paused = true; notify() }
-        fun resume() { paused = false; tick(); notify() }
+        fun pause() { paused = true; broadcast() }
+        fun resume() { paused = false; tick(); broadcast() }
         fun cancel() { h.removeCallbacksAndMessages(null); task = null
-            totalSec = 0; remainingSec = 0; running = false; paused = false; notify() }
-        fun addMinutes(m: Int) { if (active) { totalSec += m * 60; remainingSec += m * 60; notify() } }
+            totalSec = 0; remainingSec = 0; running = false; paused = false; broadcast() }
+        fun addMinutes(m: Int) { if (active) { totalSec += m * 60; remainingSec += m * 60; broadcast() } }
 
         private fun tick() {
             h.removeCallbacksAndMessages(null)
@@ -244,14 +244,14 @@ object MusicPlayer {
                         }
                         return
                     }
-                    notify()
+                    broadcast()
                     h.postDelayed(this, 1000)
                 }
             }
             task = r
             h.postDelayed(r, 1000)
         }
-        private fun notify() { MusicPlayer.notifyAll() }
+        private fun broadcast() { MusicPlayer.broadcast() }
     }
 
     // ---------- writing session (ticker independen) ----------
@@ -268,13 +268,13 @@ object MusicPlayer {
             state = State.RUNNING
             tick()
         }
-        fun pause() { if (state == State.RUNNING) { state = State.PAUSED; notify() } }
+        fun pause() { if (state == State.RUNNING) { state = State.PAUSED; broadcast() } }
         fun resume() { if (state == State.PAUSED) { state = State.RUNNING; tick() } }
         fun finish() {
             h.removeCallbacksAndMessages(null); task = null
-            state = State.DONE; remainingSec = 0; notify()
+            state = State.DONE; remainingSec = 0; broadcast()
         }
-        fun reset() { finish(); state = State.NOT_STARTED; remainingSec = totalSec; notify() }
+        fun reset() { finish(); state = State.NOT_STARTED; remainingSec = totalSec; broadcast() }
 
         private fun tick() {
             h.removeCallbacksAndMessages(null)
@@ -287,13 +287,13 @@ object MusicPlayer {
                         if (MusicMockData.prefStopMusicOnSessionEnd) MusicPlayer.stop()
                         return
                     }
-                    notify()
+                    broadcast()
                     h.postDelayed(this, 1000)
                 }
             }
             task = r
             h.postDelayed(r, 1000)
         }
-        private fun notify() { MusicPlayer.notifyAll() }
+        private fun broadcast() { MusicPlayer.broadcast() }
     }
 }

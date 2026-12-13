@@ -222,6 +222,22 @@ adalah `inner class` di dalam adapter sehingga aman). Checker import/visibilitas
 kini juga mendeteksi "publik mengekspos tipe private-in-file" — diuji negatif
 terhadap pola lama: 3/3 lokasi tertangkap (supertype, return type, parameter).
 
+### Revisi r1.3 — benturan signature JVM (3 error CI) + sapu menyeluruh
+`MusicPlayer.notifyAll()` dan helper `notify()` di objek nested `SleepTimer`/`WritingSession`
+menabrak metode **final** `java.lang.Object` (Accidental override — tidak bisa ditimpa di
+Kotlin). Semua diganti nama menjadi `broadcast()` (29 referensi, seluruhnya internal
+MusicPlayer.kt; tidak ada pemanggil di luar objek). Pelajaran penting: K2 melaporkan
+diagnostik "fase lanjut" (accidental override, platform clash, visibility leakage) hanya
+setelah diagnostik fase awal pada file itu bersih — itulah kenapa error muncul bergelombang
+antara run CI. Dua checker baru menutup kategori itu:
+`check_jvm_clashes.py` (metode final Object, duplikat signature terhapus, val↔fun clash,
+getter clash — uji negatif 4/4 kategori & 0 false positive pada objek anonim/local fun/
+kelas lokal/companion) dan `check_resources.py` (referensi R.* vs res, duplikat values
+per-qualifier, @ref layout, manifest↔kelas Activity termasuk resolve nama relatif dan
+skip kelas abstract; uji negatif 2/2). Sapu menyeluruh hasil: LULUS — 368 string,
+41 color (termasuk ColorStateList di res/color: chip_text, nav_item), 145 drawable,
+91 layout, 531 id, 51 activity, XML valid, 0 duplikat values.
+
 ## 14. Langkah implementasi yang disarankan untuk Claude
 
 1. Push tree ini; jalankan Android CI; benar bila hijau.
