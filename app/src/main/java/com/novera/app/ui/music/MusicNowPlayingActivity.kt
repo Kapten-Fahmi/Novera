@@ -58,6 +58,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnNpTimer).setOnClickListener { MusicSheets.sleepTimerSheet(this) }
         findViewById<View>(R.id.btnNpRetry).setOnClickListener {
             com.novera.app.data.MusicFlags.demoPlaybackError = false
+            MusicPlayer.retryFromError()
             render()
         }
         val seek = findViewById<SeekBar>(R.id.npSeek)
@@ -122,9 +123,11 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         val err = findViewById<View>(R.id.npError)
         val emptyHint = findViewById<TextView>(R.id.npEmptyHint)
 
-        err.visibility = if (com.novera.app.data.MusicFlags.demoPlaybackError && c != null) View.VISIBLE else View.GONE
+        err.visibility = if ((com.novera.app.data.MusicFlags.demoPlaybackError && com.novera.app.data.MusicFlags.demoContent) ||
+            MusicPlayer.lastError != null && c != null) View.VISIBLE else View.GONE
         state.text = getString(when {
-            com.novera.app.data.MusicFlags.demoPlaybackError && c != null -> R.string.music_state_error
+            (com.novera.app.data.MusicFlags.demoPlaybackError && com.novera.app.data.MusicFlags.demoContent ||
+                MusicPlayer.lastError != null) && c != null -> R.string.music_state_error
             c == null -> R.string.music_state_stopped
             MusicPlayer.playing -> R.string.music_state_playing
             else -> R.string.music_state_paused

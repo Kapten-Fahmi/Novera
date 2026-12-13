@@ -357,7 +357,7 @@ object MusicSheets {
 
     /** Aksi pemutaran demo yang sama untuk semua layar (dengan dialog format tidak didukung). */
     fun playTrackDemo(activity: Activity, track: MusicTrack, queue: List<MusicTrack>? = null, fromWriting: Boolean = false) {
-        if (MusicFlags.demoPlaybackError) {
+        if (MusicFlags.demoPlaybackError && MusicFlags.demoContent) {
             com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_playback_error_title))
             MusicPlayer.play(track, queue ?: listOf(track))
             return

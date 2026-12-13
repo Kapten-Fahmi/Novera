@@ -111,6 +111,7 @@ object MusicAccess {
     private const val MIN_DURATION_MS = 30_000
 
     private fun queryDeviceAudio(ctx: Context): ScannedData {
+        // catatan: kolom DATA (path penuh) ikut diambil untuk engine playback r1.5
         val proj = arrayOf(
             MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ARTIST_ID,
@@ -124,7 +125,7 @@ object MusicAccess {
                        val artistId: String, val artistName: String,
                        val albumId: String, val albumName: String,
                        val folderId: String, val folderName: String, val folderPath: String,
-                       val durationSec: Int)
+                       val durationSec: Int, val path: String)
 
         val rows = mutableListOf<Row>()
         ctx.contentResolver.query(
@@ -160,7 +161,7 @@ object MusicAccess {
                 val title = rawTitle.ifBlank { MusicLogic.titleFromFile(fileName) }
                 rows.add(Row(c.getString(iId), title, missing, artistId, artistName,
                     albumId, albumName, folderId, folderName, parent,
-                    (c.getLong(iDur) / 1000L).toInt()))
+                    (c.getLong(iDur) / 1000L).toInt(), path))
             }
         }
 
@@ -170,7 +171,7 @@ object MusicAccess {
             MusicTrack(id = "ms" + r.mediaId, title = r.title, artistId = r.artistId,
                 albumId = r.albumId, folderId = r.folderId, durationSec = r.durationSec,
                 tag = "Lainnya", addedOrder = total - i, favorite = false,
-                missingMeta = r.missing)
+                missingMeta = r.missing, path = r.path)
         }
 
         val artists = LinkedHashMap<String, MusicArtist>()
@@ -204,5 +205,8 @@ object MusicAccess {
         MusicMockData.lastWritingPlaylistId = null
         MusicMockData.defaultWritingPlaylistId = null
         MusicFlags.demoContent = false
+        // Scan nyata berhasil: simulasi "gagal pindai" dari saklar demo dimatikan agar
+        // Hub tidak memalsukan keadaan gagal di atas data asli (pelajaran r1.4).
+        MusicFlags.demoFailScan = false
     }
 }

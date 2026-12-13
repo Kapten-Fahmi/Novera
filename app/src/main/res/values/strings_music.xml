@@ -70,6 +70,7 @@
     <string name="music_act_scan_again">Pindai Ulang</string>
     <string name="music_act_load_demo">Muat Data Demo</string>
     <string name="music_scan_loading">Memindai perpustakaan…</string>
+    <string name="music_play_error">Tidak dapat memutar lagu ini — format tidak didukung atau file tidak ditemukan.</string>
     <string name="music_act_settings">Pengaturan</string>
     <string name="music_act_help">Bantuan</string>
     <string name="music_act_cancel">Batal</string>
@@ -139,7 +140,7 @@
     <!-- Album / artist / folder detail -->
     <string name="music_album_year_fmt">%1$s · %2$s</string>
     <string name="music_total_duration_fmt">Total durasi %1$s</string>
-    <string name="music_artist_songs_albums">%1$s lagu · %2$s album</string>
+    <string name="music_artist_songs_albums">%1$d lagu · %2$d album</string>
 
     <!-- Playlist -->
     <string name="music_pl_create">Buat Playlist</string>

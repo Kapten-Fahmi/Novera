@@ -73,6 +73,17 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.5:** CI run kelima gagal di lintDebug (StringFormatMatches:
+music_artist_songs_albums %s menerima Int — x4 pesan, satu lokasi). Diperbaiki ke
+%d. Dari lapangan: pemindai MediaStore BERHASIL (25 lagu terdeteksi, picker
+"Pilih untuk Menulis" berisi lagu asli), tetapi Hub memalsukan "Pemindaian gagal"
+karena saklar demo demoFailScan masih menyala — kini scan nyata yang sukses
+meng-reset saklar itu (MusicAccess.apply) dan teks error States.error tidak lagi
+berdemo. "Play tidak jalan" = belum ada engine: kini MediaTrack membawa `path`
+(MediaStore DATA) dan MusicPlayer memainkan file NYATA via MediaPlayer — audio
+focus (telepon/navigasi otomatis menjeda), lanjut antrean otomatis (OnCompletion),
+repeat/shuffle nyata, seek nyata, error jujur (toast + status Now Playing + tombol
+coba lagi). Konten demo tetap pakai ticker simulasi (tanpa path).
 **Revisi r1.4:** CI run keempat: build sukses, APK terpasang, tetapi 2 unit test
 gagal (FILTER_NEW + typo argumen test queueMoveDown) dan Studio Music kosong karena
 seluruh flow masih DEMO (izin + pemindaian simulasi). Perbaikan: kontrak FILTER_NEW

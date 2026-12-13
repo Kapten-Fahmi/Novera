@@ -238,6 +238,21 @@ skip kelas abstract; uji negatif 2/2). Sapu menyeluruh hasil: LULUS — 368 stri
 41 color (termasuk ColorStateList di res/color: chip_text, nav_item), 145 drawable,
 91 layout, 531 id, 51 activity, XML valid, 0 duplikat values.
 
+### Revisi r1.5 — lint StringFormatMatches + playback nyata (MediaPlayer)
+Lint abort build: string `music_artist_songs_albums` memakai %1$s/%2$s padahal
+menerima Int → diganti %1$d/%2$d (4 pesan lint = satu lokasi). Dua laporan lapangan:
+(1) Hub "Pemindaian gagal (simulasi kegagalan)" padahal toast menyatakan 25 lagu
+terdeteksi — akar: saklar demo `demoFailScan` (Music Settings > Keadaan demo)
+menimpa keadaan nyata; kini scan nyata yang berhasil me-reset saklar tersebut dan
+States.error memakai teks keadaan nyata. (2) "Play tidak jalan" — sebelumnya
+prototype state tanpa engine. Kini: MusicTrack.path (MediaStore DATA) + engine
+MediaPlayer di MusicPlayer (prepareAsync, audio focus AudioFocusRequest/AudioManager
+versi-aware, OnCompletion → next/repeat, OnError → lastError + toast jujur +
+retryFromError di Now Playing, seek nyata, ticker membaca currentPosition untuk
+track nyata dan tetap simulasi untuk konten demo tanpa path). NoveraApp.onCreate
+memanggil MusicPlayer.bindContext. Catatan: pemutaran latar saat app keluar masih
+butuh Media3 MediaSessionService + foreground service (tahap integrasi berikut).
+
 ### Revisi r1.4 — unit test + Studio Music kosong (demo → MediaStore nyata)
 Dua kegagalan test: (1) `applyFilter(FILTER_NEW)` harus mengembalikan HANYA lagu yang
 ditambahkan di atas baseline terlama (maks. 5 teratas) — bukan sekadar urutan terbaru;

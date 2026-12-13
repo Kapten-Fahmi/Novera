@@ -71,7 +71,7 @@ object States {
         return box
     }
 
-    fun error(ctx: Context, title: String? = null, onRetry: () -> Unit): View {
+    fun error(ctx: Context, title: String? = null, body: String? = null, onRetry: () -> Unit): View {
         val d = ctx.resources.displayMetrics.density
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -86,7 +86,7 @@ object States {
             gravity = Gravity.CENTER
         }
         box.addView(t)
-        box.addView(descView(ctx, "Data demo tidak berhasil dimuat (simulasi kegagalan). Ketuk tombol di bawah untuk mencoba lagi."))
+        box.addView(descView(ctx, body ?: "Gagal memuat. Ketuk tombol di bawah untuk mencoba lagi."))
         val b = Button(ctx, null, 0).apply {
             text = "Coba muat ulang"
             setBackgroundResource(R.drawable.bg_btn_soft)

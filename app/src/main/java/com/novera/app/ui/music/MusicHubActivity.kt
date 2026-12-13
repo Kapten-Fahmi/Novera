@@ -204,7 +204,8 @@ class MusicHubActivity : AppCompatActivity() {
             }
             MusicLogic.HubState.SCAN_FAILED -> {
                 content.visibility = View.GONE
-                States.show(stateBox, States.error(this, getString(R.string.music_scan_failed_title)) {
+                States.show(stateBox, States.error(this, getString(R.string.music_scan_failed_title),
+                    getString(R.string.music_scan_failed_body)) {
                     autoScan(quiet = false)
                 })
             }

@@ -1,23 +1,32 @@
 package com.novera.app.util
 
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.widget.Toast
 import java.util.concurrent.CopyOnWriteArrayList
+import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
 
 /**
- * STATE PROTOTYPE playback Music (TANPA audio engine / service).
+ * STATE playback Music — r1.5: AUDIO ENGINE NYATA.
  *
- * KONTRAK INTEGRASI CLAUDE:
- *  - Seluruh titik objek ini diganti/digerakkan oleh Media3 MediaSessionService nantinya;
- *    API sengaja dibuat mirip controller (play/toggle/next/prev/seekTo/jumpTo/queue) agar
- *    migrasi UI minim.
- *  - Ticker Handler hanya DEMO agar progress/waktu sinkron dengan state prototype
- *    (aturan: tidak menampilkan angka waktu yang tidak sinkron dengan keadaan).
- *  - Sleep timer & Writing Session punya ticker INDEPENDEN (jalan tanpa musik).
- *  - Listener pendek: layar memanggil addListener di onResume dan removeListener di onPause
- *    (tidak memegang Activity yang sudah hancur — pelajaran handoff §11.8).
+ * - Track ber-path (hasil pemindaian MediaStore) dimainkan MediaPlayer sungguhan:
+ *   audio focus (telepon/navigasi otomatis menjeda), seek nyata, lanjut otomatis
+ *   ke lagu berikutnya (OnCompletion), error jujur (toast + status).
+ * - Track demo (konten "Muat Data Demo", tanpa path) tetap memakai ticker simulasi
+ *   agar peninjau tanpa file audio tetap bisa mengeksplorasi UI.
+ * - KONTRAK INTEGRASI CLAUDE tetap berlaku: API mirip controller
+ *   (play/toggle/next/prev/seekTo/jumpTo/queue) — migrasi Media3 MediaSessionService nanti minim.
+ * - Sleep timer & Writing Session punya ticker INDEPENDEN (jalan tanpa musik).
+ * - Listener pendek: layar memanggil addListener di onResume dan removeListener di onPause
+ *   (tidak memegang Activity yang sudah hancur — pelajaran handoff §11.8).
  */
 object MusicPlayer {
 
@@ -26,6 +35,18 @@ object MusicPlayer {
     private val handler = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
     private var ticker: Runnable? = null
+
+    // ---------- engine nyata (r1.5) ----------
+    private var engine: MediaPlayer? = null
+    private var engineReady = false
+    private var appContext: Context? = null
+    private var audioManager: AudioManager? = null
+    private var focusRequest: AudioFocusRequest? = null
+    private var focusHeld = false
+
+    /** Pesan error playback nyata terakhir (null = tidak ada). */
+    var lastError: String? = null
+        private set
 
     var queue: List<MusicTrack> = emptyList()
     var index: Int = -1
@@ -40,6 +61,14 @@ object MusicPlayer {
     val current: MusicTrack? get() = queue.getOrNull(index)
     val hasTrack: Boolean get() = current != null
 
+    /** Ikat konteks aplikasi (dipanggil NoveraApp.onCreate) — untuk toast error jujur. */
+    fun bindContext(ctx: Context) {
+        appContext = ctx.applicationContext
+        audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+
+    private fun realTrack(t: MusicTrack?) = t != null && !t.path.isNullOrBlank()
+
     // ---------- listener ----------
     fun addListener(l: () -> Unit) { listeners.add(l) }
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
@@ -53,24 +82,33 @@ object MusicPlayer {
         index = if (i >= 0) i else 0
         positionSec = 0
         playing = true
+        lastError = null
+        engineStart()
         rememberRecent(track)
         startTicker()
         broadcast()
     }
 
     fun toggle() {
-        if (current == null) return
+        val c = current ?: return
         playing = !playing
+        if (realTrack(c)) {
+            if (playing) { requestFocus(); tryStart() }
+            else { engine?.let { p -> try { p.pause() } catch (t: Throwable) {} } }
+        }
         if (playing) startTicker() else stopTicker()
         broadcast()
     }
 
     fun next() { step(+1) }
-    fun prev() { if (positionSec > 5) { positionSec = 0; broadcast() } else step(-1) }
+    fun prev() { if (positionSec > 5) seekTo(0) else step(-1) }
 
     fun seekTo(sec: Int) {
         val c = current ?: return
         positionSec = sec.coerceIn(0, c.durationSec)
+        if (realTrack(c)) engine?.let { p ->
+            try { p.seekTo(positionSec * 1000) } catch (t: Throwable) {}
+        }
         broadcast()
     }
 
@@ -79,6 +117,8 @@ object MusicPlayer {
         val i = queue.indexOfFirst { it.id == trackId }
         if (i < 0) return
         index = i; positionSec = 0; playing = true
+        lastError = null
+        engineStart()
         rememberRecent(queue[i])
         startTicker()
         broadcast()
@@ -147,13 +187,16 @@ object MusicPlayer {
 
     fun stop() {
         playing = false
+        engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Throwable) {} }
         stopTicker()
         broadcast()
     }
 
-    /** Akhiri sesi (mini player disembunyikan). Tidak menyentuh file apa pun. */
+    /** Akhiri sesi (mini player disembunyikan). Melepas fokus audio + engine. */
     fun clearSession() {
         stop()
+        engineRelease()
+        abandonFocus()
         queue = emptyList()
         index = -1
         positionSec = 0
@@ -173,29 +216,136 @@ object MusicPlayer {
         if (shuffle && queue.size > 1) i = (index + dir + queue.size) % queue.size
         if (i >= queue.size) {
             if (repeat == Repeat.ALL) i = 0
-            else { playing = false; positionSec = 0; stopTicker(); broadcast(); return }
+            else { stop(); positionSec = 0; broadcast(); return }
         }
         if (i < 0) i = if (repeat == Repeat.ALL) queue.size - 1 else 0
         index = i
         positionSec = 0
         playing = true
+        lastError = null
+        engineStart()
         current?.let { rememberRecent(it) }
         startTicker()
         broadcast()
     }
 
-    // ---------- ticker demo playback ----------
+    // ---------- engine MediaPlayer nyata ----------
+    private fun engineStart() {
+        engineRelease()
+        val t = current
+        if (!realTrack(t)) return
+        try {
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build())
+            mp.setDataSource(t!!.path!!)
+            mp.setOnPreparedListener { engineReady = true; tryStart() }
+            mp.setOnCompletionListener { handler.post { onCompleted() } }
+            mp.setOnErrorListener { _, _, _ -> handler.post { onEngineError() }; true }
+            mp.prepareAsync()
+            engine = mp
+            requestFocus()
+        } catch (t: Throwable) {
+            engineRelease()
+            onEngineError()
+        }
+    }
+
+    private fun tryStart() {
+        val p = engine
+        if (p != null && engineReady && playing) {
+            try { p.start() } catch (t: Throwable) { onEngineError() }
+        }
+    }
+
+    private fun engineRelease() {
+        engineReady = false
+        engine?.let { p -> try { p.release() } catch (t: Throwable) {} }
+        engine = null
+    }
+
+    /** "Coba lagi" dari layar Now Playing setelah error playback nyata. */
+    fun retryFromError() {
+        val c = current ?: return
+        lastError = null
+        playing = true
+        engineStart()
+        startTicker()
+        broadcast()
+    }
+
+    /** Lagu selesai secara alami: ulangi satu / lanjut antrean (aturan repeat). */
+    private fun onCompleted() {
+        when (repeat) {
+            Repeat.ONE -> { positionSec = 0; engine?.let { p -> try { p.seekTo(0) } catch (t: Throwable) {} }
+                playing = true; tryStart(); startTicker(); broadcast() }
+            else -> step(+1)   // Repeat.OFF di akhir antrean: step() menyetir ke berhenti
+        }
+    }
+
+    /** Gagal memutar nyata (format/code, file hilang/pindah): jujur + hentikan. */
+    private fun onEngineError() {
+        engineRelease()
+        playing = false
+        stopTicker()
+        lastError = appContext?.getString(R.string.music_play_error)
+        appContext?.let { Toast.makeText(it, it.getString(R.string.music_play_error), Toast.LENGTH_LONG).show() }
+        broadcast()
+    }
+
+    // ---------- audio focus (telepon/navigasi otomatis menjeda) ----------
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        when (change) {
+            AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ->
+                if (playing) toggle()
+            else -> {}
+        }
+    }
+
+    private fun requestFocus() {
+        val am = audioManager ?: return
+        if (focusHeld) return
+        val res = if (Build.VERSION.SDK_INT >= 26) {
+            val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setOnAudioFocusChangeListener(focusListener, handler)
+                .build().also { focusRequest = it }
+            am.requestAudioFocus(req)
+        } else {
+            @Suppress("DEPRECATION")
+            am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        }
+        focusHeld = res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
+    private fun abandonFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= 26) focusRequest?.let { am.abandonAudioFocusRequest(it) }
+        else { @Suppress("DEPRECATION") am.abandonAudioFocus(focusListener) }
+        focusHeld = false
+    }
+
+    // ---------- ticker: real = posisi dari engine; demo = simulasi per detik ----------
     private fun startTicker() {
         stopTicker()
         val r = object : Runnable {
             override fun run() {
                 val c = current
                 if (!playing || c == null) return
-                positionSec += 1
-                if (positionSec >= c.durationSec) {
-                    when (repeat) {
-                        Repeat.ONE -> positionSec = 0
-                        else -> { next(); return }
+                if (realTrack(c)) {
+                    val p = engine
+                    if (p != null && engineReady) {
+                        try { positionSec = p.currentPosition / 1000 } catch (t: Throwable) {}
+                    }
+                    // akhir lagu dibiarkan OnCompletion memandu (lebih akurat dari estimasi)
+                } else {
+                    positionSec += 1
+                    if (positionSec >= c.durationSec) {
+                        when (repeat) {
+                            Repeat.ONE -> positionSec = 0
+                            else -> { next(); return }
+                        }
                     }
                 }
                 broadcast()

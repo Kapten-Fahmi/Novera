@@ -21,7 +21,8 @@ data class MusicTrack(
     val addedOrder: Int,            // keadaan demo "baru ditambahkan"
     var favorite: Boolean = false,
     val missingMeta: Boolean = false, // judul berasal dari nama file, artis tidak diketahui
-    val unsupported: Boolean = false  // format tidak didapat diputar (keadaan demo)
+    val unsupported: Boolean = false, // format tidak didapat diputar (keadaan demo)
+    val path: String? = null          // r1.5: lokasi file asli (MediaStore DATA); null = konten demo
 )
 
 data class MusicAlbum(val id: String, val name: String, val artistId: String, val year: String)
