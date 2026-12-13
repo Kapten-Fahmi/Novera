@@ -29,7 +29,9 @@ class MusicFolderDetailActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<TextView>(R.id.tvTitle).text = folder.name
         findViewById<TextView>(R.id.tvSub).text = folder.path
-        findViewById<com.novera.app.util.MusicArt>(R.id.detailArt).variant = folder.id.hashCode() % 4
+        val detailArt = findViewById<com.novera.app.util.MusicArt>(R.id.detailArt)
+        detailArt.variant = folder.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bindRepresentative(detailArt, MusicMockData.tracksOfFolder(fid))
         findViewById<TextView>(R.id.tvName).text = folder.name
         val tracks = MusicMockData.tracksOfFolder(fid)
         findViewById<TextView>(R.id.tvMeta).text = ""

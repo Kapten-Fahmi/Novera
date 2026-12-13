@@ -1,9 +1,12 @@
 package com.novera.app.util
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.View
@@ -11,16 +14,42 @@ import androidx.core.content.ContextCompat
 import com.novera.app.R
 
 /**
- * MusicArt — artwork fallback persegi (1:1) identitas Novera Music:
- * gradien navy-varian + ikon not setengah-transparan. Dipakai saat artwork asli tidak
- * tersedia (metadata file lokal sering tanpa artwork). Bitmap album asli ditampilkan
- * Claude pada tahap engineering (ImageView menggantikan view ini).
+ * MusicArt — artwork persegi (1:1) identitas Novera Music.
+ * r1.6: (1) `variant` dinormalisasi 0..3 di setter — id hasil pemindaian nyata sering
+ * ber-hashCode negatif sehingga `hashCode() % 4` menghasilkan index -1/-2 dan memicu
+ * ArrayIndexOutOfBoundsException saat layout (crash lapangan, Hub tampil kosong);
+ * (2) mendukung cover ASLI: bila bitmap sudah diekstrak (MusicCover), digambar
+ * memenuhi view (center-crop) dengan sudut membulat; bila tidak ada, kembali ke
+ * gradien varian + ikon not (fallback identitas).
  */
 class MusicArt @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
     var variant: Int = 0
+        set(v) {
+            val n = ((v % 4) + 4) % 4
+            if (field != n) {
+                field = n
+                gradient = null
+                if (width > 0 && height > 0) buildGradient()
+                invalidate()
+            }
+        }
+
+    /** Identitas binding cover (id track) — agar bitmap lama tidak menempel di lagu lain. */
+    var coverKey: String? = null
+
+    private var cover: Bitmap? = null
+    private val coverPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val clipPath = Path()
+    private val bounds = RectF()
+    private val matrix = Matrix()
+
+    fun setCover(bm: Bitmap?) {
+        cover = bm
+        invalidate()
+    }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var gradient: GradientDrawable? = null
@@ -30,21 +59,40 @@ class MusicArt @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
-        if (w > 0 && h > 0) {
-            val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
-                ContextCompat.getColor(context, starts[variant % 4]),
-                ContextCompat.getColor(context, ends[variant % 4])))
-            g.cornerRadius = 10f * resources.displayMetrics.density
-            gradient = g
-        }
+        if (w > 0 && h > 0) buildGradient()
+    }
+
+    private fun buildGradient() {
+        val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+            ContextCompat.getColor(context, starts[variant]),
+            ContextCompat.getColor(context, ends[variant])))
+        g.cornerRadius = 10f * resources.displayMetrics.density
+        gradient = g
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val d = resources.displayMetrics.density
+        val bm = cover
+        if (bm != null && !bm.isRecycled) {
+            val r = 10f * d
+            bounds.set(0f, 0f, w, h)
+            clipPath.reset()
+            clipPath.addRoundRect(bounds, r, r, Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(clipPath)
+            val scale = maxOf(w / bm.width.toFloat(), h / bm.height.toFloat())
+            matrix.reset()
+            matrix.setScale(scale, scale)
+            matrix.postTranslate((w - bm.width * scale) / 2f, (h - bm.height * scale) / 2f)
+            canvas.drawBitmap(bm, matrix, coverPaint)
+            canvas.restore()
+            return
+        }
         gradient?.setBounds(0, 0, width, height)
         gradient?.draw(canvas)
-        val d = resources.displayMetrics.density
         // lingkaran disc halus
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.4f * d
@@ -59,10 +107,10 @@ class MusicArt @JvmOverloads constructor(
         // not ikon sederhana (dua lingkaran + tangkai) agar tidak bergantung ikon teks
         paint.alpha = 200
         paint.color = ContextCompat.getColor(context, R.color.gold_text)
-        val cx = w * 0.44f; val cy = h * 0.62f; val r = w * 0.055f
-        canvas.drawCircle(cx, cy, r, paint)
-        canvas.drawCircle(cx + w * 0.22f, cy - h * 0.05f, r, paint)
-        canvas.drawLine(cx + r, cy, cx + r + w * 0.22f, cy - h * 0.05f, paint)
-        canvas.drawLine(cx + r + w * 0.15f, cy, cx + r + w * 0.15f, cy - h * 0.02f, paint)
+        val cx = w * 0.44f; val cy = h * 0.62f; val r2 = w * 0.055f
+        canvas.drawCircle(cx, cy, r2, paint)
+        canvas.drawCircle(cx + w * 0.22f, cy - h * 0.05f, r2, paint)
+        canvas.drawLine(cx + r2, cy, cx + r2 + w * 0.22f, cy - h * 0.05f, paint)
+        canvas.drawLine(cx + r2 + w * 0.15f, cy, cx + r2 + w * 0.15f, cy - h * 0.02f, paint)
     }
 }

@@ -22,6 +22,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
 
     private val listener = { if (!isFinishing) render() }
     private var userSeeking = false
+    private var dynBar: com.novera.app.util.MusicDynamicBarView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +57,26 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             Ext.go(this, MusicQueueActivity::class.java)
         }
         findViewById<View>(R.id.btnNpTimer).setOnClickListener { MusicSheets.sleepTimerSheet(this) }
+        findViewById<View>(R.id.btnNpLyrics).setOnClickListener {
+            if (MusicPlayer.current != null) Ext.go(this, MusicLyricsActivity::class.java)
+            else Ext.demoToast(this, getString(R.string.music_np_no_track))
+        }
+        findViewById<View>(R.id.btnNpDynBar).setOnClickListener {
+            com.novera.app.data.MusicMockData.prefDynamicBar = !com.novera.app.data.MusicMockData.prefDynamicBar
+            Ext.demoToast(this, getString(R.string.music_np_btn_dynbar) + ": " +
+                if (com.novera.app.data.MusicMockData.prefDynamicBar) "ON" else "OFF")
+            render()
+        }
+        // Overlay "Bar dinamis" di atas-tengah (r1.6)
+        dynBar = com.novera.app.util.MusicDynamicBarView(this)
+        findViewById<android.view.ViewGroup>(android.R.id.content).addView(dynBar,
+            android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                (64 * resources.displayMetrics.density).toInt(),
+                android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = (60 * resources.displayMetrics.density).toInt()
+                leftMargin = (22 * resources.displayMetrics.density).toInt()
+                rightMargin = (22 * resources.displayMetrics.density).toInt()
+            })
         findViewById<View>(R.id.btnNpRetry).setOnClickListener {
             com.novera.app.data.MusicFlags.demoPlaybackError = false
             MusicPlayer.retryFromError()
@@ -109,6 +130,17 @@ class MusicNowPlayingActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        dynBar?.let { bar ->
+            val curNow = MusicPlayer.current
+            val show = com.novera.app.data.MusicMockData.prefDynamicBar && curNow != null
+            bar.visibility = if (show) View.VISIBLE else View.GONE
+            if (show && curNow != null) {
+                bar.bindTrack(curNow)
+                bar.refresh(MusicPlayer.positionSec, curNow.title)
+            }
+            findViewById<View>(R.id.btnNpDynBar).alpha =
+                if (com.novera.app.data.MusicMockData.prefDynamicBar) 1f else 0.55f
+        }
         val c = MusicPlayer.current
         val art = findViewById<com.novera.app.util.MusicArt>(R.id.npArt)
         val title = findViewById<TextView>(R.id.npTitle)
@@ -134,6 +166,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         })
         if (c == null) {
             art.variant = 0
+            art.setCover(null)
             title.text = getString(R.string.music_np_fallback_title)
             artist.text = getString(R.string.music_write_none)
             album.text = ""
@@ -150,6 +183,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         }
         emptyHint.visibility = View.GONE
         art.variant = c.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(art, c)
         title.text = c.title
         artist.text = MusicMockData.artist(c.artistId)?.name ?: getString(R.string.music_unknown_artist)
         album.text = MusicMockData.album(c.albumId)?.name ?: getString(R.string.music_no_album)

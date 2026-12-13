@@ -73,6 +73,20 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.6:** CRASH FIX — MusicArt.onSizeChanged ArrayIndexOutOfBoundsException
+(index -1/-2): id hasil pemindaian nyata ber-hashCode negatif, `hashCode() % 4` → index
+palet negatif saat layout (Hub Music Studio tampil KOSONG total; Writing Ambience selamat
+karena kebetulan varian positif). Fix terpusat: setter `variant` dinormalisasi 0..3 —
+menutup ~25 titik panggil. FITUR BARU (permintaan pengguna): (1) Cover art ASLI —
+MusicCover mengekstrak gambar tertanam (MediaMetadataRetriever) untuk MP3/FLAC/M4A,
+cache memori+disk, terpasang di hero, mini player, baris lagu/album/artis/playlist,
+antrean, detail, sheet; (2) Lirik — MusicLyrics membaca .lrc berdampingan / tag USLT
+ID3v2 / komentar vorbis FLAC / ©lyr M4A; layar MusicLyricsActivity menyorot baris aktif,
+mengikuti posisi, ketuk baris = lompat; akses dari tombol "Lirik" di Now Playing + menu
+Hub; (3) Bar dinamis — MusicDynamicBarView: pill gelap atas-tengah, bar beranimasi
+(dekoratif, JUJUR: bukan FFT — Visualizer butuh izin mikrofon) + lirik berjalan baris
+per baris sesuai stempel waktu NYATA file; tombol "Bar dinamis" di Now Playing +
+saklar Pengaturan > Layar Putar; overlay aktif di Hub & Now Playing.
 **Revisi r1.5:** CI run kelima gagal di lintDebug (StringFormatMatches:
 music_artist_songs_albums %s menerima Int — x4 pesan, satu lokasi). Diperbaiki ke
 %d. Dari lapangan: pemindai MediaStore BERHASIL (25 lagu terdeteksi, picker

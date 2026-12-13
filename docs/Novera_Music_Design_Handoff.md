@@ -238,6 +238,26 @@ skip kelas abstract; uji negatif 2/2). Sapu menyeluruh hasil: LULUS — 368 stri
 41 color (termasuk ColorStateList di res/color: chip_text, nav_item), 145 drawable,
 91 layout, 531 id, 51 activity, XML valid, 0 duplikat values.
 
+### Revisi r1.6 — fix crash MusicArt + cover asli + lirik sinkron + bar dinamis
+Crash lapangan (dua stack, index -1 dan -2): MusicArt.onSizeChanged mengindeks palet
+dengan `variant % 4`; variant diisi `id.hashCode() % 4` di ~25 titik — id MediaStore asli
+sering ber-hashCode negatif → ArrayIndexOutOfBoundsException → Activity mati saat layout
+pertama → Hub Music Studio kosong (penyebab "lagu gak muncul di music studio"; bukti
+screenshot: hub blank sementara Writing Ambience/picker normal). Fix: normalisasi di
+setter variant (0..3) + rebuild gradien saat varian berubah (sekalian memperbaiki
+recycler yang lama tak memperbarui gradien). Cover: MusicCover (MediaMetadataRetriever,
+LruCache 40 entri + cache disk cacheDir/novera_covers, in-flight guard, coverKey guard
+untuk RecyclerView) — fallback gradien tetap ada. Lirik: MusicLyrics — prioritas .lrc
+berdampingan, USLT ID3v2.3/2.4 (encoding latin1/UTF-16/UTF-16BE/UTF-8, de-unsync,
+extended header), vorbis comment FLAC, ©lyr M4A; parser LRC (multi-stempel, meta
+[ti/ar/al/by/offset], offset dikurangkan sesuai konvensi); MusicLyricsActivity sorot
+baris + auto-scroll (jeda 3,5 dtk saat pengguna menggulir) + ketuk-baris-seek. Bar
+dinamis: MusicDynamicBarView (pill gelap, 6 bar random-walk, animasi masuk baris 240 ms);
+posisi baris via MusicPlayer tick 1 Hz; JUJUR: bar dekoratif bukan FFT (Visualizer
+butuh RECORD_AUDIO — ditolak untuk aplikasi menulis); lirik memakai stempel waktu nyata.
+Prasyarat lirik sinkron di file pengguna: MP3 dengan USLT berisi teks [mm:ss.xx],
+FLAC dengan LYRICS=, M4A dengan ©lyr, atau .lrc berdampingan.
+
 ### Revisi r1.5 — lint StringFormatMatches + playback nyata (MediaPlayer)
 Lint abort build: string `music_artist_songs_albums` memakai %1$s/%2$s padahal
 menerima Int → diganti %1$d/%2$d (4 pesan lint = satu lokasi). Dua laporan lapangan:

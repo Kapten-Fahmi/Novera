@@ -28,7 +28,9 @@ class MusicArtistDetailActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<TextView>(R.id.tvSub).text = artist.name
-        findViewById<com.novera.app.util.MusicArt>(R.id.detailArt).variant = artist.id.hashCode() % 4
+        val detailArt = findViewById<com.novera.app.util.MusicArt>(R.id.detailArt)
+        detailArt.variant = artist.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bindRepresentative(detailArt, MusicMockData.tracksOfArtist(artist.id))
         findViewById<TextView>(R.id.tvName).text = artist.name
         val tracks = MusicMockData.tracksOfArtist(arid)
         val albums = MusicMockData.albumsOfArtist(arid)

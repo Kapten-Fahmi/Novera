@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
 import com.novera.app.data.Flags
 import com.novera.app.util.CrashReporter
+import com.novera.app.util.MusicCover
 import com.novera.app.util.MusicPlayer
 
 /**
@@ -16,6 +17,7 @@ class NoveraApp : Application() {
         super.onCreate()
         CrashReporter.install(this)   // hanya build debug: simpan stack trace crash + tampilkan dialog 'Salin' saat dibuka lagi
         MusicPlayer.bindContext(this) // engine playback: konteks untuk audio focus + toast error
+        MusicCover.bindContext(this)  // cover art: konteks untuk cache disk
         val prefs = getSharedPreferences("novera", MODE_PRIVATE)
         Flags.theme = prefs.getString("theme", "dark") ?: "dark"
         applyTheme()

@@ -92,6 +92,12 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
         }
         noteBox(content, getString(R.string.music_set_privacy_note))
 
+        label(content, getString(R.string.music_set_group_player))
+        rowSwitch(content, getString(R.string.music_set_dynbar), getString(R.string.music_set_dynbar_note),
+            com.novera.app.data.MusicMockData.prefDynamicBar) {
+            com.novera.app.data.MusicMockData.prefDynamicBar = it
+        }
+
         label(content, getString(R.string.music_set_group_demo))
         rowSwitch(content, getString(R.string.music_set_demo_failscan), "", MusicFlags.demoFailScan) {
             MusicFlags.demoFailScan = it

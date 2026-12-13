@@ -125,6 +125,8 @@ object MusicMockData {
     var prefHeadset = true
     var prefRestoreWriting = true
     var prefStopMusicOnSessionEnd = false
+    // Bar dinamis & lirik berjalan (overlay atas-tengah) — r1.6
+    var prefDynamicBar = false
     var prefWritingSessionMin = 25
     val excludedFolders = mutableListOf<String>() // demo: kosong
 

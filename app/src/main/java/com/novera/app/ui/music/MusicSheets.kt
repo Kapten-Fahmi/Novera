@@ -331,6 +331,7 @@ object MusicSheets {
                     sub.text = (MusicMockData.artist(sel.artistId)?.name ?: "") + " · " +
                         activity.getString(if (MusicPlayer.playing) R.string.music_state_playing else R.string.music_state_paused)
                     art.variant = sel.id.hashCode() % 4
+                    com.novera.app.util.MusicCover.bind(art, sel)
                     toggle.setImageResource(if (MusicPlayer.playing && cur?.id == sel.id) R.drawable.music_pause else R.drawable.music_play)
                     toggle.isEnabled = true; toggle.alpha = 1f
                     toggle.contentDescription = activity.getString(if (MusicPlayer.playing) R.string.music_cd_pause else R.string.music_cd_play)
@@ -405,6 +406,7 @@ object MusicSheets {
         show(activity, R.layout.sheet_music_track_details) { v, _ ->
             val art = v.findViewById<com.novera.app.util.MusicArt>(R.id.detailArt)
             art.variant = track.id.hashCode() % 4
+            com.novera.app.util.MusicCover.bind(art, track)
             v.findViewById<TextView>(R.id.detailTitle).text = track.title
             v.findViewById<TextView>(R.id.detailArtist).text =
                 MusicMockData.artist(track.artistId)?.name ?: activity.getString(R.string.music_unknown_artist)

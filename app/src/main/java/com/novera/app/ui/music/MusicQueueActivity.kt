@@ -64,7 +64,9 @@ class MusicQueueActivity : AppCompatActivity() {
             return
         }
         findViewById<View>(R.id.cardNow).visibility = View.VISIBLE
-        findViewById<com.novera.app.util.MusicArt>(R.id.nowArt).variant = cur.id.hashCode() % 4
+        val nowArt = findViewById<com.novera.app.util.MusicArt>(R.id.nowArt)
+        nowArt.variant = cur.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(nowArt, cur)
         findViewById<TextView>(R.id.nowTitle).text = cur.title
         findViewById<TextView>(R.id.nowMeta).text =
             (MusicMockData.artist(cur.artistId)?.name ?: getString(R.string.music_unknown_artist)) +

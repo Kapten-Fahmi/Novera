@@ -49,4 +49,7 @@
     <color name="cover_d_end">#26285A</color>
 
     <color name="ic_launcher_background">#0D1324</color>
+
+    <!-- r1.6: overlay bar dinamis -->
+    <color name="dynbar_bg">#E8101217</color>
 </resources>

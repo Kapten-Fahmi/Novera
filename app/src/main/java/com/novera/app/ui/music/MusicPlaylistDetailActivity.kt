@@ -96,7 +96,9 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
     private fun render() {
         val pl = MusicMockData.playlist(pid) ?: run { finish(); return }
         val tracks = MusicMockData.tracksOfPlaylist(pid)
-        findViewById<com.novera.app.util.MusicArt>(R.id.plArt).variant = pl.id.hashCode() % 4
+        val plArt = findViewById<com.novera.app.util.MusicArt>(R.id.plArt)
+        plArt.variant = pl.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bindRepresentative(plArt, pl.trackIds.mapNotNull { MusicMockData.track(it) })
         findViewById<TextView>(R.id.tvName).text = pl.name
         findViewById<TextView>(R.id.tvDesc).text = pl.desc.ifBlank { getString(R.string.music_pl_empty_body) }
         findViewById<TextView>(R.id.tvSub).text = pl.updatedLabel

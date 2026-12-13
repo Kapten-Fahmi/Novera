@@ -35,6 +35,7 @@ class MusicHubActivity : AppCompatActivity() {
 
     private val listener = { if (!isFinishing) render() }
     private var writeListener: (() -> Unit)? = null
+    private var dynBar: com.novera.app.util.MusicDynamicBarView? = null
     private val RC_AUDIO = 4701
     private val uiHandler = Handler(Looper.getMainLooper())
     private val pendingRescan = Runnable {
@@ -77,6 +78,13 @@ class MusicHubActivity : AppCompatActivity() {
             Ext.go(this, MusicNowPlayingActivity::class.java)
         }
         writeListener = { if (!isFinishing) renderWritingCard() }
+        // Overlay "Bar dinamis" di atas-tengah (r1.6): bar animasi + lirik berjalan
+        dynBar = com.novera.app.util.MusicDynamicBarView(this)
+        findViewById<android.view.ViewGroup>(android.R.id.content).addView(dynBar,
+            android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64),
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = dp(60); leftMargin = dp(22); rightMargin = dp(22)
+            })
     }
 
     override fun onStart() {
@@ -119,6 +127,10 @@ class MusicHubActivity : AppCompatActivity() {
             MusicSheets.SheetItem(R.drawable.music_note, getString(R.string.music_act_load_demo), onClick = { loadDemo() }),
             MusicSheets.SheetItem(R.drawable.ic_settings, getString(R.string.music_act_settings), onClick = {
                 Ext.go(this, MusicSettingsActivity::class.java)
+            }),
+            MusicSheets.SheetItem(R.drawable.music_note, getString(R.string.music_act_open_lyrics), onClick = {
+                if (MusicPlayer.current != null) Ext.go(this, MusicLyricsActivity::class.java)
+                else Ext.demoToast(this, getString(R.string.music_np_no_track))
             }),
             MusicSheets.SheetItem(R.drawable.ic_help, getString(R.string.music_act_help), onClick = {
                 Dialogs.info(this, getString(R.string.music_perm_title), getString(R.string.music_perm_body))
@@ -189,6 +201,15 @@ class MusicHubActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        dynBar?.let { bar ->
+            val cur = MusicPlayer.current
+            val show = MusicMockData.prefDynamicBar && cur != null
+            bar.visibility = if (show) View.VISIBLE else View.GONE
+            if (show && cur != null) {
+                bar.bindTrack(cur)
+                bar.refresh(MusicPlayer.positionSec, cur.title)
+            }
+        }
         val state = MusicLogic.hubState(MusicFlags.permission, MusicFlags.scan,
             MusicMockData.tracks.size, MusicFlags.demoFailScan)
         val stateBox = findViewById<ViewGroup>(R.id.hubState)
@@ -335,8 +356,10 @@ class MusicHubActivity : AppCompatActivity() {
             heroState.text = getString(R.string.music_state_stopped)
             heroToggle.isEnabled = false; heroToggle.alpha = 0.4f
             heroProgress.progress = 0
+            heroArt.setCover(null)
         } else {
             heroArt.variant = hero.id.hashCode() % 4
+            com.novera.app.util.MusicCover.bind(heroArt, hero)
             heroTitle.text = hero.title
             heroArtist.text = MusicMockData.artist(hero.artistId)?.name
                 ?: getString(R.string.music_unknown_artist)
@@ -400,13 +423,16 @@ class MusicHubActivity : AppCompatActivity() {
             name.text = pl.name
             kind.text = getString(R.string.music_hub_writing_playlist) + " · " + MusicLogic.countLabel(pl.trackIds.size)
             art.variant = pl.id.hashCode() % 4
+            com.novera.app.util.MusicCover.bindRepresentative(art, pl.trackIds.mapNotNull { MusicMockData.track(it) })
         } else if (tr != null) {
             name.text = tr.title
             kind.text = getString(R.string.music_hub_writing_track)
             art.variant = tr.id.hashCode() % 4
+            com.novera.app.util.MusicCover.bind(art, tr)
         } else {
             name.text = getString(R.string.music_hub_writing_none)
             kind.text = ""
+            art.setCover(null)
         }
     }
 

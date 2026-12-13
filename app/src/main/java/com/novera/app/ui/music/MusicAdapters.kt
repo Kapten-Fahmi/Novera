@@ -50,6 +50,7 @@ class TrackAdapter(
         val t = items[pos]
         val ctx = h.itemView.context
         h.art.variant = t.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(h.art, t)
         h.title.text = t.title
         val artist = MusicMockData.artist(t.artistId)?.name ?: ctx.getString(R.string.music_unknown_artist)
         val album = MusicMockData.album(t.albumId)?.name
@@ -92,6 +93,7 @@ class AlbumAdapter(
     override fun onBindViewHolder(h: VH, pos: Int) {
         val a = items[pos]
         h.art.variant = a.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bindRepresentative(h.art, MusicMockData.tracksOfAlbum(a.id))
         h.name.text = a.name
         val n = MusicMockData.tracksOfAlbum(a.id).size
         h.meta.text = (MusicMockData.artist(a.artistId)?.name ?: "") +
@@ -119,6 +121,7 @@ class ArtistAdapter(
     override fun onBindViewHolder(h: VH, pos: Int) {
         val a = items[pos]
         h.art.variant = a.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bindRepresentative(h.art, MusicMockData.tracksOfArtist(a.id))
         h.name.text = a.name
         val nT = MusicMockData.tracksOfArtist(a.id).size
         val nA = MusicMockData.albumsOfArtist(a.id).size
@@ -177,6 +180,7 @@ class PlaylistAdapter(
     override fun onBindViewHolder(h: VH, pos: Int) {
         val pl = items[pos]
         h.art.variant = pl.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(h.art, pl.trackIds.firstOrNull()?.let { MusicMockData.track(it) })
         h.name.text = pl.name
         h.meta.text = MusicLogic.countLabel(pl.trackIds.size) + " · " + pl.updatedLabel
         h.itemView.setOnClickListener { onOpen(pl) }
@@ -210,6 +214,7 @@ class QueueAdapter(
         val t = items[pos]
         val ctx = h.itemView.context
         h.art.variant = t.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(h.art, t)
         h.title.text = t.title
         val artist = MusicMockData.artist(t.artistId)?.name ?: ctx.getString(R.string.music_unknown_artist)
         h.meta.text = artist

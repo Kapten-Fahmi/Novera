@@ -51,7 +51,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         mini.visibility = View.VISIBLE
-        mini.findViewById<com.novera.app.util.MusicArt>(R.id.musicMiniArt).variant = cur.id.hashCode() % 4
+        val miniArt = mini.findViewById<com.novera.app.util.MusicArt>(R.id.musicMiniArt)
+        miniArt.variant = cur.id.hashCode() % 4
+        com.novera.app.util.MusicCover.bind(miniArt, cur)
         mini.findViewById<android.widget.TextView>(R.id.musicMiniTitle).text = cur.title
         mini.findViewById<android.widget.TextView>(R.id.musicMiniArtist).text =
             MusicMockData.artist(cur.artistId)?.name ?: getString(com.novera.app.R.string.music_unknown_artist)

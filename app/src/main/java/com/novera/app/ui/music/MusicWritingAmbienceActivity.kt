@@ -159,14 +159,17 @@ class MusicWritingAmbienceActivity : AppCompatActivity() {
             name.text = pl.name
             kind.text = getString(R.string.music_hub_writing_playlist) + " · " + MusicLogic.countLabel(pl.trackIds.size)
             art.variant = pl.id.hashCode() % 4
+            com.novera.app.util.MusicCover.bindRepresentative(art, pl.trackIds.mapNotNull { MusicMockData.track(it) })
         } else if (tr != null) {
             name.text = tr.title
             kind.text = getString(R.string.music_hub_writing_track) + " · " +
                 (MusicMockData.artist(tr.artistId)?.name ?: getString(R.string.music_unknown_artist))
             art.variant = tr.id.hashCode() % 4
+            com.novera.app.util.MusicCover.bind(art, tr)
         } else {
             name.text = getString(R.string.music_write_none)
             kind.text = ""
+            art.setCover(null)
         }
         toggle.setImageResource(if (cur != null && MusicPlayer.playing) R.drawable.music_pause else R.drawable.music_play)
         toggle.contentDescription = getString(if (cur != null && MusicPlayer.playing) R.string.music_cd_pause else R.string.music_cd_play)
