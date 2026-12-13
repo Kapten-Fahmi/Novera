@@ -68,6 +68,8 @@
     <string name="music_act_remove_queue">Hapus dari Antrean</string>
     <string name="music_act_clear_queue">Kosongkan Antrean</string>
     <string name="music_act_scan_again">Pindai Ulang</string>
+    <string name="music_act_load_demo">Muat Data Demo</string>
+    <string name="music_scan_loading">Memindai perpustakaan…</string>
     <string name="music_act_settings">Pengaturan</string>
     <string name="music_act_help">Bantuan</string>
     <string name="music_act_cancel">Batal</string>
@@ -101,13 +103,13 @@
     <!-- Permission & scan -->
     <string name="music_perm_title">Kenapa Music butuh akses audio?</string>
     <string name="music_perm_body">Novera Music hanya menampilkan dan memutar file audio lokal yang ada di perangkat dan yang kamu izinkan. Novera tidak mengunggah koleksi musikmu ke cloud, tidak membuat katalog online, dan tidak mengunduh musik dari internet.</string>
-    <string name="music_perm_note_honest">Pada prototype ini, tombol izin hanya menyimulasikan alurnya. Permintaan izin Android yang sesungguhnya dipasang pada tahap engineering.</string>
+    <string name="music_perm_note_honest">Novera meminta izin akses audio hanya untuk membaca daftar lagu di perangkat. File tidak diubah dan tidak dikirim ke mana pun.</string>
     <string name="music_perm_denied_title">Akses musik belum diberikan</string>
     <string name="music_perm_denied_body">Tanpa akses audio, Music tidak bisa menampilkan lagu dari perangkat. Kamu bisa mencoba lagi atau membuka Pengaturan Perangkat untuk mengaktifkannya.</string>
     <string name="music_perm_permanent_title">Akses dimatikan permanen</string>
     <string name="music_perm_permanent_body">Sepertinya izin audio dimatikan permanen untuk Novera. Aktifkan kembali lewat Pengaturan Perangkat → Aplikasi → Novera → Izin → Audio.</string>
     <string name="music_scan_title">Memindai perpustakaan…</string>
-    <string name="music_scan_body">Novera sedang membaca daftar file audio yang diizinkan. Ini hanya keadaan demo — pemindaian nyata dijalankan pada tahap engineering.</string>
+    <string name="music_scan_body">Novera membaca daftar file audio dari penyimpanan perangkat: MP3, FLAC, WAV, OGG, M4A/AAC, OPUS, dan format lain yang dikenali Android.</string>
     <string name="music_scan_done">Pemindaian selesai</string>
     <string name="music_scan_failed_title">Pemindaian gagal</string>
     <string name="music_scan_failed_body">Novera tidak dapat membaca daftar audio sekarang. Coba lagi — kalau tetap gagal, detail teknis bisa dilihat di bagian bawah.</string>
@@ -272,7 +274,7 @@
     <string name="music_set_group_storage">Penyimpanan &amp; Privasi</string>
     <string name="music_set_perm_status">Status izin audio</string>
     <string name="music_set_perm_manage">Kelola akses audio</string>
-    <string name="music_set_perm_manage_note">Pengaturan izin Android dibuka pada tahap engineering.</string>
+    <string name="music_set_perm_manage_note">Buka Pengaturan > Aplikasi > Novera > Izin, lalu aktifkan "Audio dan musik".</string>
     <string name="music_set_scan_info">Info pemindaian</string>
     <string name="music_set_privacy_note">Novera hanya membaca audio yang kamu izinkan. Koleksi musikmu tidak diunggah ke cloud secara otomatis.</string>
     <string name="music_set_group_demo">Keadaan demo (untuk peninjauan UI)</string>

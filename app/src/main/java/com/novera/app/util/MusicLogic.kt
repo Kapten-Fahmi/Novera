@@ -45,7 +45,14 @@ object MusicLogic {
 
     fun applyFilter(tracks: List<MusicTrack>, filterIdx: Int): List<MusicTrack> = when (filterIdx) {
         FILTER_FAVORITE -> tracks.filter { it.favorite }
-        FILTER_NEW -> tracks.sortedByDescending { it.addedOrder }.take(5)
+        FILTER_NEW -> {
+            // "Baru" = lagu yang ditambahkan SETELAH baseline terlama (bukan sekadar
+            // urutan terbaru), maksimal 5 teratas — kontrak MusicLogicTest.
+            val min = tracks.minOfOrNull { it.addedOrder }
+            if (min == null) emptyList()
+            else tracks.filter { it.addedOrder > min }
+                .sortedByDescending { it.addedOrder }.take(5)
+        }
         else -> tracks
     }
 

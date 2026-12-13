@@ -238,6 +238,25 @@ skip kelas abstract; uji negatif 2/2). Sapu menyeluruh hasil: LULUS — 368 stri
 41 color (termasuk ColorStateList di res/color: chip_text, nav_item), 145 drawable,
 91 layout, 531 id, 51 activity, XML valid, 0 duplikat values.
 
+### Revisi r1.4 — unit test + Studio Music kosong (demo → MediaStore nyata)
+Dua kegagalan test: (1) `applyFilter(FILTER_NEW)` harus mengembalikan HANYA lagu yang
+ditambahkan di atas baseline terlama (maks. 5 teratas) — bukan sekadar urutan terbaru;
+(2) argumen test `queueMoveDown(ids, "b")` adalah typo (expected `[a,b,d,c]` = hasil
+moveDown("c"); semantik impl sudah benar). Akar masalah UX "Studio Music kosong":
+flow izin + pindai seluruhnya simulasi demo (scanSheet timer 1,4 dtk; tombol izin
+mengeset flag memori tanpa dialog Android; data selalu mock). Sekarang:
+`util/MusicAccess.kt` meminta READ_MEDIA_AUDIO (API 33+) / READ_EXTERNAL_STORAGE
+(≤32) sungguhan, memindai MediaStore.Audio (IS_MUSIC + durasi ≥30 dtk, SEMUA format
+yang dikenal Android — MP3/FLAC/WAV/OGG/M4A/AAC/OPUS), memetakan baris ke
+MusicTrack/MusicAlbum/MusicArtist/MusicFolder (id ms*/mal*/mar*/mf*, unknown
+"<unknown>"→"Artis tidak diketahui", judul = nama file → missingMeta jujur,
+addedOrder = ranking DATE_ADDED, tag "Lainnya" otomatis jadi chip preset), dan
+MENGGANTI isi MusicMockData (playlist demo dikosongkan — merujuk id demo).
+Pembaruan otomatis: ContentObserver MediaStore (debounce 700 ms) + refresh senyap
+(updateFlags=false) tiap onResume; pindai penuh saat scan==IDLE. Konten demo tetap
+tersedia eksplisit: menu Hub → "Muat Data Demo" (flag demoContent melindungi dari
+re-sync izin). Tidak ada angka palsu: hasil kosong → EMPTY_LIBRARY.
+
 ## 14. Langkah implementasi yang disarankan untuk Claude
 
 1. Push tree ini; jalankan Android CI; benar bila hijau.

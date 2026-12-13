@@ -1,6 +1,11 @@
 package com.novera.app.ui.music
 
+import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -9,7 +14,9 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
@@ -18,6 +25,7 @@ import com.novera.app.data.MusicFlags
 import com.novera.app.data.MusicMockData
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.MusicAccess
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
@@ -27,6 +35,18 @@ class MusicHubActivity : AppCompatActivity() {
 
     private val listener = { if (!isFinishing) render() }
     private var writeListener: (() -> Unit)? = null
+    private val RC_AUDIO = 4701
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val pendingRescan = Runnable {
+        if (!isFinishing && MusicAccess.hasAccess(this)) autoScan(quiet = true)
+    }
+    // File musik baru/terhapus saat layar terbuka -> pindai ulang otomatis (debounce 700 ms)
+    private val mediaObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            uiHandler.removeCallbacks(pendingRescan)
+            uiHandler.postDelayed(pendingRescan, 700)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,10 +79,27 @@ class MusicHubActivity : AppCompatActivity() {
         writeListener = { if (!isFinishing) renderWritingCard() }
     }
 
+    override fun onStart() {
+        super.onStart()
+        contentResolver.registerContentObserver(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaObserver)
+    }
+
+    override fun onStop() {
+        contentResolver.unregisterContentObserver(mediaObserver)
+        uiHandler.removeCallbacks(pendingRescan)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         MusicPlayer.addListener(listener)
         MusicPlayer.addListener(writeListener!!)
+        syncPermission()
+        if (MusicFlags.permission == MusicFlags.Permission.GRANTED) {
+            if (MusicFlags.scan == MusicFlags.Scan.IDLE) autoScan(quiet = false)
+            else if (MusicFlags.scan == MusicFlags.Scan.DONE && !MusicAccess.isScanning) autoScan(quiet = true)
+        }
         render()
     }
 
@@ -79,6 +116,7 @@ class MusicHubActivity : AppCompatActivity() {
     private fun overflow() {
         MusicSheets.listSheet(this, getString(R.string.music_name), getString(R.string.music_tagline), listOf(
             MusicSheets.SheetItem(R.drawable.ic_refresh, getString(R.string.music_act_scan_again), onClick = { rescan() }),
+            MusicSheets.SheetItem(R.drawable.music_note, getString(R.string.music_act_load_demo), onClick = { loadDemo() }),
             MusicSheets.SheetItem(R.drawable.ic_settings, getString(R.string.music_act_settings), onClick = {
                 Ext.go(this, MusicSettingsActivity::class.java)
             }),
@@ -90,19 +128,64 @@ class MusicHubActivity : AppCompatActivity() {
 
     private fun rescan() {
         if (MusicFlags.permission != MusicFlags.Permission.GRANTED) {
-            MusicSheets.permissionSheet(this, onAllow = { grantAndScan() }, onLater = { })
+            render()   // gerbang izin menangani alur permintaan
             return
         }
-        MusicFlags.scan = MusicFlags.Scan.RUNNING
-        render()
-        MusicSheets.scanSheet(this, onDone = { render() }, onFail = { render() })
+        autoScan(quiet = false)
     }
 
+    /** Permintaan izin Android yang sesungguhnya (r1.4; sebelumnya simulasi demo). */
     private fun grantAndScan() {
-        MusicFlags.permission = MusicFlags.Permission.GRANTED
-        MusicFlags.scan = MusicFlags.Scan.RUNNING
+        ActivityCompat.requestPermissions(this, arrayOf(MusicAccess.requiredPermission()), RC_AUDIO)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>,
+                                            grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != RC_AUDIO) return
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            MusicFlags.permission = MusicFlags.Permission.GRANTED
+            autoScan(quiet = false)
+        } else {
+            MusicFlags.permission =
+                if (ActivityCompat.shouldShowRequestPermissionRationale(this, MusicAccess.requiredPermission()))
+                    MusicFlags.Permission.DENIED else MusicFlags.Permission.PERMANENT
+        }
         render()
-        MusicSheets.scanSheet(this, onDone = { render() }, onFail = { render() })
+    }
+
+    /** Selaraskan MusicFlags.permission dengan izin Android yang nyata. */
+    private fun syncPermission() {
+        if (MusicAccess.hasAccess(this)) {
+            MusicFlags.permission = MusicFlags.Permission.GRANTED
+        } else if (MusicFlags.permission == MusicFlags.Permission.GRANTED && !MusicFlags.demoContent) {
+            MusicFlags.permission = MusicFlags.Permission.NOT_REQUESTED
+        }
+    }
+
+    /** quiet=true: segarkan senyap tanpa mengganti keadaan scan UI (konten tetap tampil). */
+    private fun autoScan(quiet: Boolean) {
+        if (!MusicAccess.hasAccess(this) || MusicAccess.isScanning) return
+        if (quiet) {
+            MusicAccess.scanAsync(this, updateFlags = false,
+                onDone = { if (!isFinishing) render() },
+                onFail = { if (!isFinishing) render() })
+        } else {
+            MusicAccess.scanAsync(this,
+                onDone = { n ->
+                    if (!isFinishing) {
+                        Toast.makeText(this, getString(R.string.music_scan_done) + " · " +
+                            MusicLogic.countLabel(n), Toast.LENGTH_SHORT).show()
+                        render()
+                    }
+                },
+                onFail = { if (!isFinishing) render() })
+        }
+    }
+
+    private fun loadDemo() {
+        MusicAccess.applyDemoData()
+        render()
     }
 
     private fun render() {
@@ -117,14 +200,12 @@ class MusicHubActivity : AppCompatActivity() {
             }
             MusicLogic.HubState.SCANNING -> {
                 content.visibility = View.GONE
-                States.show(stateBox, States.loading(this))
+                States.show(stateBox, States.loading(this, getString(R.string.music_scan_loading)))
             }
             MusicLogic.HubState.SCAN_FAILED -> {
                 content.visibility = View.GONE
-                States.show(stateBox, States.error(this) {
-                    MusicFlags.scan = MusicFlags.Scan.RUNNING
-                    render()
-                    MusicSheets.scanSheet(this@MusicHubActivity, onDone = { render() }, onFail = { render() })
+                States.show(stateBox, States.error(this, getString(R.string.music_scan_failed_title)) {
+                    autoScan(quiet = false)
                 })
             }
             MusicLogic.HubState.EMPTY_LIBRARY -> {
@@ -179,11 +260,8 @@ class MusicHubActivity : AppCompatActivity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = dp(46)
             setOnClickListener {
-                if (denied) {
-                    MusicFlags.permission = MusicFlags.Permission.GRANTED
-                    Ext.demoToast(this@MusicHubActivity, getString(R.string.music_set_perm_manage_note))
-                    render()
-                } else {
+                if (denied) MusicAccess.openAppSettings(this@MusicHubActivity)
+                else {
                     MusicFlags.permission = MusicFlags.Permission.DENIED
                     render()
                 }

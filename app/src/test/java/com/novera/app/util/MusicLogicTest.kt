@@ -93,7 +93,8 @@ class MusicLogicTest {
     @Test fun queueOperations_moveAndRemove() {
         val ids = listOf("a", "b", "c", "d")
         assertEquals(listOf("a", "c", "b", "d"), MusicLogic.queueMoveUp(ids, "c"))
-        assertEquals(listOf("a", "b", "d", "c"), MusicLogic.queueMoveDown(ids, "b"))
+        // moveDown satu posisi: [a,b,c,d] -> moveDown("c") = [a,b,d,c]
+        assertEquals(listOf("a", "b", "d", "c"), MusicLogic.queueMoveDown(ids, "c"))
         assertEquals(listOf("a", "c", "d"), MusicLogic.queueRemove(ids, "b"))
         // batas aman
         assertEquals(ids, MusicLogic.queueMoveUp(ids, "a"))

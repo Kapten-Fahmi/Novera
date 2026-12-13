@@ -2,8 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Prototype UI: tidak ada permission. Integrasi nyata (Google Sign-In, Drive)
-         akan menambahkan permission pada tahap engineering (Claude). -->
+    <!-- Musik lokal (r1.4): baca DAFTAR file audio dari MediaStore.
+         File tidak diubah dan tidak dikirim ke mana pun. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <application
         android:name=".NoveraApp"

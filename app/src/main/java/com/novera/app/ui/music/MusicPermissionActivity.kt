@@ -1,35 +1,70 @@
 package com.novera.app.ui.music
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import com.novera.app.R
 import com.novera.app.data.MusicFlags
 import com.novera.app.data.MusicMockData
-import com.novera.app.util.Ext
+import com.novera.app.util.MusicAccess
+import com.novera.app.util.MusicLogic
 
 /**
  * S. PERMISSION AND SCAN FLOW — keadaan lengkap: penjelasan, dijalankan (pindai),
- * ditolak, ditolak permanen, gagal pindai, kosong. Semua status jujur: prototype.
+ * ditolak, ditolak permanen, gagal pindai, kosong.
+ *
+ * r1.4: izin runtime Android yang SESUNGGUHNYA + pemindaian MediaStore nyata
+ * (sebelumnya: simulasi demo tanpa akses file).
  */
 class MusicPermissionActivity : AppCompatActivity() {
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val RC_AUDIO = 4702
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_permission)
+        // Selaraskan dengan izin Android yang nyata (izin bersifat persisten di OS)
+        if (MusicAccess.hasAccess(this)) MusicFlags.permission = MusicFlags.Permission.GRANTED
         render()
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>,
+                                            grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != RC_AUDIO) return
+        if (grantResults.isNotEmpty() && grantResults[0] ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            MusicFlags.permission = MusicFlags.Permission.GRANTED
+            startScan()
+        } else {
+            MusicFlags.permission =
+                if (ActivityCompat.shouldShowRequestPermissionRationale(this, MusicAccess.requiredPermission()))
+                    MusicFlags.Permission.DENIED else MusicFlags.Permission.PERMANENT
+        }
+        if (!isFinishing) render()
+    }
+
+    private fun requestAccess() {
+        ActivityCompat.requestPermissions(this, arrayOf(MusicAccess.requiredPermission()), RC_AUDIO)
+    }
+
+    /** Pindai nyata MediaStore di thread latar; keadaan UI mengikuti MusicFlags.scan. */
+    private fun startScan() {
+        MusicAccess.scanAsync(this,
+            onDone = { n ->
+                if (!isFinishing) {
+                    Toast.makeText(this, getString(R.string.music_scan_done) + " · " +
+                        MusicLogic.countLabel(n), Toast.LENGTH_SHORT).show()
+                    render()
+                }
+            },
+            onFail = { if (!isFinishing) render() })
+        render()
     }
 
     private fun render() {
@@ -52,11 +87,8 @@ class MusicPermissionActivity : AppCompatActivity() {
                 main.setText(R.string.music_act_allow_access); main.isEnabled = true; main.alpha = 1f
                 secondary.setText(R.string.music_act_later); secondary.isEnabled = true; secondary.alpha = 1f
                 tertiary.visibility = View.GONE
-                main.setOnClickListener { simulateScan() }
-                secondary.setOnClickListener {
-                    MusicFlags.permission = MusicFlags.Permission.DENIED
-                    render()
-                }
+                main.setOnClickListener { requestAccess() }
+                secondary.setOnClickListener { finish() }
             }
             MusicFlags.Permission.GRANTED -> when (MusicFlags.scan) {
                 MusicFlags.Scan.DONE -> {
@@ -64,7 +96,7 @@ class MusicPermissionActivity : AppCompatActivity() {
                     icon.setColorFilter(getColor(R.color.success))
                     title.setText(R.string.music_scan_done)
                     body.text = getString(R.string.music_set_scan_count) + ": " +
-                        com.novera.app.util.MusicLogic.countLabel(MusicMockData.tracks.size)
+                        MusicLogic.countLabel(MusicMockData.tracks.size)
                     detail.visibility = View.GONE
                     noteBox.visibility = View.GONE
                     main.setText(R.string.music_act_open_music_studio); main.isEnabled = true; main.alpha = 1f
@@ -72,10 +104,10 @@ class MusicPermissionActivity : AppCompatActivity() {
                     tertiary.visibility = View.VISIBLE
                     tertiary.setText(R.string.music_act_later)
                     main.setOnClickListener {
-                        Ext.go(this, MusicHubActivity::class.java)
+                        com.novera.app.util.Ext.go(this, MusicHubActivity::class.java)
                         finish()
                     }
-                    secondary.setOnClickListener { simulateScan() }
+                    secondary.setOnClickListener { startScan() }
                     tertiary.setOnClickListener { finish() }
                 }
                 MusicFlags.Scan.RUNNING -> {
@@ -95,9 +127,9 @@ class MusicPermissionActivity : AppCompatActivity() {
                     secondary.setText(R.string.music_act_open_music_studio); secondary.isEnabled = true; secondary.alpha = 1f
                     tertiary.visibility = View.VISIBLE
                     tertiary.setText(R.string.music_act_later)
-                    main.setOnClickListener { simulateScan() }
+                    main.setOnClickListener { startScan() }
                     secondary.setOnClickListener {
-                        Ext.go(this, MusicHubActivity::class.java); finish()
+                        com.novera.app.util.Ext.go(this, MusicHubActivity::class.java); finish()
                     }
                     tertiary.setOnClickListener { finish() }
                 }
@@ -113,13 +145,8 @@ class MusicPermissionActivity : AppCompatActivity() {
                 secondary.setText(R.string.music_act_open_device_settings); secondary.isEnabled = true; secondary.alpha = 1f
                 tertiary.visibility = View.VISIBLE
                 tertiary.setText(R.string.music_act_allow_access)
-                main.setOnClickListener {
-                    MusicFlags.permission = MusicFlags.Permission.GRANTED
-                    render()
-                }
-                secondary.setOnClickListener {
-                    Ext.demoToast(this, getString(R.string.music_set_perm_manage_note))
-                }
+                main.setOnClickListener { requestAccess() }
+                secondary.setOnClickListener { MusicAccess.openAppSettings(this) }
                 tertiary.setOnClickListener { render() }
             }
             MusicFlags.Permission.PERMANENT -> {
@@ -133,13 +160,8 @@ class MusicPermissionActivity : AppCompatActivity() {
                 secondary.setText(R.string.music_act_retry); secondary.isEnabled = true; secondary.alpha = 1f
                 tertiary.visibility = View.VISIBLE
                 tertiary.setText(R.string.music_act_later)
-                main.setOnClickListener {
-                    Ext.demoToast(this, getString(R.string.music_set_perm_manage_note))
-                }
-                secondary.setOnClickListener {
-                    MusicFlags.permission = MusicFlags.Permission.GRANTED
-                    render()
-                }
+                main.setOnClickListener { MusicAccess.openAppSettings(this) }
+                secondary.setOnClickListener { requestAccess() }
                 tertiary.setOnClickListener { finish() }
             }
         }
@@ -154,11 +176,8 @@ class MusicPermissionActivity : AppCompatActivity() {
                 main.setText(R.string.music_act_cancel); main.isEnabled = true; main.alpha = 1f
                 secondary.isEnabled = false; secondary.alpha = 0.4f
                 tertiary.visibility = View.GONE
-                main.setOnClickListener {
-                    MusicFlags.scan = MusicFlags.Scan.IDLE
-                    handler.removeCallbacksAndMessages(null)
-                    render()
-                }
+                // Pemindaian berjalan di thread latar; layar ini hanya menunggu hasil.
+                main.setOnClickListener { finish() }
             }
             MusicFlags.Scan.FAILED -> {
                 title.setText(R.string.music_scan_failed_title)
@@ -171,31 +190,11 @@ class MusicPermissionActivity : AppCompatActivity() {
                 secondary.setText(R.string.music_act_later)
                 tertiary.visibility = View.VISIBLE
                 tertiary.setText(R.string.music_act_open_device_settings)
-                main.setOnClickListener { simulateScan() }
+                main.setOnClickListener { startScan() }
                 secondary.setOnClickListener { finish() }
-                tertiary.setOnClickListener {
-                    Ext.demoToast(this, getString(R.string.music_set_perm_manage_note))
-                }
+                tertiary.setOnClickListener { MusicAccess.openAppSettings(this) }
             }
             else -> {}
         }
-    }
-
-    /** Pindai demo: 1.6 detik, lalu selesai/gagal sesuai saklar keadaan demo. */
-    private fun simulateScan() {
-        MusicFlags.scan = MusicFlags.Scan.RUNNING
-        render()
-        handler.postDelayed({
-            if (isFinishing) return@postDelayed
-            if (MusicFlags.demoFailScan) {
-                MusicFlags.scan = MusicFlags.Scan.FAILED
-            } else {
-                MusicFlags.scan = MusicFlags.Scan.DONE
-                com.novera.app.util.Ext.demoToast(this, getString(R.string.music_scan_done) +
-                    " · " + com.novera.app.util.MusicLogic.countLabel(MusicMockData.tracks.size))
-                finish()
-            }
-            render()
-        }, 1600)
     }
 }

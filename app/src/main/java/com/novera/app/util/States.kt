@@ -58,7 +58,7 @@ object States {
         return box
     }
 
-    fun loading(ctx: Context): View {
+    fun loading(ctx: Context, label: String? = null): View {
         val d = ctx.resources.displayMetrics.density
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -67,11 +67,11 @@ object States {
         }
         val pb = ProgressBar(ctx)
         box.addView(pb, LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        box.addView(descView(ctx, "Memuat data demo…"))
+        box.addView(descView(ctx, label ?: "Memuat data…"))
         return box
     }
 
-    fun error(ctx: Context, onRetry: () -> Unit): View {
+    fun error(ctx: Context, title: String? = null, onRetry: () -> Unit): View {
         val d = ctx.resources.displayMetrics.density
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -80,7 +80,7 @@ object States {
             setPadding((20 * d).toInt(), (20 * d).toInt(), (20 * d).toInt(), (20 * d).toInt())
         }
         val t = TextView(ctx).apply {
-            text = "Gagal memuat data demo"
+            text = title ?: "Gagal memuat data"
             setTextColor(ContextCompat.getColor(ctx, R.color.error))
             textSize = 15f; setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER

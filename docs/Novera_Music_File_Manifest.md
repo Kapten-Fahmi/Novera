@@ -9,6 +9,7 @@ disentuh; hanya 6 (bagian B). Semua perubahan file lama bersifat aditif/terisola
 |---|---|---|
 | data/MusicMockData.kt | Mock satu sumber + MusicFlags | Semua layar Music |
 | util/MusicPlayer.kt | State prototype playback + SleepTimer + WritingSession + listener | Mini player, NP, Queue, Hub, Editor panel |
+| util/MusicAccess.kt | **(r1.4, BARU)** Izin runtime nyata (READ_MEDIA_AUDIO/32-) + pemindai MediaStore.Audio nyata → mengisi MusicMockData; applyDemoData; openAppSettings | Hub, semua layar Music |
 | util/MusicLogic.kt | Logika murni (filter/sort/search/queue/hub state) | Songs/Search/Writing/Hub |
 | util/MusicArt.kt | Custom view artwork fallback 1:1 | Semua daftar & NP |
 | ui/music/MusicSheets.kt | 10 bottom sheet bertema + listSheet generik + playTrackDemo | Semua menu konteks |
@@ -72,6 +73,15 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.4:** CI run keempat: build sukses, APK terpasang, tetapi 2 unit test
+gagal (FILTER_NEW + typo argumen test queueMoveDown) dan Studio Music kosong karena
+seluruh flow masih DEMO (izin + pemindaian simulasi). Perbaikan: kontrak FILTER_NEW
+(di atas baseline, 5 teratas); test typo diperbaiki; **pemindaian MediaStore nyata**
+ditambahkan via util/MusicAccess.kt — izin runtime sungguhan, auto-detect MP3/FLAC/
+WAV/OGG/M4A/AAC/OPUS (IS_MUSIC + durasi ≥30 dtk), pembaruan otomatis lewat
+ContentObserver + refresh senyap tiap onResume, tombol "Muat Data Demo" untuk
+peninjau tanpa file audio. Manifest kini memuat uses-permission audio; string
+honest yang kini obsolete diperbarui.
 **Revisi r1.3:** CI run ketiga (3 error) — `notifyAll()`/`notify()` menabrak metode final
 `java.lang.Object`; semua direname `broadcast()`. Ditambah dua checker menyeluruh
 (JVM clash + resource/manifest) yang kini menjadi bagian standar validasi: semuanya LULUS

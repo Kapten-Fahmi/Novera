@@ -18,6 +18,7 @@ import com.novera.app.data.MusicFlags
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicPlaylist
 import com.novera.app.data.MusicTrack
+import com.novera.app.util.MusicAccess
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.dp
@@ -379,26 +380,23 @@ object MusicSheets {
     // ---------- Scan progress (demo) ----------
     fun scanSheet(activity: Activity, onDone: () -> Unit, onFail: (() -> Unit)? = null) {
         show(activity, R.layout.sheet_music_scan) { v, sheet ->
-            val h = android.os.Handler(android.os.Looper.getMainLooper())
             v.findViewById<TextView>(R.id.btnScanCancel).setOnClickListener {
-                h.removeCallbacksAndMessages(null)
-                MusicFlags.scan = MusicFlags.Scan.IDLE
+                MusicAccess.cancelScan()
                 sheet.dismiss()
             }
-            val task = Runnable {
-                if (activity.isFinishing) return@Runnable
-                sheet.dismiss()
-                if (MusicFlags.demoFailScan) {
-                    MusicFlags.scan = MusicFlags.Scan.FAILED
-                    onFail?.invoke()
-                } else {
-                    MusicFlags.scan = MusicFlags.Scan.DONE
-                    com.novera.app.util.Ext.demoToast(activity, activity.getString(R.string.music_scan_done) +
-                        " · " + MusicLogic.countLabel(MusicMockData.tracks.size))
+            // Pemindaian NYATA MediaStore (r1.4; sebelumnya timer demo 1,4 detik).
+            MusicAccess.scanAsync(activity.applicationContext,
+                onDone = { n ->
+                    if (!activity.isFinishing) sheet.dismiss()
+                    android.widget.Toast.makeText(activity,
+                        activity.getString(R.string.music_scan_done) + " · " +
+                            MusicLogic.countLabel(n), android.widget.Toast.LENGTH_SHORT).show()
                     onDone()
-                }
-            }
-            h.postDelayed(task, 1400)
+                },
+                onFail = {
+                    if (!activity.isFinishing) sheet.dismiss()
+                    onFail?.invoke()
+                })
         }
     }
 

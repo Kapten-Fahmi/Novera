@@ -36,6 +36,8 @@ object MusicFlags {
 
     var permission: Permission = Permission.NOT_REQUESTED
     var scan: Scan = Scan.IDLE
+    // Benar bila perpustakaan saat ini adalah konten DEMO eksplisit (bukan MediaStore).
+    var demoContent = false
     // Saklar keadaan demo (Music Settings -> Keadaan demo)
     var demoFailScan = false
     var demoPlaybackError = false
@@ -45,53 +47,70 @@ object MusicFlags {
 
 object MusicMockData {
 
-    val artists = mutableListOf(
-        MusicArtist("mar1", "Aria Nocturne"),
-        MusicArtist("mar2", "Novera Sample Artist"),
-        MusicArtist("mar0", "Artis tidak diketahui")
-    )
-
-    val albums = mutableListOf(
-        MusicAlbum("mal1", "Midnight Pages (EP)", "mar1", "2026"),
-        MusicAlbum("mal2", "Writing Hours, Vol. 1", "mar2", "2026"),
-        MusicAlbum("mal3", "Ink and Ember — Single", "mar2", "2026")
-    )
-
-    val folders = mutableListOf(
-        MusicFolder("mf1", "Ambience", "Music/Ambience"),
-        MusicFolder("mf2", "Writing", "Music/Writing"),
-        MusicFolder("mf3", "Download", "Download")
-    )
-
-    val tracks = mutableListOf(
-        MusicTrack("mt1", "Midnight Pages", "mar1", "mal1", "mf1", 192, "Ambient", 3, favorite = true),
-        MusicTrack("mt5", "Paper Lanterns", "mar1", "mal1", "mf1", 167, "Focus", 5),
-        MusicTrack("mt8", "Gentle Static", "mar1", "mal1", "mf1", 258, "Ambient", 8),
-        MusicTrack("mt2", "Quiet Orbit", "mar2", "mal2", "mf2", 178, "Instrumental", 4, favorite = true),
-        MusicTrack("mt3", "Rain on the Window", "mar2", "mal2", "mf2", 245, "Rain", 6),
-        MusicTrack("mt4", "First Light", "mar2", "mal2", "mf2", 210, "Piano", 2),
-        MusicTrack("mt9", "Café at Wintertime", "mar2", "mal2", "mf2", 224, "Focus", 7),
-        MusicTrack("mt10", "Nightfall Typing", "mar2", "mal2", "mf2", 156, "Ambient", 9, unsupported = true),
-        MusicTrack("mt6", "Ink and Ember", "mar2", "mal3", "mf3", 202, "Instrumental", 10),
-        MusicTrack("mt7", "audio_2026_rec", "mar0", null, "mf3", 118, "Instrumental", 11, missingMeta = true)
-    )
-
-    val playlists = mutableListOf(
-        MusicPlaylist("mpl1", "Menulis Malam", "Tenang untuk sesi menulis malam.", "6 Des 2026",
-            mutableListOf("mt1", "mt3", "mt8")),
-        MusicPlaylist("mpl2", "Fokus Pagi", "", "4 Des 2026",
-            mutableListOf("mt2", "mt4", "mt9")),
-        MusicPlaylist("mpl3", "Tanpa Judul", "", "Hari ini",
-            mutableListOf())
-    )
+    val artists = mutableListOf<MusicArtist>()
+    val albums = mutableListOf<MusicAlbum>()
+    val folders = mutableListOf<MusicFolder>()
+    val tracks = mutableListOf<MusicTrack>()
+    val playlists = mutableListOf<MusicPlaylist>()
 
     // Urutan terakhir diputar (paling atas = terbaru). Tidak ada angka palsu bila kosong.
-    val recentOrder = mutableListOf("mt3", "mt1", "mt9")
+    val recentOrder = mutableListOf<String>()
 
     // Konteks Writing Ambience terakhir
-    var lastWritingTrackId: String? = "mt1"
-    var lastWritingPlaylistId: String? = "mpl1"
-    var defaultWritingPlaylistId: String? = "mpl1"
+    var lastWritingTrackId: String? = null
+    var lastWritingPlaylistId: String? = null
+    var defaultWritingPlaylistId: String? = null
+
+    init { loadDemoData() }
+
+    /** Muat seluruh konten demo (tanpa Android) — demo awal & tombol "Muat Data Demo". */
+    fun loadDemoData() {
+        artists.clear()
+        artists.addAll(listOf(
+            MusicArtist("mar1", "Aria Nocturne"),
+            MusicArtist("mar2", "Novera Sample Artist"),
+            MusicArtist("mar0", "Artis tidak diketahui")
+        ))
+        albums.clear()
+        albums.addAll(listOf(
+            MusicAlbum("mal1", "Midnight Pages (EP)", "mar1", "2026"),
+            MusicAlbum("mal2", "Writing Hours, Vol. 1", "mar2", "2026"),
+            MusicAlbum("mal3", "Ink and Ember — Single", "mar2", "2026")
+        ))
+        folders.clear()
+        folders.addAll(listOf(
+            MusicFolder("mf1", "Ambience", "Music/Ambience"),
+            MusicFolder("mf2", "Writing", "Music/Writing"),
+            MusicFolder("mf3", "Download", "Download")
+        ))
+        tracks.clear()
+        tracks.addAll(listOf(
+            MusicTrack("mt1", "Midnight Pages", "mar1", "mal1", "mf1", 192, "Ambient", 3, favorite = true),
+            MusicTrack("mt5", "Paper Lanterns", "mar1", "mal1", "mf1", 167, "Focus", 5),
+            MusicTrack("mt8", "Gentle Static", "mar1", "mal1", "mf1", 258, "Ambient", 8),
+            MusicTrack("mt2", "Quiet Orbit", "mar2", "mal2", "mf2", 178, "Instrumental", 4, favorite = true),
+            MusicTrack("mt3", "Rain on the Window", "mar2", "mal2", "mf2", 245, "Rain", 6),
+            MusicTrack("mt4", "First Light", "mar2", "mal2", "mf2", 210, "Piano", 2),
+            MusicTrack("mt9", "Café at Wintertime", "mar2", "mal2", "mf2", 224, "Focus", 7),
+            MusicTrack("mt10", "Nightfall Typing", "mar2", "mal2", "mf2", 156, "Ambient", 9, unsupported = true),
+            MusicTrack("mt6", "Ink and Ember", "mar2", "mal3", "mf3", 202, "Instrumental", 10),
+            MusicTrack("mt7", "audio_2026_rec", "mar0", null, "mf3", 118, "Instrumental", 11, missingMeta = true)
+        ))
+        playlists.clear()
+        playlists.addAll(listOf(
+            MusicPlaylist("mpl1", "Menulis Malam", "Tenang untuk sesi menulis malam.", "6 Des 2026",
+                mutableListOf("mt1", "mt3", "mt8")),
+            MusicPlaylist("mpl2", "Fokus Pagi", "", "4 Des 2026",
+                mutableListOf("mt2", "mt4", "mt9")),
+            MusicPlaylist("mpl3", "Tanpa Judul", "", "Hari ini",
+                mutableListOf())
+        ))
+        recentOrder.clear()
+        recentOrder.addAll(listOf("mt3", "mt1", "mt9"))
+        lastWritingTrackId = "mt1"
+        lastWritingPlaylistId = "mpl1"
+        defaultWritingPlaylistId = "mpl1"
+    }
 
     // Preferensi Music Settings (in-memory prototype)
     var prefResume = true
