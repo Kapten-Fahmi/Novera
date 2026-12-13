@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp" android:paddingRight="12dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="4dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_name" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_tagline" android:textSize="11sp" android:textColor="@color/gold_text"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnSearch" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_search" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_search"/>
+        <ImageButton android:id="@+id/btnOverflow" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_more" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_overflow"/>
+    </LinearLayout>
+
+    <FrameLayout android:id="@+id/hubState" android:layout_width="match_parent" android:layout_height="match_parent"/>
+
+    <androidx.core.widget.NestedScrollView android:id="@+id/hubContent"
+        android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="none"
+        android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingBottom="24dp">
+
+            <!-- Hero Now Playing -->
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="6dp"
+                android:foreground="?selectableItemBackground" android:clickable="true" android:focusable="true"
+                android:id="@+id/cardHero">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <com.novera.app.util.MusicArt android:id="@+id/heroArt" android:layout_width="64dp"
+                        android:layout_height="64dp" android:contentDescription="@string/music_cd_art"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginLeft="14dp" android:layout_marginRight="8dp" android:orientation="vertical">
+                        <TextView android:id="@+id/heroTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textSize="15sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                            android:maxLines="1" android:ellipsize="end"/>
+                        <TextView android:id="@+id/heroArtist" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp" android:textSize="12sp" android:textColor="@color/text_tertiary"
+                            android:maxLines="1" android:ellipsize="end"/>
+                        <ProgressBar android:id="@+id/heroProgress" style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="8dp"
+                            android:progressDrawable="@drawable/bg_pbar_progress" android:max="100"/>
+                        <TextView android:id="@+id/heroState" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp" android:textSize="10.5sp" android:textStyle="bold"
+                            android:textColor="@color/cyan" android:background="@drawable/bg_badge_demo"
+                            android:paddingLeft="7dp" android:paddingRight="7dp" android:paddingTop="2dp" android:paddingBottom="2dp"/>
+                    </LinearLayout>
+                    <ImageButton android:id="@+id/heroToggle" android:layout_width="50dp" android:layout_height="50dp"
+                        android:src="@drawable/music_play" app:tint="@color/gold_ink"
+                        android:background="@drawable/bg_music_play_fab" android:contentDescription="@string/music_cd_play"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Quick access -->
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="16dp"
+                android:text="@string/music_section_quick"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="10dp">
+                <LinearLayout android:id="@+id/qaSongs" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_note"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
+                        android:text="@string/music_title_songs" android:textSize="11.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/qaAlbums" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:layout_marginLeft="8dp"
+                    android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_album"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
+                        android:text="@string/music_title_albums" android:textSize="11.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/qaArtists" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:layout_marginLeft="8dp"
+                    android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_artist"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
+                        android:text="@string/music_title_artists" android:textSize="11.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/qaFolders" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:layout_marginLeft="8dp"
+                    android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_folder"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
+                        android:text="@string/music_title_folders" android:textSize="11.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/qaPlaylists" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:layout_marginLeft="8dp"
+                    android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_playlist"
+                        app:tint="@color/text_secondary" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
+                        android:text="@string/music_title_playlists" android:textSize="11.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_secondary"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Recently played -->
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="16dp"
+                android:text="@string/music_section_recent_played"/>
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvHubRecent"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:clipToPadding="false" android:paddingLeft="20dp" android:paddingRight="20dp"
+                android:scrollbars="none"/>
+            <TextView android:id="@+id/tvRecentEmpty" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="4dp"
+                android:textSize="12sp" android:textColor="@color/text_tertiary" android:visibility="gone"/>
+
+            <!-- Recently added -->
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="14dp"
+                android:text="@string/music_section_recent_added"/>
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvHubAdded"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:clipToPadding="false" android:paddingLeft="20dp" android:paddingRight="20dp"
+                android:scrollbars="none"/>
+
+            <!-- Writing ambience card -->
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="16dp"
+                android:text="@string/music_section_writing_card"/>
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="8dp"
+                android:foreground="?selectableItemBackground" android:clickable="true" android:focusable="true"
+                android:id="@+id/cardWriting">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/music_hub_writing_desc" android:textSize="12.5sp"
+                        android:textColor="@color/text_secondary"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
+                        <com.novera.app.util.MusicArt android:id="@+id/writingArt" android:layout_width="44dp"
+                            android:layout_height="44dp" android:contentDescription="@string/music_cd_art"/>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginLeft="12dp" android:layout_marginRight="6dp" android:orientation="vertical">
+                            <TextView android:id="@+id/tvWritingName" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold"
+                                android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
+                            <TextView android:id="@+id/tvWritingKind" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="11sp"
+                                android:textColor="@color/text_tertiary"/>
+                        </LinearLayout>
+                        <ImageView android:layout_width="15dp" android:layout_height="15dp" android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/text_tertiary" android:contentDescription="@null"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Library status -->
+            <TextView style="@style/TextAppearance.Novera.Title" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="16dp"
+                android:text="@string/music_section_library_status"/>
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="8dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:id="@+id/tvStatusCounts" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:textSize="13.5sp" android:textStyle="bold"
+                        android:textColor="@color/text_primary"/>
+                    <TextView android:id="@+id/tvStatusScan" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="11.5sp"
+                        android:textColor="@color/text_tertiary" android:text="@string/music_hub_scan_last"/>
+                    <TextView android:id="@+id/tvStatusPerm" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="11.5sp"
+                        android:textColor="@color/warning" android:text="@string/music_hub_permission_note"
+                        android:visibility="gone"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

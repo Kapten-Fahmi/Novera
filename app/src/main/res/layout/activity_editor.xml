@@ -25,6 +25,9 @@
                     android:textStyle="bold" android:textColor="@color/text_tertiary"/>
             </LinearLayout>
         </LinearLayout>
+        <ImageButton android:id="@+id/musicBtnEditor" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/music_note" app:tint="@color/gold_text"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_panel_music"/>
         <ImageButton android:id="@+id/btnFocus" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_eye" app:tint="@color/text_secondary"
             android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/ed_focus"/>

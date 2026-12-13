@@ -38,6 +38,8 @@ class HomeFragment : Fragment() {
         v.findViewById<TextView>(R.id.tvName).text = world.user.name
         v.findViewById<View>(R.id.avatar).setOnClickListener { Ext.go(requireContext(), ProfileActivity::class.java) }
         v.findViewById<View>(R.id.btnBell).setOnClickListener { Ext.go(requireContext(), NotificationsActivity::class.java) }
+        v.findViewById<View>(R.id.musicBtnHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicHubActivity::class.java) }
+        v.findViewById<View>(R.id.musicCardHome).setOnClickListener { Ext.go(requireContext(), com.novera.app.ui.music.MusicHubActivity::class.java) }
         v.findViewById<View>(R.id.searchBar).setOnClickListener { Ext.go(requireContext(), SearchActivity::class.java) }
         v.findViewById<View>(R.id.btnCreate).setOnClickListener { Ext.go(requireContext(), CreateSeriesActivity::class.java) }
         v.findViewById<View>(R.id.shortcutLibrary).setOnClickListener { (activity as? MainActivity)?.switchTab(R.id.nav_library) }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+    android:gravity="center_vertical" android:background="@drawable/bg_card" android:padding="10dp"
+    android:layout_marginBottom="8dp" android:minHeight="52dp" android:foreground="?selectableItemBackground">
+    <com.novera.app.util.MusicArt android:id="@+id/qArt" android:layout_width="40dp" android:layout_height="40dp"
+        android:contentDescription="@string/music_cd_art"/>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+        android:layout_marginLeft="12dp" android:layout_marginRight="6dp" android:orientation="vertical">
+        <TextView android:id="@+id/qTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="14sp" android:textStyle="bold" android:textColor="@color/text_primary"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/qMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+            android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+    <TextView android:id="@+id/qDur" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+    <ImageButton android:id="@+id/qMore" android:layout_width="38dp" android:layout_height="38dp"
+        android:src="@drawable/ic_more" app:tint="@color/text_tertiary"
+        android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_overflow"/>
+</LinearLayout>

@@ -2,6 +2,7 @@ package com.novera.app.ui.main
 
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -14,9 +15,12 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.novera.app.R
 import com.novera.app.data.Flags
+import com.novera.app.data.MusicMockData
 import com.novera.app.ui.notes.NotesActivity
+import com.novera.app.ui.music.MusicNowPlayingActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.CreateVolumeActivity
+import com.novera.app.util.MusicPlayer
 
 /**
  * MAIN — bottom navigation: Beranda, Library, Planning, Pengaturan + FAB "+".
@@ -24,6 +28,40 @@ import com.novera.app.ui.series.CreateVolumeActivity
  * Catatan tablet: gunakan navigation rail (dokumentasi handoff, P2).
  */
 class MainActivity : AppCompatActivity() {
+
+    // ===== Integrasi Music: mini player (GONE saat idle; tidak menutupi FAB/nav) =====
+    private val musicListener = { if (!isFinishing) renderMini() }
+
+    override fun onResume() {
+        super.onResume()
+        MusicPlayer.addListener(musicListener)
+        renderMini()
+    }
+
+    override fun onPause() {
+        MusicPlayer.removeListener(musicListener)
+        super.onPause()
+    }
+
+    private fun renderMini() {
+        val mini = findViewById<android.widget.LinearLayout?>(R.id.musicMini) ?: return
+        val cur = MusicPlayer.current
+        if (cur == null) {
+            mini.visibility = View.GONE
+            return
+        }
+        mini.visibility = View.VISIBLE
+        mini.findViewById<com.novera.app.util.MusicArt>(R.id.musicMiniArt).variant = cur.id.hashCode() % 4
+        mini.findViewById<android.widget.TextView>(R.id.musicMiniTitle).text = cur.title
+        mini.findViewById<android.widget.TextView>(R.id.musicMiniArtist).text =
+            MusicMockData.artist(cur.artistId)?.name ?: getString(com.novera.app.R.string.music_unknown_artist)
+        val toggle = mini.findViewById<android.widget.ImageButton>(R.id.musicMiniToggle)
+        toggle.setImageResource(if (MusicPlayer.playing) com.novera.app.R.drawable.music_pause else com.novera.app.R.drawable.music_play)
+        toggle.contentDescription = getString(if (MusicPlayer.playing) com.novera.app.R.string.music_cd_pause else com.novera.app.R.string.music_cd_play)
+        toggle.setOnClickListener { MusicPlayer.toggle() }
+        mini.findViewById<android.widget.ImageButton>(R.id.musicMiniClose).setOnClickListener { MusicPlayer.clearSession() }
+        mini.setOnClickListener { com.novera.app.util.Ext.go(this, MusicNowPlayingActivity::class.java) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

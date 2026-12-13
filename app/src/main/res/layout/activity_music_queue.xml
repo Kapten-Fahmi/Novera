@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp" android:paddingRight="12dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="4dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_title_queue" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:id="@+id/tvCount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnClear" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_trash" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_act_clear_queue"/>
+    </LinearLayout>
+    <com.google.android.material.card.MaterialCardView android:id="@+id/cardNow"
+        style="@style/Widget.Novera.Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginLeft="20dp" android:layout_marginRight="20dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <com.novera.app.util.MusicArt android:id="@+id/nowArt" android:layout_width="44dp" android:layout_height="44dp"
+                android:contentDescription="@string/music_cd_art"/>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="12dp" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/music_queue_now_label" android:textSize="10.5sp" android:textStyle="bold"
+                    android:textColor="@color/gold_text"/>
+                <TextView android:id="@+id/nowTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="14sp" android:textStyle="bold"
+                    android:textColor="@color/text_primary" android:maxLines="1" android:ellipsize="end"/>
+                <TextView android:id="@+id/nowMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                    android:maxLines="1" android:ellipsize="end"/>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+    <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="14dp"
+        android:text="@string/music_section_next_up"/>
+    <FrameLayout android:id="@+id/queueState" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1"/>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvQueue"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none" android:clipToPadding="false"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="6dp"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingLeft="20dp"
+        android:paddingRight="20dp" android:paddingBottom="10dp" android:text="@string/music_queue_hidden_note"
+        android:textSize="11sp" android:textColor="@color/text_tertiary"/>
+</LinearLayout>

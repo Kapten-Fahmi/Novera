@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_sheet"
+    android:paddingBottom="24dp">
+<View android:layout_width="40dp" android:layout_height="4dp"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="10dp"
+        android:background="@drawable/bg_nav_pill"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="20dp" android:paddingRight="12dp" android:paddingTop="8dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:id="@+id/sheetTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:text="@string/music_act_details"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/sheetClose" android:layout_width="40dp" android:layout_height="40dp"
+            android:src="@drawable/ic_close" app:tint="@color/text_tertiary"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/music_act_close"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:layout_marginTop="8dp" android:gravity="center_vertical">
+        <com.novera.app.util.MusicArt android:id="@+id/detailArt" android:layout_width="64dp" android:layout_height="64dp"
+            android:contentDescription="@string/music_cd_art"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:orientation="vertical">
+            <TextView android:id="@+id/detailTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="15.5sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:maxLines="2" android:ellipsize="end"/>
+            <TextView android:id="@+id/detailArtist" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="12.5sp" android:textColor="@color/text_tertiary" android:layout_marginTop="2dp"
+                android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/detailRows" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="10dp"/>
+</LinearLayout>

@@ -1,0 +1,77 @@
+# Novera Music — File Manifest (perubahan terhadap M0 r5)
+
+Basis: `Novera_Android_M0_r5.zip` (Milestone 0 revisi 5). Kolom **Kritis** = file lama yang
+disentuh; hanya 6 (bagian B). Semua perubahan file lama bersifat aditif/terisolasi.
+
+## A. File baru — Kotlin (25)
+
+| Path (app/src/main/java/com/novera/app/) | Tujuan | Hubungan Music |
+|---|---|---|
+| data/MusicMockData.kt | Mock satu sumber + MusicFlags | Semua layar Music |
+| util/MusicPlayer.kt | State prototype playback + SleepTimer + WritingSession + listener | Mini player, NP, Queue, Hub, Editor panel |
+| util/MusicLogic.kt | Logika murni (filter/sort/search/queue/hub state) | Songs/Search/Writing/Hub |
+| util/MusicArt.kt | Custom view artwork fallback 1:1 | Semua daftar & NP |
+| ui/music/MusicSheets.kt | 10 bottom sheet bertema + listSheet generik + playTrackDemo | Semua menu konteks |
+| ui/music/MusicAdapters.kt | Track/Album/Artist/Folder/Playlist/Queue/Search adapter | Semua daftar |
+| ui/music/RecentAdapter.kt | Chip pencarian terakhir (VH top-level, aturan §11.5) | Search |
+| ui/music/MusicHubActivity.kt | A. Music Hub + gate keadaan | Entry point |
+| ui/music/MusicSongsActivity.kt | B. Songs | |
+| ui/music/MusicAlbumsActivity.kt | C. Albums | |
+| ui/music/MusicAlbumDetailActivity.kt | D. Album Detail | |
+| ui/music/MusicArtistsActivity.kt | E. Artists | |
+| ui/music/MusicArtistDetailActivity.kt | F. Artist Detail | |
+| ui/music/MusicFoldersActivity.kt | G. Folders | |
+| ui/music/MusicFolderDetailActivity.kt | H. Folder Detail | |
+| ui/music/MusicPlaylistsActivity.kt | I. Playlists | |
+| ui/music/MusicPlaylistDetailActivity.kt | K. Playlist Detail | |
+| ui/music/MusicPlaylistEditActivity.kt | J. Create/Edit Playlist | |
+| ui/music/MusicNowPlayingActivity.kt | L. Now Playing | |
+| ui/music/MusicQueueActivity.kt | M. Queue | |
+| ui/music/MusicSearchActivity.kt | N. Search Music | |
+| ui/music/MusicWritingAmbienceActivity.kt | O. Writing Ambience | |
+| ui/music/MusicPickerActivity.kt | P. Picker (5 mode) | |
+| ui/music/MusicSettingsActivity.kt | R. Music Settings (SimpleSettingsActivity) | |
+| ui/music/MusicPermissionActivity.kt | S. Permission & Scan states | |
+| app/src/test/.../util/MusicLogicTest.kt | 9 tes JVM (ikut CI) | regresi logika |
+
+## B. File lama yang disentuh (6, kritikal dijelaskan)
+
+| Path | Baru/Diubah | Perubahan | Alasan & risiko |
+|---|---|---|---|
+| app/src/main/AndroidManifest.xml | Diubah | +18 activity Music (exported=false) sebelum `</application>` | rute; tidak menyentuh activity/permission lama |
+| app/src/main/res/layout/activity_main.xml | Diubah | +`<include musicMini>` (GONE) di atas BottomNav; anchor FAB `bottomNav→musicMini` | mini player. Saat GONE, FAB **identik** posisi semula (GONE=titik+margin nol); saat tampil, FAB naik di atas mini (tidak menutupi) |
+| app/src/main/java/com/novera/app/ui/main/MainActivity.kt | Diubah | +import; +`musicListener`, onResume/onPause add/remove, +`renderMini()` | sinkron mini player; listener dilepas di onPause (aturan §11) |
+| app/src/main/res/layout/fragment_home.xml | Diubah | +`musicBtnHome` di header (sebelum bell); +`musicCardHome` setelah baris Pintasan | titik akses; tidak menggeser/menghapus komponen lama |
+| app/src/main/java/com/novera/app/ui/main/HomeFragment.kt | Diubah | +2 binding → MusicHubActivity | navigasi |
+| app/src/main/res/layout/activity_editor.xml + app/src/main/java/com/novera/app/ui/editor/EditorActivity.kt | Diubah | +`musicBtnEditor` di top bar (sebelum btnFocus) + binding → `MusicSheets.editorPanel` | akses musik dari Editor; toolbar/format/autosave/word count tidak disentuh |
+
+Tidak disentuh: bottom navigation, FAB (view/perilaku), splash, launcher icon, onboarding,
+login/consent, Series/Volume/Season/Arc/Chapter, Editor inti, Character/World/Timeline/Notes,
+Planning, Import/Export, Backup, Settings lama, values/styles.xml, MockData novel, README,
+ENGINEERING_HANDOFF.md, workflow CI.
+
+## C. File baru — resource
+
+| Path (app/src/main/res/) | Isi |
+|---|---|
+| values/strings_music.xml | ±150 string UI Music (semua teks baru via resources) |
+| values/dimens_music.xml | mini 60dp, row art 44/40dp, NP art 264dp, play 72dp, ctrl 46dp |
+| layout/view_music_mini_player.xml | mini player host |
+| layout/activity_music_*.xml (16) | hub, songs, albums, album_detail, artists, artist_detail, folders, folder_detail, playlists, playlist_detail, playlist_edit, now_playing, queue, search, writing_ambience, picker |
+| layout/activity_music_permission.xml | gate izin 4 keadaan |
+| layout/sheet_music_*.xml (10) | track_actions, album_actions, playlist_actions, queue_actions, sort_filter, sleep_timer, editor_panel, scan, track_details, permission |
+| layout/item_music_*.xml (8) | track, track_small, album, artist, folder, playlist, queue, search_result |
+| drawable/music_*.xml (20) | 19 ikon (note, album, artist, playlist, folder, library, play, pause, skip_prev/next, shuffle, repeat, repeat_one, queue, timer, heart(+filled), hub, settings_note, edit) + 1 ikon edit |
+| drawable/bg_music_*.xml (5) | seek (layer-list), play_fab, ctrl, ctrl_on, mini |
+
+## D. Tools
+
+| Path | Perubahan |
+|---|---|
+| tools/static_audit.py | Diubah: +`thumb`, `thumbOffset` ke ANDROID_ATTR_OK (atribut resmi SeekBar, diverifikasi ke dokumentasi — prosedur bawaan alat). Pulihkan entri `thumbTint` APP_ATTR_OK yang sempat tertimpa saat penyuntingan (netral terhadap baseline r5) |
+
+## E. Pemeriksaan yang dijalankan
+
+`static_audit.py` = LULUS 0 blocker; `member_scan.py` = 0; `unresolved_scan.py` = 0.
+Tidak dijalankan (tidak tersedia di sandbox): Gradle/Kotlin compiler, unit test, lintDebug,
+APK, emulator. CI tetap validator akhir (handoff induk §6/§11.10).

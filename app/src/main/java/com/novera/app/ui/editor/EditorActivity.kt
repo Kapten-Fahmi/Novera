@@ -79,6 +79,7 @@ class EditorActivity : AppCompatActivity() {
         })
 
         findViewById<View>(R.id.btnBack).setOnClickListener { confirmExit() }
+        findViewById<View>(R.id.musicBtnEditor).setOnClickListener { com.novera.app.ui.music.MusicSheets.editorPanel(this) }
         findViewById<View>(R.id.btnFocus).setOnClickListener { setFocus(true) }
         findViewById<View>(R.id.fcExit).setOnClickListener { setFocus(false) }
         findViewById<View>(R.id.tbUndo).setOnClickListener { fmtUndoRedo(false) }

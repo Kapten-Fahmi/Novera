@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STRING MODUL NOVERA MUSIC — semua teks UI baru modul Music (wajib via resources).
+     Tidak ada string Music yang hard-coded di layout/Kotlin baru. -->
+<resources>
+    <!-- Judul sheet -->
+    <string name="music_track_actions_title">Lagu</string>
+    <string name="music_track_actions_sub">Pilih aksi untuk lagu ini</string>
+    <string name="music_album_actions_title">Album</string>
+    <string name="music_album_actions_sub">Pilih aksi untuk album ini</string>
+    <string name="music_playlist_actions_title">Playlist</string>
+    <string name="music_playlist_actions_sub">Pilih aksi untuk playlist ini</string>
+    <string name="music_queue_actions_title">Lagu antrean</string>
+    <string name="music_queue_actions_sub">Pilih aksi untuk lagu ini</string>
+    <string name="music_sort_title">Urutkan &amp; Saring</string>
+    <string name="music_sort_sub">Urutan tampil daftar lagu</string>
+    <string name="music_sort_by">URUTKAN BERDASARKAN</string>
+    <string name="music_filter_by">SARING</string>
+    <string name="music_sleep_pick">Durasi cepat</string>
+    <string name="music_act_choose_track">Pilih lagu</string>
+    <string name="music_act_choose_playlist">Pilih playlist</string>
+
+    <!-- Umum -->
+    <string name="music_name">Novera Music</string>
+    <string name="music_tagline">Your Music. Your Stories. Your World.</string>
+    <string name="music_title_songs">Lagu</string>
+    <string name="music_title_albums">Album</string>
+    <string name="music_title_artists">Artis</string>
+    <string name="music_title_folders">Folder</string>
+    <string name="music_title_playlists">Playlist</string>
+    <string name="music_title_now_playing">Now Playing</string>
+    <string name="music_title_queue">Antrean</string>
+    <string name="music_title_search">Pencarian Music</string>
+    <string name="music_title_writing">Writing Ambience</string>
+    <string name="music_title_settings">Music Settings</string>
+    <string name="music_title_permission">Akses Musik</string>
+    <string name="music_title_picker">Pilih untuk Menulis</string>
+    <string name="music_title_pick_playlist">Pilih Playlist untuk Menulis</string>
+    <string name="music_title_playlist_new">Buat Playlist</string>
+    <string name="music_title_playlist_edit">Edit Playlist</string>
+    <string name="music_section_recent_played">Terakhir Diputar</string>
+    <string name="music_section_recent_added">Baru Ditambahkan</string>
+    <string name="music_section_writing_card">Writing Ambience</string>
+    <string name="music_section_library_status">Status Perpustakaan</string>
+    <string name="music_section_quick">Akses Cepat</string>
+    <string name="music_section_presets">Suasana</string>
+    <string name="music_section_session">Sesi Menulis</string>
+    <string name="music_section_next_up">Berikutnya</string>
+    <string name="music_desc_now_playing_card">Buka Now Playing</string>
+
+    <!-- Menu / aksi umum -->
+    <string name="music_act_play">Putar</string>
+    <string name="music_act_play_all">Putar Semua</string>
+    <string name="music_act_shuffle">Acak</string>
+    <string name="music_act_play_next">Putar Berikutnya</string>
+    <string name="music_act_add_queue">Tambahkan ke Antrean</string>
+    <string name="music_act_add_playlist">Tambahkan ke Playlist</string>
+    <string name="music_act_favorite_add">Tambahkan ke Favorit</string>
+    <string name="music_act_favorite_remove">Hapus dari Favorit</string>
+    <string name="music_act_details">Detail Lagu</string>
+    <string name="music_act_open_album">Buka Album</string>
+    <string name="music_act_open_artist">Buka Artis</string>
+    <string name="music_act_edit">Edit</string>
+    <string name="music_act_delete">Hapus</string>
+    <string name="music_act_rename">Ubah Nama</string>
+    <string name="music_act_to_writing">Gunakan untuk Writing Ambience</string>
+    <string name="music_act_move_up">Pindah ke Atas</string>
+    <string name="music_act_move_down">Pindah ke Bawah</string>
+    <string name="music_act_remove_queue">Hapus dari Antrean</string>
+    <string name="music_act_clear_queue">Kosongkan Antrean</string>
+    <string name="music_act_scan_again">Pindai Ulang</string>
+    <string name="music_act_settings">Pengaturan</string>
+    <string name="music_act_help">Bantuan</string>
+    <string name="music_act_cancel">Batal</string>
+    <string name="music_act_save">Simpan</string>
+    <string name="music_act_close">Tutup</string>
+    <string name="music_act_retry">Coba Lagi</string>
+    <string name="music_act_add_tracks">Tambah Lagu</string>
+    <string name="music_act_use_this_song">Gunakan lagu ini</string>
+    <string name="music_act_use_this_playlist">Gunakan playlist ini</string>
+    <string name="music_act_choose_from_library">Pilih dari Music Library</string>
+    <string name="music_act_open_music_studio">Buka Music Studio</string>
+    <string name="music_act_later">Nanti Saja</string>
+    <string name="music_act_allow_access">Izinkan Akses Musik</string>
+    <string name="music_act_open_device_settings">Buka Pengaturan Perangkat</string>
+    <string name="music_act_stop_playback">Hentikan Pemutaran</string>
+    <string name="music_act_pause_timer">Jeda</string>
+    <string name="music_act_resume_timer">Lanjut</string>
+    <string name="music_act_custom">Kustom</string>
+    <string name="music_act_start_session">Mulai Sesi</string>
+    <string name="music_act_end_session">Akhiri Sesi</string>
+    <string name="music_act_add_minutes">+10 menit</string>
+
+    <!-- Music Hub -->
+    <string name="music_hub_writing_desc">Atur suasana, lalu lanjutkan menulis.</string>
+    <string name="music_hub_writing_none">Belum ada musik dipilih untuk menulis.</string>
+    <string name="music_hub_writing_track">Lagu pilihan</string>
+    <string name="music_hub_writing_playlist">Playlist pilihan</string>
+    <string name="music_hub_scan_last">Pindai terakhir: belum tersedia (demo)</string>
+    <string name="music_hub_permission_note">Status akses: belum diberikan</string>
+
+    <!-- Permission & scan -->
+    <string name="music_perm_title">Kenapa Music butuh akses audio?</string>
+    <string name="music_perm_body">Novera Music hanya menampilkan dan memutar file audio lokal yang ada di perangkat dan yang kamu izinkan. Novera tidak mengunggah koleksi musikmu ke cloud, tidak membuat katalog online, dan tidak mengunduh musik dari internet.</string>
+    <string name="music_perm_note_honest">Pada prototype ini, tombol izin hanya menyimulasikan alurnya. Permintaan izin Android yang sesungguhnya dipasang pada tahap engineering.</string>
+    <string name="music_perm_denied_title">Akses musik belum diberikan</string>
+    <string name="music_perm_denied_body">Tanpa akses audio, Music tidak bisa menampilkan lagu dari perangkat. Kamu bisa mencoba lagi atau membuka Pengaturan Perangkat untuk mengaktifkannya.</string>
+    <string name="music_perm_permanent_title">Akses dimatikan permanen</string>
+    <string name="music_perm_permanent_body">Sepertinya izin audio dimatikan permanen untuk Novera. Aktifkan kembali lewat Pengaturan Perangkat → Aplikasi → Novera → Izin → Audio.</string>
+    <string name="music_scan_title">Memindai perpustakaan…</string>
+    <string name="music_scan_body">Novera sedang membaca daftar file audio yang diizinkan. Ini hanya keadaan demo — pemindaian nyata dijalankan pada tahap engineering.</string>
+    <string name="music_scan_done">Pemindaian selesai</string>
+    <string name="music_scan_failed_title">Pemindaian gagal</string>
+    <string name="music_scan_failed_body">Novera tidak dapat membaca daftar audio sekarang. Coba lagi — kalau tetap gagal, detail teknis bisa dilihat di bagian bawah.</string>
+    <string name="music_scan_failed_detail">Detail teknis (contoh demo): MediaStore tidak merespons saat prototipe berjalan. Pada tahap implementasi, log lengkap tersedia untuk engineer.</string>
+    <string name="music_empty_title">Belum ada musik ditemukan</string>
+    <string name="music_empty_body">Tidak ada file audio di folder yang diizinkan. Coba pindai ulang atau pilih folder lain.</string>
+    <string name="music_storage_unavailable">Penyimpanan tidak dapat dibaca sementara. Coba lagi sebentar.</string>
+
+    <!-- Songs / list -->
+    <string name="music_sort_name">Nama</string>
+    <string name="music_sort_artist">Artis</string>
+    <string name="music_sort_album">Album</string>
+    <string name="music_sort_duration">Durasi</string>
+    <string name="music_sort_added">Terakhir ditambahkan</string>
+    <string name="music_sort_recent">Terakhir diputar</string>
+    <string name="music_filter_all">Semua</string>
+    <string name="music_filter_fav">Favorit</string>
+    <string name="music_filter_new">Baru ditambahkan</string>
+    <string name="music_unknown_artist">Artis tidak diketahui</string>
+    <string name="music_no_album">—</string>
+    <string name="music_unsupported_badge">Format tidak didukung</string>
+    <string name="music_playback_error_title">Pemutaran terhenti</string>
+    <string name="music_playback_error_body">Keadaan demo untuk kegagalan pemutaran. Pada tahap engineering, panel ini terhubung ke engine audio dengan tombol coba lagi yang nyata.</string>
+    <string name="music_unsupported_title">Format audio tidak didukung</string>
+    <string name="music_unsupported_body">File ini tidak dapat diputar oleh pemutar Music. File aslimu tidak diubah dan tetap aman.</string>
+
+    <!-- Album / artist / folder detail -->
+    <string name="music_album_year_fmt">%1$s · %2$s</string>
+    <string name="music_total_duration_fmt">Total durasi %1$s</string>
+    <string name="music_artist_songs_albums">%1$s lagu · %2$s album</string>
+
+    <!-- Playlist -->
+    <string name="music_pl_create">Buat Playlist</string>
+    <string name="music_pl_rotate_cover">Ganti gaya cover</string>
+    <string name="music_pl_updated_today">Hari ini</string>
+    <string name="music_pl_name_label">Nama playlist *</string>
+    <string name="music_pl_name_hint">cth. Menulis Malam</string>
+    <string name="music_pl_desc_label">Deskripsi (opsional)</string>
+    <string name="music_pl_desc_hint">Untuk apa playlist ini…</string>
+    <string name="music_pl_cover_label">Cover (opsional — pratinjau gaya)</string>
+    <string name="music_pl_cover_note">Unggah gambar diaktifkan pada tahap engineering. Prototype memakai cover gaya Novera.</string>
+    <string name="music_pl_err_name">Nama playlist wajib diisi</string>
+    <string name="music_pl_delete_title">Hapus playlist ini?</string>
+    <string name="music_pl_delete_body">Playlist \u201c%1$s\u201d akan dihapus dari Music. File musik asli di perangkatmu TIDAK ikut terhapus.</string>
+    <string name="music_pl_remove_track_title">Keluarkan dari playlist?</string>
+    <string name="music_pl_remove_track_body">\u201c%1$s\u201d dikeluarkan dari playlist ini. File musik asli tetap ada di perangkatmu.</string>
+    <string name="music_pl_pick_title">Tambahkan \u201c%1$s\u201d ke…</string>
+    <string name="music_pl_empty_title">Playlist masih kosong</string>
+    <string name="music_pl_empty_body">Tambahkan lagu dari perpustakaan untuk mengisi playlist ini.</string>
+    <string name="music_pl_added_toast">%1$s ditambahkan ke playlist (demo)</string>
+
+    <!-- Queue -->
+    <string name="music_queue_now_label">Sedang diputar</string>
+    <string name="music_queue_clear_title">Kosongkan antrean?</string>
+    <string name="music_queue_clear_body">Semua lagu berikutnya akan dikeluarkan dari antrean. File musik asli di perangkatmu tetap aman.</string>
+    <string name="music_queue_empty_title">Antrean kosong</string>
+    <string name="music_queue_empty_body">Putar sebuah lagu atau tambahkan lagu lewat menu lagu.</string>
+    <string name="music_queue_hidden_note">Lagu asli tidak dihapus dari perangkat.</string>
+
+    <!-- Now Playing -->
+    <string name="music_np_fallback_title">Novera Music</string>
+    <string name="music_np_fallback_sub">Artwork tidak tersedia</string>
+    <string name="music_cd_play">Putar</string>
+    <string name="music_cd_pause">Jeda</string>
+    <string name="music_cd_next">Lagu berikutnya</string>
+    <string name="music_cd_prev">Lagu sebelumnya</string>
+    <string name="music_cd_shuffle">Acak</string>
+    <string name="music_cd_repeat">Ulangi</string>
+    <string name="music_cd_repeat_one">Ulangi satu lagu</string>
+    <string name="music_cd_queue">Antrean</string>
+    <string name="music_cd_timer">Sleep timer</string>
+    <string name="music_cd_favorite">Favorit</string>
+    <string name="music_cd_seek">Posisi lagu</string>
+    <string name="music_cd_mini_close">Hentikan pemutaran</string>
+    <string name="music_state_paused">Dijeda</string>
+    <string name="music_state_playing">Diputar</string>
+    <string name="music_state_stopped">Berhenti</string>
+    <string name="music_state_error">Gagal diputar</string>
+
+    <!-- Sleep timer -->
+    <string name="music_sleep_title">Sleep Timer</string>
+    <string name="music_sleep_desc">Musik berhenti otomatis saat waktu habis.</string>
+    <string name="music_sleep_end_action">Saat timer selesai</string>
+    <string name="music_sleep_action_stop">Hentikan pemutaran</string>
+    <string name="music_sleep_action_stop_session">Hentikan pemutaran &amp; akhiri sesi menulis</string>
+    <string name="music_sleep_inactive">Timer tidak aktif</string>
+    <string name="music_sleep_running">Timer berjalan — sisa</string>
+    <string name="music_sleep_paused">Timer dijeda — sisa</string>
+    <string name="music_sleep_almost">Hampir selesai</string>
+    <string name="music_sleep_done">Timer selesai — pemutaran dihentikan</string>
+    <string name="music_sleep_note">Pada tahap engineering, countdown dipindahkan ke komponen playback (WorkManager/Media3) agar tetap berjalan di latar.</string>
+    <string name="music_sleep_custom_hint">menit</string>
+
+    <!-- Writing Ambience -->
+    <string name="music_write_current">Dipilih untuk menulis</string>
+    <string name="music_write_none">Belum ada musik dipilih.</string>
+    <string name="music_write_session_desc">Sesi menulis membantu fokus; target kata hanya tampil bila Editor menyediakan datanya.</string>
+    <string name="music_write_session_target">Target kata dari Editor: tidak tersambung (demo)</string>
+    <string name="music_write_minutes_fmt">%1$d menit</string>
+    <string name="music_write_custom_minutes">Menit kustom</string>
+    <string name="music_session_not_started">Belum dimulai</string>
+    <string name="music_session_running">Sesi berjalan — sisa</string>
+    <string name="music_session_paused">Sesi dijeda — sisa</string>
+    <string name="music_session_done">Sesi selesai. Kerja bagus!</string>
+    <string name="music_session_stop_music_note">Musik dihentikan saat sesi selesai bila diatur di Music Settings.</string>
+    <string name="music_write_preset_note">Preset hanya mengelompokkan file lokal berdasar tag — tidak menghasilkan atau mengunduh audio.</string>
+    <string name="music_write_pick_playlist">Pilih playlist untuk menulis</string>
+
+    <!-- Mini player & Editor panel -->
+    <string name="music_mini_aria">Mini player musik — ketuk untuk membuka Now Playing</string>
+    <string name="music_editor_panel_title">Writing Ambience</string>
+    <string name="music_editor_panel_sub">Musik tetap menyala saat kamu menulis (prototype: state UI).</string>
+
+    <!-- Search -->
+    <string name="music_search_hint">Cari lagu, album, artis, playlist…</string>
+    <string name="music_search_recent">Pencarian terakhir</string>
+    <string name="music_search_no_results">Tidak ada hasil untuk \u201c%1$s\u201d</string>
+    <string name="music_search_no_results_body">Coba kata kunci lain, atau pilih kategori di atas.</string>
+    <string name="music_kind_track">Lagu</string>
+    <string name="music_kind_album">Album</string>
+    <string name="music_kind_artist">Artis</string>
+    <string name="music_kind_playlist">Playlist</string>
+    <string name="music_kind_folder">Folder</string>
+
+    <!-- Music Settings -->
+    <string name="music_set_group_library">Perpustakaan</string>
+    <string name="music_set_scan_again">Pindai ulang library</string>
+    <string name="music_set_scan_last">Terakhir dipindai</string>
+    <string name="music_set_scan_last_val">Belum tersedia (demo)</string>
+    <string name="music_set_scan_count">File audio terdeteksi</string>
+    <string name="music_set_excluded">Folder yang dikecualikan</string>
+    <string name="music_set_excluded_none">Belum ada folder yang dikecualikan.</string>
+    <string name="music_set_pick_folder">Pilih folder manual</string>
+    <string name="music_set_pick_folder_note">Pemilih folder perangkat (SAF) aktif pada tahap engineering.</string>
+    <string name="music_set_group_playback">Pemutaran</string>
+    <string name="music_set_resume">Lanjutkan pemutaran terakhir</string>
+    <string name="music_set_resume_sub">Buka Music melanjutkan lagu terakhir</string>
+    <string name="music_set_autoplay">Putar otomatis saat aplikasi dibuka</string>
+    <string name="music_set_autoplay_sub">Disarankan mati — musik menyala hanya saat kamu memilihnya</string>
+    <string name="music_set_shuffle_default">Acak sebagai bawaan</string>
+    <string name="music_set_repeat">Perilaku ulangi</string>
+    <string name="music_set_repeat_off">Mati</string>
+    <string name="music_set_repeat_all">Ulangi semua</string>
+    <string name="music_set_repeat_one">Ulangi satu lagu</string>
+    <string name="music_set_remember_queue">Ingat antrean terakhir</string>
+    <string name="music_set_stop_exit">Hentikan musik saat aplikasi ditutup</string>
+    <string name="music_set_stop_exit_sub">Mati = musik tetap menyala di latar (perlu engine playback)</string>
+    <string name="music_set_group_background">Latar &amp; Kontrol</string>
+    <string name="music_set_background">Pemutaran di latar</string>
+    <string name="music_set_background_sub">Menyala saat pengguna mulai memutar — desain UI-nya siap; engine menyusul</string>
+    <string name="music_set_notif">Tampilkan notifikasi media</string>
+    <string name="music_set_notif_sub">Artwork, judul, artis, sebelumnya, putar/jeda, berikutnya (MediaStyle)</string>
+    <string name="music_set_lock">Kontrol di layar kunci</string>
+    <string name="music_set_lock_sub">Mengikuti MediaSession saat engine terpasang</string>
+    <string name="music_set_headset">Headset &amp; Bluetooth</string>
+    <string name="music_set_headset_sub">Putar/jeda, lagu berikutnya, lagu sebelumnya</string>
+    <string name="music_set_group_writing">Writing Ambience</string>
+    <string name="music_set_default_pl">Playlist menulis bawaan</string>
+    <string name="music_set_restore_track">Lanjutkan lagu menulis terakhir</string>
+    <string name="music_set_session_duration">Durasi sesi menulis bawaan</string>
+    <string name="music_set_stop_on_end">Hentikan musik saat sesi selesai</string>
+    <string name="music_set_group_storage">Penyimpanan &amp; Privasi</string>
+    <string name="music_set_perm_status">Status izin audio</string>
+    <string name="music_set_perm_manage">Kelola akses audio</string>
+    <string name="music_set_perm_manage_note">Pengaturan izin Android dibuka pada tahap engineering.</string>
+    <string name="music_set_scan_info">Info pemindaian</string>
+    <string name="music_set_privacy_note">Novera hanya membaca audio yang kamu izinkan. Koleksi musikmu tidak diunggah ke cloud secara otomatis.</string>
+    <string name="music_set_group_demo">Keadaan demo (untuk peninjauan UI)</string>
+    <string name="music_set_demo_failscan">Pemindaian gagal</string>
+    <string name="music_set_demo_error">Panel error pemutaran</string>
+    <string name="music_set_demo_unsupported">Tandai satu lagu tidak didukung</string>
+    <string name="music_set_demo_denied">Izin ditolak</string>
+    <string name="music_set_group_about">Tentang</string>
+    <string name="music_set_demo_reset_hint">Setel ulang seluruh saklar keadaan demo</string>
+    <string name="music_set_version">Versi modul Music</string>
+    <string name="music_set_version_val">0.1.0-prototype (UI)</string>
+    <string name="music_set_license">Lisensi pustaka pihak ketiga</string>
+    <string name="music_set_license_val">Didokumentasikan saat implementasi audio engine</string>
+
+    <!-- Content description tambahan -->
+    <string name="music_cd_art">Artwork</string>
+    <string name="music_cd_overflow">Menu lainnya</string>
+    <string name="music_cd_back">Kembali</string>
+    <string name="music_cd_search">Cari</string>
+    <string name="music_cd_filter">Saring &amp; urutkan</string>
+    <string name="music_cd_handle">Geser untuk mengurutkan</string>
+    <string name="music_cd_open_music">Buka Novera Music</string>
+    <string name="music_cd_panel_music">Panel Writing Ambience</string>
+    <string name="music_coming_soon">Segera tersedia</string>
+    <string name="music_meta_state_ok">Metadata lengkap</string>
+    <string name="music_meta_state_missing">Metadata sebagian (judul dari nama file)</string>
+    <string name="music_unit_album">album</string>
+    <string name="music_unit_artist">artis</string>
+    <string name="music_unit_playlist">playlist</string>
+    <string name="music_unit_folder">folder</string>
+</resources>

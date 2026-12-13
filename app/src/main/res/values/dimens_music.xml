@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dimensi khusus modul Music (nilai berulang; sisanya memakai dimens.xml induk) -->
+<resources>
+    <dimen name="music_mini_height">60dp</dimen>
+    <dimen name="music_row_art">44dp</dimen>
+    <dimen name="music_row_art_small">40dp</dimen>
+    <dimen name="music_np_art">264dp</dimen>
+    <dimen name="music_np_ctrl">44dp</dimen>
+    <dimen name="music_np_play">72dp</dimen>
+    <dimen name="music_art_grid">160dp</dimen>
+    <dimen name="music_art_list">56dp</dimen>
+    <dimen name="music_ctrl_btn">46dp</dimen>
+</resources>

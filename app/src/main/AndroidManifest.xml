@@ -58,5 +58,25 @@
         <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
         <activity android:name=".ui.settings.ProfileActivity" android:exported="false" />
         <activity android:name=".ui.settings.NotificationsActivity" android:exported="false" />
+
+        <!-- ===== MODUL NOVERA MUSIC (tambahan; tidak mengubah activity lama) ===== -->
+        <activity android:name=".ui.music.MusicHubActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicSongsActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicAlbumsActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicAlbumDetailActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicArtistsActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicArtistDetailActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicFoldersActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicFolderDetailActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicPlaylistsActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicPlaylistDetailActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicPlaylistEditActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.music.MusicNowPlayingActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicQueueActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.music.MusicWritingAmbienceActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicPickerActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicSettingsActivity" android:exported="false" />
+        <activity android:name=".ui.music.MusicPermissionActivity" android:exported="false" />
     </application>
 </manifest>

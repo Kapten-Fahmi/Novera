@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_sheet"
+    android:paddingBottom="24dp">
+<View android:layout_width="40dp" android:layout_height="4dp"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="10dp"
+        android:background="@drawable/bg_nav_pill"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="20dp" android:paddingRight="12dp" android:paddingTop="8dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:id="@+id/sheetTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:text="@string/music_sort_title"/>
+            <TextView android:id="@+id/sheetSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                android:text="@string/music_sort_sub"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/sheetClose" android:layout_width="40dp" android:layout_height="40dp"
+            android:src="@drawable/ic_close" app:tint="@color/text_tertiary"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/music_act_close"/>
+    </LinearLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:paddingLeft="20dp" android:paddingTop="10dp" android:text="@string/music_sort_by"
+        style="@style/TextAppearance.Novera.Label"/>
+    <LinearLayout android:id="@+id/sortRows" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="16dp"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:paddingLeft="20dp" android:paddingTop="12dp" android:text="@string/music_filter_by"
+        style="@style/TextAppearance.Novera.Label"/>
+    <LinearLayout android:id="@+id/filterChips" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="16dp" android:paddingTop="6dp"/>
+</LinearLayout>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_sheet"
+    android:paddingBottom="24dp">
+<View android:layout_width="40dp" android:layout_height="4dp"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="10dp"
+        android:background="@drawable/bg_nav_pill"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="20dp" android:paddingRight="12dp" android:paddingTop="8dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:id="@+id/sheetTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:text="@string/music_editor_panel_title"/>
+            <TextView android:id="@+id/sheetSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                android:text="@string/music_editor_panel_sub"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/sheetClose" android:layout_width="40dp" android:layout_height="40dp"
+            android:src="@drawable/ic_close" app:tint="@color/text_tertiary"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/music_act_close"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:gravity="center_vertical" android:paddingLeft="20dp" android:paddingRight="16dp" android:layout_marginTop="8dp"
+        android:background="@drawable/bg_card_soft" android:layout_marginLeft="20dp" android:layout_marginRight="20dp"
+        android:paddingTop="10dp" android:paddingBottom="10dp">
+        <com.novera.app.util.MusicArt android:id="@+id/panelArt" android:layout_width="44dp" android:layout_height="44dp"
+            android:contentDescription="@string/music_cd_art"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="12dp" android:layout_marginRight="8dp" android:orientation="vertical">
+            <TextView android:id="@+id/panelTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="14sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:maxLines="1" android:ellipsize="end"/>
+            <TextView android:id="@+id/panelSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/panelToggle" android:layout_width="46dp" android:layout_height="46dp"
+            android:src="@drawable/music_play" app:tint="@color/gold_text"
+            android:background="@drawable/bg_music_ctrl" android:contentDescription="@string/music_cd_play"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/panelPickTrack" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/music_note"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/panelPickTrackLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_choose_track" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/panelPickPlaylist" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/music_playlist"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/panelPickPlaylistLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_choose_playlist" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/panelSession" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/music_timer"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/panelSessionLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_section_session" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/panelOpenHub" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/music_hub"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/panelOpenHubLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_open_music_studio" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,214 @@
+# Novera Music — Design & Prototype Handoff untuk Claude
+
+> Tahap: UI/UX + prototype native Android (Kotlin + XML) untuk modul **Novera Music Studio**
+> pada proyek induk Novera (M0 r5 sebagai basis). Dibuat oleh Z.ai, 12 Desember 2026.
+> Dokumen pendamping: `docs/Novera_Music_File_Manifest.md` (daftar file baru/berubah).
+
+## 1. Tujuan Music Studio
+
+Pemutar musik lokal perangkat yang terintegrasi ke Novel Writing Studio:
+1. **Local Music Player** — pindai & tampilkan audio lokal (lagu/album/artis/folder), playlist,
+   antrean, kontrol pemutaran, Now Playing.
+2. **Writing Ambience** — musik pendamping menulis: pilih lagu/playlist, panel musik dari Editor,
+   sleep timer, timer sesi menulis (15/25/45/60/kustom).
+
+Pernyataan produk: “Your Music. Your Stories. Your World.” — Bahasa UI: Indonesia.
+
+## 2. Batas scope yang dikerjakan Z.ai
+
+- UI lengkap + navigasi + state, dengan **mock data satu sumber** (`MusicMockData`, contoh orisinal).
+- Interaksi pemutaran adalah **prototype state** (`util/MusicPlayer`) — TIDAK ada audio engine,
+  TIDAK ada service, TIDAK ada permission runtime nyata, TIDAK ada dependency baru (tanpa Media3).
+- Integrasi ke aplikasi induk dibatasi 6 titik (bagian 10). Tidak ada tab kelima; FAB utama,
+  splash, launcher icon, dan seluruh fitur novel tidak berubah.
+
+## 3. Peta navigasi Music
+
+```
+Home (ikon header + kartu pintasan) ─┐
+Editor (ikon music → panel sheet) ───┤
+                                     ▼
+                    Music Hub (gate izin/pindai/kosong/gagal → konten)
+   ├─ Songs (chips filter, sort/filter sheet)  ─ Track Actions sheet ─ Detail/Album/Artis
+   ├─ Albums → Album Detail (Play All/Acak, track list)
+   ├─ Artists → Artist Detail (album horizontal + lagu)
+   ├─ Folders → Folder Detail
+   ├─ Playlists → Playlist Detail ─ Playlist Edit (buat/edit) ─ Picker
+   ├─ Writing Ambience (presets, sesi menulis) ─ Picker (track/playlist)
+   ├─ Search Music (kategori, recent, no-results)
+   └─ Now Playing ─ Queue (aksi per item, clear w/ konfirmasi) ─ Sleep Timer sheet
+Mini Player (Home/Library/Planning/Settings; GONE saat idle) → Now Playing
+Music Settings (dari overflow Hub; 6 grup + keadaan demo)
+```
+
+Back stack: masuk dari Editor → back kembali ke Editor (panel sheet menutup ke konteks Bab);
+masuk dari Home → back ke Home. Semua activity Music memakai `finish()` biasa.
+
+## 4. Daftar layar / layout / class
+
+| Spesifikasi | Layar | Layout | Class |
+|---|---|---|---|
+| A | Music Hub | activity_music_hub.xml | MusicHubActivity |
+| B | Songs | activity_music_songs.xml | MusicSongsActivity |
+| C | Albums | activity_music_albums.xml | MusicAlbumsActivity |
+| D | Album Detail | activity_music_album_detail.xml | MusicAlbumDetailActivity |
+| E | Artists | activity_music_artists.xml | MusicArtistsActivity |
+| F | Artist Detail | activity_music_artist_detail.xml | MusicArtistDetailActivity |
+| G | Folders | activity_music_folders.xml | MusicFoldersActivity |
+| H | Folder Detail | activity_music_folder_detail.xml | MusicFolderDetailActivity |
+| I | Playlists | activity_music_playlists.xml | MusicPlaylistsActivity |
+| J | Create/Edit Playlist | activity_music_playlist_edit.xml | MusicPlaylistEditActivity |
+| K | Playlist Detail | activity_music_playlist_detail.xml | MusicPlaylistDetailActivity |
+| L | Now Playing | activity_music_now_playing.xml | MusicNowPlayingActivity |
+| M | Queue | activity_music_queue.xml | MusicQueueActivity |
+| N | Search Music | activity_music_search.xml | MusicSearchActivity |
+| O | Writing Ambience | activity_music_writing_ambience.xml | MusicWritingAmbienceActivity |
+| P | Picker (track/playlist) | activity_music_picker.xml | MusicPickerActivity (5 mode) |
+| Q | Sleep Timer | sheet_music_sleep_timer.xml | MusicSheets.sleepTimerSheet |
+| R | Music Settings | activity_simple_settings.xml (basis induk) | MusicSettingsActivity |
+| S | Permission & Scan | activity_music_permission.xml + sheet_music_permission.xml | MusicPermissionActivity + MusicSheets.permissionSheet |
+
+Sheet/dialog: Track Actions, Album Actions, Playlist Actions, Queue Actions, Sort/Filter,
+Sleep Timer, Editor Panel, Scan Progress, Track Details, Permission — semua layout XML bertema
+(`bg_sheet`, handle, close). Konfirmasi (hapus playlist, keluarkan lagu, clear queue, dsb.)
+memakai `MaterialAlertDialogBuilder` bertema tema Novera (pola DetailSheet r5).
+
+Keadaan yang didesain: gate izin (belum/ditolak/permanen), pindai (progress jujur, tanpa
+persentase palsu), gagal pindai (+detail), perpustakaan kosong (2 CTA), kosong-karena-filter
+(+kembali ke Semua), kosong playlist/antrean, error pemutaran (+retry demo), format tidak
+didukung (dialog), metadata hilang (judul = nama file, “Artis tidak diketahui”), artwork
+hilang (MusicArt fallback), penyimpanan tak terbaca (retry), sesi selesai.
+
+## 5. Komponen reusable Music
+
+- `util/MusicArt` — artwork fallback 1:1 (gradien cover token + disc/not), varian via hash id.
+- `util/MusicSheets` — semua bottom sheet bertema + `listSheet()` generik untuk menu overflow
+  (mendukung item disabled “· Segera tersedia”, item danger).
+- `util/MusicPlayer` — state prototype (bagian 11) + SleepTimer + WritingSession (ticker independen).
+- `util/MusicLogic` + `MusicLogicTest` (9 tes JVM, ikut CI) — filter/sort/search/queue/durasi/keadaan hub.
+- Adapter: `TrackAdapter` (grid/list/mini + fav + badge unsupported + long-press), `AlbumAdapter`,
+  `ArtistAdapter`, `FolderAdapter`, `PlaylistAdapter`, `QueueAdapter`, `MusicSearchAdapter`,
+  `RecentAdapter` (chip pencarian terakhir).
+- Layout dasar: `bg_music_mini`, `bg_music_seek` (layer-list), `bg_music_play_fab`, `bg_music_ctrl(_on)`,
+  `view_music_mini_player.xml`; ikon `music_*` (19 vektor, stroke keluarga proyek).
+
+## 6. Design tokens yang dipakai
+
+Semua warna dari token induk (values/values-night): bg/surface/surface_2/surface_3, border,
+text_primary/secondary/tertiary, gold(+grad, dim, line), cyan, success/warning/error, cover_a..d.
+Tidak ada hex baru di drawable/layout Music; `MusicArt` memakai R.color.gold_strong/gold_text.
+Dimensi baru: `dimens_music.xml` (mini 60dp, row art 44/40dp, NP art 264dp, play 72dp, ctrl 46dp).
+Semua string Music ada di `values/strings_music.xml` (±150 entri) — tidak ada teks hard-coded
+di layout/Kotlin baru. Radius/elevation mengikuti token (kartu 16dp, sheet 24dp atas).
+
+## 7. Interaksi prototype yang sudah berfungsi
+
+- Hub: gate izin → izinkan (simulasi) → pindai (sheet, cancel) → konten; overflow (pindai ulang,
+  pengaturan, bantuan); hero Now Playing (play/pause mock, progress, buka Now Playing);
+  5 akses cepat; terakhir diputar/baru ditambahkan (horizontal); kartu Writing Ambience; status.
+- Songs/Albums/Artists/Folders: buka detail, putar (queue = daftar konteks), menu per item,
+  sort (6 opsi) & filter (3) via sheet; kosong-karena-filter punya tombol kembali.
+- Album/Artist/Folder Detail: Play All, Acak (set shuffle), daftar lagu, overflow tambah antrean.
+- Playlists: buat/edit (validasi nama), detail (play/acak/tambah lagu via Picker, keluarkan
+  lagu dengan konfirmasi — file asli aman, hapus playlist dengan konfirmasi).
+- Now Playing: play/pause (ikon berubah), next/prev, seek (SeekBar 0–100 → detik), waktu
+  saat ini/total sinkron state, favorit (isi ikon), shuffle/repeat (OFF→ALL→ONE, latar aktif),
+  queue, sleep timer, overflow (detail/album/artis/pengaturan + Output perangkat disabled
+  “Segera tersedia”), panel error demo + retry, tanpa lagu = kontrol disabled + petunjuk.
+- Queue: kartu “Sedang diputar”, daftar berikutnya, putar sekarang (jumpTo), naik/turun,
+  hapus item, kosongkan (konfirmasi; file asli aman), kosong state.
+- Search: realtime, kategori chips, recent (klik mengisi query), tanpa hasil menyertakan query.
+- Writing Ambience: pilihan lagu/playlist (dari Music Library/Picker), preset chips (hanya
+  mengelompokkan tag), daftar lagu preset, play/pause, sesi menulis 15/25/45/60/kustom,
+  mulai/jeda/lanjut/akhiri, countdown, catatan target kata “tidak tersambung (demo)”.
+- Editor: ikon music → panel (track terakhir, play/pause, pilih lagu/playlist, sesi,
+  Buka Music Studio; tutup kembali ke Bab tanpa kehilangan konteks).
+- Mini Player: muncul saat ada track, sinkron judul/artis/ikon, tap → Now Playing, close →
+  clearSession, hidden saat idle (FAB kembali persis ke posisi semula).
+- Music Settings: 6 grup lengkap + saklar keadaan demo (gagal pindai, error pemutaran,
+  lagu tidak didukung, izin ditolak) + reset keadaan demo.
+
+## 8. Mock data & keterbatasannya
+
+Satu sumber: `data/MusicMockData.kt` (in-memory; hilang saat proses mati — sama seperti
+`MockData` novel). Isi: 10 track orisinal (“Midnight Pages”, “Quiet Orbit”, “Rain on the
+Window”, “First Light”, “Paper Lanterns”, “Ink and Ember”, “Café at Wintertime”, “Nightfall
+Typing”, “Gentle Static”, “audio_2026_rec” [metadata sebagian]), 3 artis, 3 album, 3 folder,
+3 playlist (satu kosong untuk state), urutan recent, konteks Writing terakhir, preferensi.
+Keterbatasan: tidak ada artwork bitmap, tidak ada durasi nyata, `mt10` sengaja
+`unsupported=true` untuk demo dialog, recents/added adalah label contoh.
+
+## 9. Permission states yang didesain (UI, belum runtime)
+
+Belum diminta (penjelasan + “Izinkan Akses Musik” + “Nanti Saja”), Granted→pindai (progress
+indeterminate jujur + cancel), Denied (coba lagi + buka pengaturan), Permanently (panduan
+bahasa awam), gagal pindai (pesan ramah + detail tersembunyi), audio tidak ditemukan (2 CTA),
+format tidak didukung, metadata/artwork hilang, penyimpanan tak terbaca.
+CATATAN KONTRAK: prototype TIDAK mendeklarasikan permission di manifest; Claude menambahkan
+`READ_MEDIA_AUDIO` (API 33+) + `READ_EXTERNAL_STORAGE` maxSdk 32 saat implementasi.
+
+## 10. Integrasi ke aplikasi induk — 6 titik (file lama yang disentuh)
+
+| # | File lama | Perubahan | Alasan |
+|---|---|---|---|
+| 1 | AndroidManifest.xml | +18 `<activity>` Music (semua exported=false) | rute navigasi |
+| 2 | res/layout/activity_main.xml | +`<include musicMini>` (GONE) di atas BottomNav; anchor FAB: `bottomNav → musicMini` | host mini player; saat GONE posisi FAB identik persis (widget GONE = titik, margin nol) |
+| 3 | ui/main/MainActivity.kt | +`renderMini()` + listener add/remove di onResume/onPause | sinkron state, tanpa listener menggantung |
+| 4 | res/layout/fragment_home.xml | +`musicBtnHome` (ikon header, sebelum bel) +`musicCardHome` (kartu penuh di bawah Pintasan) | titik akses Home; tidak menggeser komponen lama |
+| 5 | ui/main/HomeFragment.kt | +2 binding → MusicHubActivity | navigasi |
+| 6 | res/layout/activity_editor.xml + ui/editor/EditorActivity.kt | +`musicBtnEditor` di top bar + binding → `MusicSheets.editorPanel` | akses Writing Ambience dari Editor |
+Tidak disentuh: bottom nav (4 item), FAB (view & perilaku), splash, launcher, fitur novel lain.
+
+## 11. Kontrak UI: mini player / notifikasi / lock screen / background
+
+- Mini player (view_music_mini_player): state idle=GONE; playing/paused=ikon music_play/pause;
+  tap area → Now Playing; close → clearSession. Buffering tidak dipalsukan; error memakai
+  panel Now Playing.
+- Notifikasi media (spesifikasi, bukan implementasi): MediaStyle — artwork, title, artist,
+  prev, play/pause, next; action tap content → Now Playing; dibuat Claude via
+  Media3 `MediaSessionService` + `MediaStyleNotificationHandler`.
+- Lock screen/headset/Bluetooth: kontrol transport via MediaSession (play/pause/next/prev);
+  Settings Music hanya menampilkan preferensi deskriptif.
+- Background: UI saat ini menahan state di `MusicPlayer` (object); Claude mengganti dengan
+  service sehingga pemutaran lanjut antar Activity — panel editor tidak menghentikan musik.
+- State service (untuk Claude): serviceActive / playbackActive / paused / stopped / error →
+  UI yang sama dengan state MusicPlayer (satu pemetaan).
+
+## 12. Belum terhubung ke engine audio (pekerjaan Claude)
+
+MediaStore discovery, runtime permission, Media3 ExoPlayer, MediaSessionService, media
+notification, lock-screen & BT controls, audio focus, playlist & queue persistence,
+background lifecycle, sleep timer nyata (di komponen playback/WorkManager), sinkron target
+kata Writing Session dengan Editor (kontrak: Editor menyediakan wordcount per Bab; saat ini
+UI menampilkan “tidak tersambung (demo)”).
+
+Pemetaan migrasi `MusicPlayer` → controller: play(track,queue)→setMediaItem+prepare+play;
+toggle→play/pause; next/prev→seekToNext/Previous; seekTo→seek; jumpTo→seekTo(index);
+addToQueue/playNextInQueue→addMediaItem; removeFromQueue/moveQueue→moveMediaItem;
+clearSession→stop+clear; positionProgress→currentPosition/duration; SleepTimer/WritingSession
+→ komponen playback/WorkManager.
+
+## 13. Pemeriksaan yang benar-benar dijalankan (jujur)
+
+Lingkungan Z.ai TIDAK memiliki Gradle/Kotlin compiler/Android SDK — build & tes APK adalah
+tugas CI (aturan handoff induk §6: compiler = satu-satunya validator sah). Yang dijalankan:
+- `tools/static_audit.py .` → **LULUS, 0 blocker** (XML well-formed, referensi R/@resource,
+  import, R.id per layout, manifest, kurung, induk style, atribut terverifikasi, enum,
+  id ganda, dimens). Tambahan terverifikasi: `thumb`, `thumbOffset` (atribut resmi SeekBar).
+- `tools/member_scan.py .` → 0 anggota hilang; `tools/unresolved_scan.py .` → 0.
+- Warning tersisa: kategori yang sudah ditunda di handoff induk (hex tema kertas editor,
+  heuristik anggota framework). Tidak ada blocker baru.
+- `./gradlew`, unit test, lintDebug: **tidak dijalankan** (tidak tersedia) — jalankan CI.
+- Screenshot: tidak dapat diambil (tidak ada emulator) — daftar 20 titik QA visual ada di
+  spesifikasi §15.D dan siap diuji setelah APK dari CI dipasang.
+
+## 14. Langkah implementasi yang disarankan untuk Claude
+
+1. Push tree ini; jalankan Android CI; benar bila hijau.
+2. M1-Music: Room (Track/Playlist/Queue/Preference), repository MediaStore, permission runtime
+   (READ_MEDIA_AUDIO/legacy), scan flow nyata menggantikan `MusicFlags`.
+3. M2-Music: Media3 ExoPlayer + MediaSessionService; pindahkan `MusicPlayer` API ke controller
+   (pemetaan bagian 12); notifikasi MediaStyle; audio focus; BT/headset.
+4. M3-Music: playlist & queue persistence; sleep timer di komponen playback; Writing Ambience
+   ↔ Editor (wordcount + auto-start sesi dari Editor, opsi stop-musik-saat-selesai).
+5. QA: 20 titik screenshot (§15.D prompt), uji perangkat manual ala bagian 12 handoff induk.

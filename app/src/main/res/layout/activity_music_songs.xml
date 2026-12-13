@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp" android:paddingRight="12dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="4dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_title_songs" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:id="@+id/tvCount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnSearch" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_search" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_search"/>
+        <ImageButton android:id="@+id/btnFilter" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_filter" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_filter"/>
+    </LinearLayout>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:paddingLeft="16dp" android:paddingRight="16dp">
+        <LinearLayout android:id="@+id/filterChips" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:paddingTop="4dp" android:paddingBottom="8dp"/>
+    </HorizontalScrollView>
+    <FrameLayout android:id="@+id/songsState" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1"/>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvSongs"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none" android:clipToPadding="false"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="6dp"/>
+</LinearLayout>

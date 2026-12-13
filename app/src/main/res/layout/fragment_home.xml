@@ -22,6 +22,10 @@
                 <TextView android:id="@+id/tvName" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
             </LinearLayout>
+            <ImageButton android:id="@+id/musicBtnHome" android:layout_width="44dp" android:layout_height="44dp"
+                android:src="@drawable/music_note" app:tint="@color/gold_text"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/music_cd_open_music"/>
             <ImageButton android:id="@+id/btnBell" android:layout_width="44dp" android:layout_height="44dp"
                 android:src="@drawable/ic_bell" app:tint="@color/text_secondary"
                 android:background="?selectableItemBackgroundBorderless"
@@ -181,6 +185,32 @@
                         android:text="Catatan" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/text_secondary"/>
                 </LinearLayout>
             </LinearLayout>
+
+            <!-- Pintasan Novera Music (integrasi Music; komponen lama tidak diubah) -->
+            <com.google.android.material.card.MaterialCardView android:id="@+id/musicCardHome"
+                style="@style/Widget.Novera.Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="10dp"
+                android:foreground="?selectableItemBackground" android:clickable="true" android:focusable="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <LinearLayout android:layout_width="40dp" android:layout_height="40dp" android:gravity="center"
+                        android:background="@drawable/bg_tile_gold">
+                        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_note"
+                            app:tint="@color/gold_text" android:contentDescription="@null"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginLeft="12dp" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/music_name" android:textSize="14.5sp" android:textStyle="bold"
+                            android:textColor="@color/text_primary"/>
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp" android:text="@string/music_tagline"
+                            android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+                    </LinearLayout>
+                    <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/text_tertiary" android:contentDescription="@null"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

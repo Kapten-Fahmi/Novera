@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_sheet"
+    android:paddingBottom="24dp">
+<View android:layout_width="40dp" android:layout_height="4dp"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="10dp"
+        android:background="@drawable/bg_nav_pill"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="20dp" android:paddingRight="12dp" android:paddingTop="8dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:id="@+id/sheetTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                android:text="@string/music_queue_actions_title"/>
+            <TextView android:id="@+id/sheetSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                android:text="@string/music_queue_actions_sub"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/sheetClose" android:layout_width="40dp" android:layout_height="40dp"
+            android:src="@drawable/ic_close" app:tint="@color/text_tertiary"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/music_act_close"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rowQPlay" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/music_play"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/rowQPlayLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_play" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rowQMoveUp" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_move"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/rowQMoveUpLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_move_up" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rowQMoveDown" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_move"
+            app:tint="@color/gold_text" android:contentDescription="@null"/>
+        <TextView android:id="@+id/rowQMoveDownLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_move_down" android:textSize="15sp"
+            android:textColor="@color/text_primary"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rowQRemove" android:layout_width="match_parent" android:layout_height="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
+        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_trash"
+            app:tint="@color/error" android:contentDescription="@null"/>
+        <TextView android:id="@+id/rowQRemoveLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:text="@string/music_act_remove_queue" android:textSize="15sp"
+            android:textColor="@color/error"/>
+    </LinearLayout>
+</LinearLayout>

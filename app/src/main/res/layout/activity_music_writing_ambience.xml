@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="8dp" android:paddingRight="12dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="4dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_title_writing" android:textSize="17sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_hub_writing_desc" android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:scrollbars="none" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
+            android:paddingBottom="30dp">
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.Novera.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/music_write_current"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
+                        <com.novera.app.util.MusicArt android:id="@+id/waArt" android:layout_width="56dp"
+                            android:layout_height="56dp" android:contentDescription="@string/music_cd_art"/>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:layout_marginLeft="12dp" android:layout_marginRight="8dp" android:orientation="vertical">
+                            <TextView android:id="@+id/waName" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:textSize="15sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                                android:maxLines="2" android:ellipsize="end"/>
+                            <TextView android:id="@+id/waKind" android:layout_width="match_parent"
+                                android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="11.5sp"
+                                android:textColor="@color/text_tertiary"/>
+                        </LinearLayout>
+                        <ImageButton android:id="@+id/waToggle" android:layout_width="48dp" android:layout_height="48dp"
+                            android:src="@drawable/music_play" app:tint="@color/gold_ink"
+                            android:background="@drawable/bg_music_play_fab" android:contentDescription="@string/music_cd_play"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginTop="10dp">
+                        <TextView android:id="@+id/btnWaPickTrack" android:layout_width="0dp" android:layout_height="40dp"
+                            android:layout_weight="1" android:gravity="center" android:background="@drawable/bg_btn_soft"
+                            android:text="@string/music_act_choose_track" android:textSize="12.5sp" android:textStyle="bold"
+                            android:textColor="@color/text_primary"/>
+                        <TextView android:id="@+id/btnWaPickPlaylist" android:layout_width="0dp" android:layout_height="40dp"
+                            android:layout_weight="1" android:gravity="center" android:background="@drawable/bg_btn_soft"
+                            android:layout_marginLeft="8dp" android:text="@string/music_write_pick_playlist"
+                            android:textSize="12.5sp" android:textStyle="bold" android:textColor="@color/text_primary"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/music_section_presets"/>
+            <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:scrollbars="none" android:layout_marginTop="4dp">
+                <LinearLayout android:id="@+id/presetChips" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:orientation="horizontal"/>
+            </HorizontalScrollView>
+            <TextView android:id="@+id/tvPresetNote" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="@string/music_write_preset_note"
+                android:textSize="11sp" android:textColor="@color/text_tertiary" android:lineSpacingExtra="2dp"/>
+            <FrameLayout android:id="@+id/presetState" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvPresetTracks"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:scrollbars="none"/>
+
+            <com.google.android.material.card.MaterialCardView android:id="@+id/cardSession"
+                style="@style/Widget.Novera.Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView style="@style/TextAppearance.Novera.Label" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/music_section_session"/>
+                    <TextView android:id="@+id/sessionState" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="12.5sp"
+                        android:textStyle="bold" android:textColor="@color/text_secondary"
+                        android:text="@string/music_session_not_started"/>
+                    <TextView android:id="@+id/sessionCountdown" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="30sp"
+                        android:textStyle="bold" android:fontFamily="serif" android:textColor="@color/gold_text"
+                        android:text="25:00"/>
+                    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:scrollbars="none" android:layout_marginTop="8dp">
+                        <LinearLayout android:id="@+id/sessionChips" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:orientation="horizontal"/>
+                    </HorizontalScrollView>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:layout_marginTop="10dp">
+                        <TextView android:id="@+id/btnSessionMain" android:layout_width="0dp" android:layout_height="42dp"
+                            android:layout_weight="1" android:gravity="center" android:background="@drawable/bg_btn_primary"
+                            android:text="@string/music_act_start_session" android:textSize="13.5sp" android:textStyle="bold"
+                            android:textColor="@color/gold_ink"/>
+                        <TextView android:id="@+id/btnSessionEnd" android:layout_width="0dp" android:layout_height="42dp"
+                            android:layout_weight="1" android:gravity="center" android:background="@drawable/bg_btn_danger"
+                            android:layout_marginLeft="10dp" android:text="@string/music_act_end_session"
+                            android:textSize="13.5sp" android:textStyle="bold" android:textColor="@color/error"/>
+                    </LinearLayout>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" android:text="@string/music_write_session_target"
+                        android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:background="@drawable/bg_note_gold" android:padding="12dp" android:layout_marginTop="14dp">
+                <ImageView android:layout_width="15dp" android:layout_height="15dp" android:layout_marginTop="2dp"
+                    android:src="@drawable/ic_info" app:tint="@color/gold_text" android:contentDescription="@null"/>
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginLeft="10dp" android:text="@string/music_session_stop_music_note"
+                    android:textSize="12sp" android:textColor="@color/text_secondary" android:lineSpacingExtra="2dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
