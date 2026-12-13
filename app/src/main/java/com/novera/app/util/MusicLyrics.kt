@@ -74,7 +74,7 @@ object MusicLyrics {
             val meta = metaTag.find(line.uppercase())
             if (meta != null) {
                 if (meta.groupValues[1].equals("offset", true)) {
-                    offsetMs = meta.groupValues[2].trim().toIntOrNull() ?: 0
+                    offsetMs = meta.groupValues[2].trim().toIntOrNull()?.toLong() ?: 0L
                 }
                 continue
             }
@@ -144,7 +144,7 @@ object MusicLyrics {
         val flags = head[5].toInt() and 0xFF
         val tagSize = syncsafe(head, 6)
         val want = minOf(10L + tagSize, 8L * 1024L * 1024L).toInt()
-        val buf = readHead(f, want) ?: return null
+        val buf = readHead(f, want.toLong()) ?: return null
         if (buf.size < 10) return null
         var body = buf.copyOfRange(10, buf.size)
         if (flags and 0x80 != 0) body = deUnsync(body)
