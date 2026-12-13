@@ -270,7 +270,7 @@ class MusicHubActivity : AppCompatActivity() {
             heroToggle.isEnabled = true; heroToggle.alpha = 1f
             heroToggle.setImageResource(if (activeHere && MusicPlayer.playing) R.drawable.music_pause else R.drawable.music_play)
             heroToggle.contentDescription = getString(if (activeHere && MusicPlayer.playing) R.string.music_cd_pause else R.string.music_cd_play)
-            heroProgress.progress = if (activeHere) hero.positionProgress() else 0
+            heroProgress.progress = if (activeHere) MusicPlayer.positionProgress() else 0
         }
 
         // Recent & added

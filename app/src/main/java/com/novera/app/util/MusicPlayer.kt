@@ -124,6 +124,14 @@ object MusicPlayer {
         notifyAll()
     }
 
+    /** Untuk "Kosongkan Antrean": sisakan lagu berjalan saja (file asli tidak disentuh). */
+    fun clearUpcoming() {
+        val cur = current ?: run { queue = emptyList(); notifyAll(); return }
+        queue = listOf(cur)
+        index = 0
+        notifyAll()
+    }
+
     /** Pindahkan lagu antrean ke atas/bawah. */
     fun moveQueue(trackId: String, up: Boolean) {
         val i = queue.indexOfFirst { it.id == trackId }
@@ -153,8 +161,10 @@ object MusicPlayer {
     }
 
     private fun rememberRecent(t: MusicTrack) {
-        with(MusicMockData.recentOrder) { remove(t.id); add(0, t.id) }
-        if (size > 8) subList(8, size).clear()
+        val rec = MusicMockData.recentOrder
+        rec.remove(t.id)
+        rec.add(0, t.id)
+        if (rec.size > 8) rec.subList(8, rec.size).clear()
     }
 
     private fun step(dir: Int) {

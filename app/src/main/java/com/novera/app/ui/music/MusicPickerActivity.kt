@@ -29,6 +29,10 @@ class MusicPickerActivity : AppCompatActivity() {
         const val MODE_PICK_FOR_PLAYLIST = "pick_for_playlist"
         const val MODE_WRITING_TRACK = "writing_track"
         const val MODE_WRITING_PLAYLIST = "writing_playlist"
+
+        /** Pembuka satu pintu agar pemanggil tidak menyusun extra manual. */
+        fun start(context: android.content.Context, mode: String) =
+            com.novera.app.util.Ext.go(context, MusicPickerActivity::class.java, "mode" to mode)
     }
 
     private var mode = MODE_ADD_TO_PLAYLIST

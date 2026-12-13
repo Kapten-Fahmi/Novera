@@ -19,7 +19,7 @@ data class MusicTrack(
     val durationSec: Int,
     val tag: String,                // preset Writing Ambience: Instrumental/Piano/Ambient/Nature/Rain/Focus
     val addedOrder: Int,            // keadaan demo "baru ditambahkan"
-    val favorite: Boolean = false,
+    var favorite: Boolean = false,
     val missingMeta: Boolean = false, // judul berasal dari nama file, artis tidak diketahui
     val unsupported: Boolean = false  // format tidak didapat diputar (keadaan demo)
 )
@@ -27,7 +27,7 @@ data class MusicTrack(
 data class MusicAlbum(val id: String, val name: String, val artistId: String, val year: String)
 data class MusicArtist(val id: String, val name: String)
 data class MusicFolder(val id: String, val name: String, val path: String)
-data class MusicPlaylist(val id: String, val name: String, val desc: String, val updatedLabel: String, val trackIds: MutableList<String>)
+data class MusicPlaylist(val id: String, var name: String, var desc: String, val updatedLabel: String, val trackIds: MutableList<String>)
 
 /** Keadaan prototype Music — pengganti permission/scan sungguhan sampai tahap engineering. */
 object MusicFlags {

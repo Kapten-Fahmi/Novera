@@ -202,6 +202,18 @@ tugas CI (aturan handoff induk §6: compiler = satu-satunya validator sah). Yang
 - Screenshot: tidak dapat diambil (tidak ada emulator) — daftar 20 titik QA visual ada di
   spesifikasi §15.D dan siap diuji setelah APK dari CI dipasang.
 
+### Revisi r1.1 — perbaikan kompilasi CI (21 error, 7 akar masalah)
+CI pertama modul Music gagal di `compileDebugKotlin` (21 error unik). Semua telah diperbaiki:
+(1) 9 import paket salah `com.novera.app.util.MusicSheets` dihapus — kelasnya satu paket
+`ui.music` dengan pemakainya (checker import baru mencegah kejadian ulang);
+(2) `MusicTrack.favorite` & `MusicPlaylist.name/desc` menjadi `var` (fitur favorit & edit
+playlist); (3) `MusicPickerActivity.start(context, mode)` ditambahkan di companion;
+(4) `MusicPlayer.rememberRecent` memakai receiver eksplisit (bukan `with` tanpa cakupan);
+(5) progress hero memakai `MusicPlayer.positionProgress()` (bukan di MusicTrack);
+(6) "Kosongkan Antrean" memakai `MusicPlayer.clearUpcoming()` (index tidak lagi diisi dari
+luar objek); (7) `RecentAdapter` tidak lagi `private` di file terpisah.
+Tools ditambah `scripts`-ekuivalen: cek import-paket & cek visibilitas (0 temuan).
+
 ## 14. Langkah implementasi yang disarankan untuk Claude
 
 1. Push tree ini; jalankan Android CI; benar bila hijau.

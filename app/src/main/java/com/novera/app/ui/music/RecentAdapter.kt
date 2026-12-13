@@ -11,7 +11,7 @@ import com.novera.app.util.dp
 /** VH di luar adapter anonim (aturan handoff §11.5): chip "pencarian terakhir". */
 private class RecentVH(v: View) : RecyclerView.ViewHolder(v)
 
-private class RecentAdapter(
+class RecentAdapter(
     private val items: List<String>,
     private val onPick: (String) -> Unit
 ) : RecyclerView.Adapter<RecentVH>() {

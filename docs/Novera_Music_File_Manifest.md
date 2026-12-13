@@ -72,6 +72,10 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.1:** CI run pertama gagal (21 error kompilasi, akar masalah di bagian Revisi
+r1.1 pada Design Handoff). Diperbaiki: 9 import paket salah dihapus, model `var` untuk
+favorite/name/desc, companion `MusicPickerActivity.start`, `rememberRecent`,
+`MusicPlayer.positionProgress()`, `clearUpcoming()`, `RecentAdapter` public.
 `static_audit.py` = LULUS 0 blocker; `member_scan.py` = 0; `unresolved_scan.py` = 0.
 Tidak dijalankan (tidak tersedia di sandbox): Gradle/Kotlin compiler, unit test, lintDebug,
 APK, emulator. CI tetap validator akhir (handoff induk §6/§11.10).

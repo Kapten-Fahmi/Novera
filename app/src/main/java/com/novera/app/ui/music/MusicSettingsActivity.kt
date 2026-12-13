@@ -5,7 +5,6 @@ import com.novera.app.data.MusicFlags
 import com.novera.app.data.MusicMockData
 import com.novera.app.ui.settings.SimpleSettingsActivity
 import com.novera.app.util.Ext
-import com.novera.app.util.MusicSheets
 
 /**
  * R. MUSIC SETTINGS — mengikuti pola Settings Novera (SimpleSettingsActivity).

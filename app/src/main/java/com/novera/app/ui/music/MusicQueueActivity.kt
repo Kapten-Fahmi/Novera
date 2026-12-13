@@ -42,14 +42,7 @@ class MusicQueueActivity : AppCompatActivity() {
         if (MusicPlayer.queue.isEmpty()) return
         Dialogs.confirm(this, getString(R.string.music_queue_clear_title),
             getString(R.string.music_queue_clear_body), getString(R.string.music_act_clear_queue), danger = true) {
-            val cur = MusicPlayer.current
-            if (cur != null) {
-                MusicPlayer.queue = listOf(cur)
-                MusicPlayer.index = 0
-                MusicPlayer.stop()
-            } else {
-                MusicPlayer.queue = emptyList()
-            }
+            MusicPlayer.clearUpcoming()
             Ext.demoToast(this, getString(R.string.music_act_clear_queue) + " (demo)")
             render()
         }
