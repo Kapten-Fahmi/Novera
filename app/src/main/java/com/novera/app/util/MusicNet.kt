@@ -52,7 +52,7 @@ object MusicNet {
     private val exec = Executors.newSingleThreadExecutor()
     private val artMem = LruCache<String, Bitmap>(24)
     private val lock = Any()
-    private val lyricMem = HashMap<String, MusicLyrics.Doc>()
+    private val lyricMem = HashMap<String, MusicLyrics.Doc?>()  // nilai boleh null: hasil negatif juga di-cache
 
     private val POPULAR_TERMS = arrayOf("top hits", "pop hits", "viral hits")
 
@@ -86,21 +86,23 @@ object MusicNet {
         }
     }
 
-    private fun tryPopularViaRss(): List<MusicTrack>? = try {
-        val feed = httpGet("https://rss.applemarketingtools.com/api/v2/us/music/most-played/30/songs.json")
-            ?: return null
-        val results = JSONObject(feed).optJSONObject("feed")?.optJSONArray("results") ?: return null
-        val ids = StringBuilder()
-        for (i in 0 until minOf(results.length(), 30)) {
-            val id = results.optJSONObject(i)?.optString("id", "") ?: ""
-            if (id.isNotBlank()) {
-                if (ids.isNotEmpty()) ids.append(',')
-                ids.append(id)
+    private fun tryPopularViaRss(): List<MusicTrack>? {
+        return try {
+            val feed = httpGet("https://rss.applemarketingtools.com/api/v2/us/music/most-played/30/songs.json")
+                ?: return null
+            val results = JSONObject(feed).optJSONObject("feed")?.optJSONArray("results") ?: return null
+            val ids = StringBuilder()
+            for (i in 0 until minOf(results.length(), 30)) {
+                val id = results.optJSONObject(i)?.optString("id", "") ?: ""
+                if (id.isNotBlank()) {
+                    if (ids.isNotEmpty()) ids.append(',')
+                    ids.append(id)
+                }
             }
-        }
-        if (ids.isEmpty()) return null
-        parseTracks(httpGet("https://itunes.apple.com/lookup?id=$ids&entity=song"))
-    } catch (t: Throwable) { null }
+            if (ids.isEmpty()) return null
+            parseTracks(httpGet("https://itunes.apple.com/lookup?id=$ids&entity=song"))
+        } catch (t: Throwable) { null }
+    }
 
     private fun fallbackPopular(): List<MusicTrack> {
         val out = ArrayList<MusicTrack>()

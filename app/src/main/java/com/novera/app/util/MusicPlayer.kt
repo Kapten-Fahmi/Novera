@@ -364,7 +364,7 @@ object MusicPlayer {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build())
             val stream = t!!.streamUrl
-            if (stream != null) mp.setDataSource(appContext, Uri.parse(stream))  // r1.8: streaming internet (preview)
+            if (stream != null) mp.setDataSource(appContext!!, Uri.parse(stream))  // r1.8: streaming internet (preview)
             else mp.setDataSource(t.path!!)
             mp.setOnPreparedListener { engineReady = true; applyAudioFx(); tryStart() }
             mp.setOnCompletionListener { handler.post { onCompleted() } }
