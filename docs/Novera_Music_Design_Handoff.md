@@ -276,6 +276,17 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.7.1 — lint AppCompatCustomView pada bar dinamis
+CI run pertama r1.7 gagal di lintDebug: `MusicDynamicBarView` extend `TextView` dan lint
+menuntut custom view berbasis widget framework memakai padanan AppCompat
+(`AppCompatCustomView`, 1 error — 1073 warning lain bersifat informatif dan tidak
+memblokir). Fix: supertype diganti `androidx.appcompat.widget.AppCompatTextView`
+(subclass TextView — seluruh properti yang dipakai bar tetap valid: textSize, ellipsize,
+maxWidth, gravity, alpha, setTypeface) dan import TextView framework dihapus. Tidak ada
+perubahan perilaku; sekaligus menyelaraskan bar dengan inflasi AppCompat di seluruh
+aplikasi. Pelajaran untuk custom view berikutnya: berbasis TextView/ImageView/Button/
+EditText/SeekBar → langsung pakai varian AppCompat sejak awal.
+
 ### Revisi r1.6 — fix crash MusicArt + cover asli + lirik sinkron + bar dinamis
 Crash lapangan (dua stack, index -1 dan -2): MusicArt.onSizeChanged mengindeks palet
 dengan `variant % 4`; variant diisi `id.hashCode() % 4` di ~25 titik — id MediaStore asli

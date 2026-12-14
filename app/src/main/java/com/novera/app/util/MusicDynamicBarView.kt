@@ -13,7 +13,7 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
 import com.novera.app.R
 import com.novera.app.data.MusicMockData
@@ -31,10 +31,12 @@ import com.novera.app.ui.music.MusicNowPlayingActivity
  * - Lirik dimuat sekali per track via MusicLyrics.load (cache proses di MusicLyrics).
  * - Jujur: tanpa bar dekoratif r1.6 — hanya teks lirik; judul sebagai fallback bila
  *   belum ada baris berstempel waktu.
+ * - Supertype AppCompatTextView (r1.7.1): lint AppCompatCustomView menuntut padanan
+ *   AppCompat untuk custom view berbasis widget framework.
  */
 class MusicDynamicBarView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
-) : TextView(context, attrs) {
+) : AppCompatTextView(context, attrs) {
 
     private val handler = Handler(Looper.getMainLooper())
     private var boundId: String? = null

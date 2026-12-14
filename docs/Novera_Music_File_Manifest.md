@@ -74,6 +74,11 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.7.1:** LINT AppCompatCustomView — CI run pertama r1.7 gagal lintDebug
+(1 error): MusicDynamicBarView extend TextView; supertype diganti
+`androidx.appcompat.widget.AppCompatTextView` (subclass — semua properti tetap valid),
+import TextView framework dihapus. 1073 warning lint lain informatif, tidak memblokir.
+
 **Revisi r1.7:** LIMA BUG LAPANGAN + BAR GLOBAL + PANEL EFEK. (1) Ganti lagu di picker
 "Pilih untuk Menulis" kini LANGSUNG memanggil MusicPlayer.play (sebelumnya hanya
 menyimpan lastWritingTrackId — lagu A tidak pernah berganti ke B; pengguna harus stop
