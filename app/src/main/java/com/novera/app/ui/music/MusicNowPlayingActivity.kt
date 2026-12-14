@@ -112,10 +112,10 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             }, enabled = c != null),
             MusicSheets.SheetItem(R.drawable.music_album, getString(R.string.music_act_open_album), onClick = {
                 c?.albumId?.let { a -> Ext.go(this, MusicAlbumDetailActivity::class.java, "aid" to a) }
-            }, enabled = c?.albumId != null),
+            }, enabled = c?.albumId != null && c?.netAlbum == null),  // r1.8: album internet tak ada di katalog lokal
             MusicSheets.SheetItem(R.drawable.music_artist, getString(R.string.music_act_open_artist), onClick = {
                 c?.let { Ext.go(this, MusicArtistDetailActivity::class.java, "arid" to it.artistId) }
-            }, enabled = c != null),
+            }, enabled = c != null && c.netArtist == null),
             MusicSheets.SheetItem(R.drawable.music_settings_note, getString(R.string.music_act_settings), onClick = {
                 Ext.go(this, MusicSettingsActivity::class.java)
             })
@@ -169,8 +169,8 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         art.variant = c.id.hashCode() % 4
         com.novera.app.util.MusicCover.bind(art, c)
         title.text = c.title
-        artist.text = MusicMockData.artist(c.artistId)?.name ?: getString(R.string.music_unknown_artist)
-        album.text = MusicMockData.album(c.albumId)?.name ?: getString(R.string.music_no_album)
+        artist.text = c.netArtist ?: (MusicMockData.artist(c.artistId)?.name ?: getString(R.string.music_unknown_artist))
+        album.text = c.netAlbum ?: (MusicMockData.album(c.albumId)?.name ?: getString(R.string.music_no_album))
         dur.text = MusicLogic.clockLabel(c.durationSec)
         if (!userSeeking) {
             cur.text = MusicLogic.clockLabel((MusicPlayer.positionMs() / 1000L).toInt())

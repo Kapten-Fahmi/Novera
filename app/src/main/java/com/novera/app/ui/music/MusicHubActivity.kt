@@ -64,7 +64,8 @@ class MusicHubActivity : AppCompatActivity() {
             R.id.qaAlbums to MusicAlbumsActivity::class.java,
             R.id.qaArtists to MusicArtistsActivity::class.java,
             R.id.qaFolders to MusicFoldersActivity::class.java,
-            R.id.qaPlaylists to MusicPlaylistsActivity::class.java
+            R.id.qaPlaylists to MusicPlaylistsActivity::class.java,
+            R.id.qaNet to MusicNetActivity::class.java
         ).forEach { (id, cls) ->
             findViewById<View>(id).setOnClickListener { Ext.go(this, cls) }
         }

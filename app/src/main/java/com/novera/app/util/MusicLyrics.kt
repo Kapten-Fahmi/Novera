@@ -44,9 +44,12 @@ object MusicLyrics {
     /** Sorot baris sedikit lebih awal — lirik tidak terasa telat dari suara (revisi r1.7). */
     private const val PRE_ROLL_MS = 250L
 
-    /** Muat lirik track (async, sekali baca per track — cache proses). cb di thread utama. */
+    /** Muat lirik track (async, sekali baca per track — cache proses). cb di thread utama.
+     *  r1.8: lagu internet (streamUrl) memakai LRCLIB via MusicNet — lirik sinkron sama. */
     fun load(track: MusicTrack?, cb: (Doc?) -> Unit) {
-        if (track == null || track.path.isNullOrBlank()) { cb(null); return }
+        if (track == null) { cb(null); return }
+        if (track.streamUrl != null) { MusicNet.lyrics(track, cb); return }
+        if (track.path.isNullOrBlank()) { cb(null); return }
         val has = synchronized(lock) { cache.containsKey(track.id) }
         if (has) {
             val d = synchronized(lock) { cache[track.id] }

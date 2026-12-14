@@ -22,7 +22,11 @@ data class MusicTrack(
     var favorite: Boolean = false,
     val missingMeta: Boolean = false, // judul berasal dari nama file, artis tidak diketahui
     val unsupported: Boolean = false, // format tidak didapat diputar (keadaan demo)
-    val path: String? = null          // r1.5: lokasi file asli (MediaStore DATA); null = konten demo
+    val path: String? = null,          // r1.5: lokasi file asli (MediaStore DATA); null = konten demo
+    val streamUrl: String? = null,     // r1.8: URL streaming internet (preview iTunes); null = lagu lokal
+    val netArtUrl: String? = null,     // r1.8: URL artwork internet (300x300, cache MusicNet)
+    val netArtist: String? = null,     // r1.8: nama artis internet (di luar MusicMockData.artists)
+    val netAlbum: String? = null       // r1.8: nama album internet
 )
 
 data class MusicAlbum(val id: String, val name: String, val artistId: String, val year: String)

@@ -6,6 +6,11 @@
          File tidak diubah dan tidak dikirim ke mana pun. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Musik internet (r1.8): streaming preview iTunes + lirik LRCLIB, HTTPS saja.
+         WRITE hanya untuk API 24-28 (simpan unduhan ke folder Music publik);
+         API 29+ menulis via MediaStore tanpa izin tambahan. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
         android:name=".NoveraApp"
@@ -77,6 +82,7 @@
         <activity android:name=".ui.music.MusicQueueActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicLyricsActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.music.MusicNetActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.music.MusicWritingAmbienceActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicPickerActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicSettingsActivity" android:exported="false" />

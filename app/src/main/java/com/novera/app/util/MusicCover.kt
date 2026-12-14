@@ -37,7 +37,14 @@ object MusicCover {
 
     /** Ikat cover track ke view MusicArt; fallback gradien tetap tampil sampai bitmap siap. */
     fun bind(art: MusicArt, track: MusicTrack?) {
-        if (track == null || track.path.isNullOrBlank()) { art.setCover(null); return }
+        if (track == null) { art.setCover(null); return }
+        if (track.netArtUrl != null) {  // r1.8: artwork internet via MusicNet (async, cache memori)
+            art.coverKey = track.id
+            art.setCover(null)
+            MusicNet.fetchArt(track) { bm -> if (art.coverKey == track.id) art.setCover(bm) }
+            return
+        }
+        if (track.path.isNullOrBlank()) { art.setCover(null); return }
         val key = track.id
         art.coverKey = key
         val hit = mem.get(key)

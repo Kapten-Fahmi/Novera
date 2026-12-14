@@ -276,6 +276,38 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.8 — Musik Internet: cari & dengarkan pakai kuota, lirik sinkron, unduh
+Fitur lengkap baru atas permintaan pengguna ("tombol lagu dengan internet di Music
+Studio, mencari + mendengarkan dengan kuota + ada lirik, bisa download, menu detail
+dari dashboard home, saat mendengarkan ada lirik + stop + skip"):
+(1) SUMBER JUJUR TANPA API KEY — iTunes Search API (metadata + artwork + previewUrl:
+potongan RESMI 30 detik dari Apple untuk preview) dan LRCLIB lrclib.net (lirik sinkron
+format LRC komunitas — langsung cocok dengan parser MusicLyrics, jadi bar dinamis r1.7,
+layar Lirik, dan Now Playing otomatis sinkron juga untuk lagu internet). Deezer diblokir
+CDN dari sandbox — dipilih iTunes+LRCLIB yang terverifikasi via curl (search, lookup
+batch, dan LRCLIB bahkan menemukan lagu contoh pengguna dengan syncedLyrics=true).
+(2) MusicNet.kt (util) — search(q), popular(), lyrics(track), download(track), art:
+executor tunggal + callback thread utama (pola MusicLyrics.load); artwork via thread
+daemon + LruCache memori; lirik di-cache memori + file cacheDir/netlyrics (hemat kuota,
+tak diulang antar sesi); daftar populer = chart RSS Apple → lookup batch, fallback
+3 preset pencarian; unduhan menulis ke Music/Novera via MediaStore (API 29+) atau
+folder Music publik + MediaScanner (API 24-28) — masuk perpustakaan lokal.
+(3) MusicPlayer — realTrack() sekarang = path lokal ATAU streamUrl; engineStart()
+setDataSource(Uri) untuk streaming; lagu internet tidak masuk riwayat perpustakaan
+lokal (rememberRecent guard). Kontrol stop/skip/antrean/lirik sama persis dengan lagu
+lokal (permintaan "lirik bisa stop dan skip ke lagu selanjutnya" otomatis terpenuhi).
+(4) MusicNetActivity + 3 layout — daftar populer + kotak pencarian + empty/error state
+jujur (cek kuota) + tombol unduh per baris + sheet detail (Putar sekarang / Putar
+berikutnya / Unduh / Lihat Lirik + keterangan sumber). Ketuk baris = putar dengan
+antrean seluruh daftar lalu buka Now Playing.
+(5) ENTRY — tombol globe di dashboard Home (netBtnHome, HomeFragment) dan quick access
+"Internet" di Hub (qaNet, item keenam row quick access); Now Playing menampilkan
+artis/album internet (netArtist/netAlbum di MusicTrack) dan menonaktifkan pintasan
+album/artis yang tak ada di katalog lokal.
+(6) MANIFEST — permission INTERNET + WRITE_EXTERNAL_STORAGE (maxSdk 28) + activity
+terdaftar; HTTPS saja tanpa cleartext. MusicTrack bertambah 4 field nullable
+(streamUrl, netArtUrl, netArtist, netAlbum) — semua default null, model lokal tak berubah.
+
 ### Revisi r1.7.3 — lirik bersih dari stamp, pil naik ke status bar, marquee, transisi halus
 Empat permintaan pengguna pada r1.7.2, semua terbukti lewat screenshot:
 (1) LIRIK "DIBACA" PENUH ANGKA: lagu "Oh My Little Baby Boy" memakai Enhanced LRC

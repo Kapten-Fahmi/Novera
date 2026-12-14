@@ -74,6 +74,19 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.8:** MUSIK INTERNET (permintaan pengguna). Tombol globe di dashboard Home
++ quick access "Internet" di Music Studio → MusicNetActivity: daftar lagu populer
+(chart RSS Apple, fallback preset), kotak pencarian (iTunes Search API), streaming
+preview resmi 30 detik (pakai kuota, MediaPlayer streaming Uri), lirik sinkron
+komunitas (LRCLIB → parser MusicLyrics → bar dinamis/layar Lirik/Now Playing otomatis
+sinkron), unduh ke Music/Novera (MediaStore API 29+ / folder publik API 24-28) masuk
+perpustakaan, sheet detail (putar/putar berikutnya/unduh/lihat lirik), stop & skip via
+Now Playing dan antrean seluruh daftar. MusicNet.kt baru (search/popular/lyrics/
+download/art, cache memori+disk hemat kuota); MusicPlayer realTrack/engineStart
+mendukung streamUrl; MusicTrack +4 field nullable; MusicCover memuat artwork URL;
+permission INTERNET + WRITE_EXTERNAL_STORAGE (maxSdk 28); 3 layout baru;
+MusicNetActivity terdaftar di manifest. Verifikasi: 37 penanda + docs r1.8 di 2 dokumen.
+
 **Revisi r1.7.3:** EMPAT PERMINTAAN r1.7.2. (1) Lirik penuh angka: parser kini
 bersihkan stamp Enhanced LRC `<mm:ss.xxx>` inline + prefix bagian `v1:/Chorus:`
 (MusicLyrics.cleanBody, dipakai jalur LRC & teks polos) — bar, layar Lirik, semua

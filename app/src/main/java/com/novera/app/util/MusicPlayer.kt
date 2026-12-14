@@ -8,6 +8,7 @@ import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.os.Handler
@@ -100,7 +101,9 @@ object MusicPlayer {
         audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     }
 
-    private fun realTrack(t: MusicTrack?) = t != null && !t.path.isNullOrBlank()
+    /** Track nyata = punya path file lokal ATAU URL streaming internet (r1.8). */
+    private fun realTrack(t: MusicTrack?) =
+        t != null && (!t.path.isNullOrBlank() || !t.streamUrl.isNullOrBlank())
 
     // ---------- listener ----------
     fun addListener(l: () -> Unit) { listeners.add(l) }
@@ -319,6 +322,7 @@ object MusicPlayer {
     }
 
     private fun rememberRecent(t: MusicTrack) {
+        if (t.id.startsWith(MusicNet.ID_PREFIX)) return  // r1.8: lagu internet tidak masuk riwayat perpustakaan lokal
         val rec = MusicMockData.recentOrder
         rec.remove(t.id)
         rec.add(0, t.id)
@@ -359,7 +363,9 @@ object MusicPlayer {
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build())
-            mp.setDataSource(t!!.path!!)
+            val stream = t!!.streamUrl
+            if (stream != null) mp.setDataSource(appContext, Uri.parse(stream))  // r1.8: streaming internet (preview)
+            else mp.setDataSource(t.path!!)
             mp.setOnPreparedListener { engineReady = true; applyAudioFx(); tryStart() }
             mp.setOnCompletionListener { handler.post { onCompleted() } }
             mp.setOnErrorListener { _, _, _ -> handler.post { onEngineError() }; true }

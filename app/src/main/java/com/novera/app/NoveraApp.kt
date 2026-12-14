@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.novera.app.data.Flags
 import com.novera.app.util.CrashReporter
 import com.novera.app.util.MusicCover
+import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicOverlay
 import com.novera.app.util.MusicPlayer
 
@@ -19,6 +20,7 @@ class NoveraApp : Application() {
         CrashReporter.install(this)   // hanya build debug: simpan stack trace crash + tampilkan dialog 'Salin' saat dibuka lagi
         MusicPlayer.bindContext(this) // engine playback: konteks untuk audio focus + toast error
         MusicCover.bindContext(this)  // cover art: konteks untuk cache disk
+        MusicNet.bindContext(this)    // musik internet (r1.8): konteks untuk cache lirik LRCLIB
         // Bar dinamis global (r1.7): pil lirik kecil otomatis terpasang di semua layar
         registerActivityLifecycleCallbacks(MusicOverlay)
         val prefs = getSharedPreferences("novera", MODE_PRIVATE)
