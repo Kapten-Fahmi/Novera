@@ -30,6 +30,16 @@ object MusicLyrics {
 
     private val timeTag = Regex("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]")
     private val metaTag = Regex("^\\[(TI|AR|AL|BY|OFFSET):(.*)\\]$")
+    // r1.7.3: Enhanced LRC / A2 — stamp per kata <mm:ss.xxx> DAN penanda bagian
+    // ("v1:", "Chorus:") hidup DI DALAM teks baris; sebelumnya bocor ke pil dinamis
+    // dan layar Lirik sehingga lirik "dibaca" penuh angka menit.
+    private val wordTag = Regex("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
+    // stamp yang LANGSUNG diikuti stamp lain (run duplikat converter) — diruntuhkan
+    // ke satu stamp agar heuristik pemisah kata membaca konteks yang benar.
+    private val stampRun = Regex(wordTag.pattern + "(?=" + wordTag.pattern + ")")
+    private val sectionTag = Regex(
+        "(?i)^\\s*(?:v\\d{1,2}|verse|chorus|bridge|intro|outro|hook)\\d{0,2}\\s*:\\s*")
+    private val doubleSpaces = Regex(" {2,}")
 
     /** Sorot baris sedikit lebih awal — lirik tidak terasa telat dari suara (revisi r1.7). */
     private const val PRE_ROLL_MS = 250L
@@ -67,7 +77,7 @@ object MusicLyrics {
     fun parse(raw: String): Doc {
         val text = raw.replace("\uFEFF", "").replace("\r\n", "\n").replace('\r', '\n')
         if (!timeTag.containsMatchIn(text)) {
-            val plain = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+            val plain = text.split('\n').map { cleanBody(it.trim()) }.filter { it.isNotEmpty() }
             return Doc(false, plain.map { Line(-1L, it) }, "teks")
         }
         var offsetMs = 0L
@@ -84,7 +94,7 @@ object MusicLyrics {
             }
             val tags = timeTag.findAll(line).toList()
             if (tags.isEmpty()) continue
-            val body = line.substring(tags.last().range.last + 1).trim()
+            val body = cleanBody(line.substring(tags.last().range.last + 1))
             if (body.isEmpty()) continue
             for (tg in tags) {
                 val mm = tg.groupValues[1].toLong()
@@ -101,6 +111,31 @@ object MusicLyrics {
         }
         out.sortBy { it.timeMs }
         return if (out.isEmpty()) Doc(false, emptyList(), "teks") else Doc(true, out, "LRC")
+    }
+
+    /** Bersihkan teks satu baris lirik dari Enhanced LRC (A2):
+     *  1) penanda bagian di awal baris (v1:/Verse:/Chorus:/Bridge:/Intro:/Outro/Hook:)
+     *     diganti spasi;
+     *  2) stamp per kata <mm:ss.xxx> dihapus — converter menjaga spasi antar kata di
+     *     sumber, dan stamp yang MENEMPEL di antara huruf adalah suku kata karaoke
+     *     ("lit<00:07.5>tle" = "little") sehingga default-nya digabung tanpa spasi;
+     *  3) kecuali ketika kiri berakhir vokal/y dan kanan mulai konsonan — itu dua kata
+     *     yang tertempel converter ("baby<st>boy" → "baby boy").
+     *  Lagu tanpa angka tampil tanpa angka; judul juga tidak terpengaruh. */
+    private fun cleanBody(s: String): String {
+        val afterTags = stampRun.replace(sectionTag.replace(s, " "), "")
+        val sb = StringBuilder()
+        var i = 0
+        for (m in wordTag.findAll(afterTags)) {
+            sb.append(afterTags.substring(i, m.range.first))
+            val left = if (m.range.first > 0) afterTags[m.range.first - 1] else ' '
+            val right = if (m.range.last + 1 < afterTags.length) afterTags[m.range.last + 1] else ' '
+            val splitsWords = left in "aeiouyAEIOUY" && right.isLetter() && right !in "aeiouyAEIOUY"
+            if (splitsWords) sb.append(' ')
+            i = m.range.last + 1
+        }
+        sb.append(afterTags.substring(i))
+        return doubleSpaces.replace(sb.toString(), " ").trim()
     }
 
     private fun readFor(t: MusicTrack): Doc? {

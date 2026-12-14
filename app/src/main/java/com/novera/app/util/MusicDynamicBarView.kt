@@ -1,5 +1,7 @@
 package com.novera.app.util
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
@@ -12,6 +14,7 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
@@ -36,6 +39,11 @@ import com.novera.app.ui.music.MusicNowPlayingActivity
  * - r1.7.2: setLine kini BENAR-BENAR meng-assign text — sebelumnya string hanya
  *   disimpan ke lineText sehingga pil tampil kosong seperti titik hitam; posisi pil
  *   kini dari inset status bar perangkat (bukan identifier yang bisa gagal) + 10dp.
+ * - r1.7.3: (1) teks bersih — stamp Enhanced LRC dihapus di parser MusicLyrics;
+ *   (2) marquee: teks yang kepanjangan (judul ATAU lirik) berjalan pelan, bukan
+ *   terpotong; (3) transisi antar-baris dua fase — baris lama naik+pudar 120 ms,
+ *   baris baru naik dari bawah 220 ms (DecelerateInterpolator); (4) pil ditempel ke
+ *   decorView (koordinat window) sehingga tidak lagi terdorong dobel oleh status bar.
  */
 class MusicDynamicBarView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -63,8 +71,12 @@ class MusicDynamicBarView @JvmOverloads constructor(
         textSize = 11.5f
         setTextColor(ContextCompat.getColor(context, R.color.gold_text))
         gravity = Gravity.CENTER
-        maxLines = 1
-        ellipsize = TextUtils.TruncateAt.END
+        // r1.7.3: marquee — teks yang melebihi lebar pil berjalan pelan terus-menerus
+        // (judul panjang seperti di video pengguna). Butuh single-line + selected.
+        setSingleLine(true)
+        ellipsize = TextUtils.TruncateAt.MARQUEE
+        marqueeRepeatLimit = -1
+        isSelected = true
         setTypeface(typeface, Typeface.BOLD)
         setPadding((14 * d).toInt(), (4 * d).toInt(), (14 * d).toInt(), (4 * d).toInt())
         maxWidth = (resources.displayMetrics.widthPixels * 0.72f).toInt()
@@ -114,24 +126,60 @@ class MusicDynamicBarView @JvmOverloads constructor(
             val idx = MusicLyrics.currentLine(doc, MusicPlayer.positionMs())
             if (idx >= 0) doc.lines[idx].text else null
         } else null
-        setLine(text ?: boundTitle)
+        // outPhase: hanya jika pil memang sedang tampil (baris baru menggantikan baris
+        // lama); saat pil baru muncul dari GONE cukup animasi masuk.
+        setLine(text ?: boundTitle, visibility == View.VISIBLE)
         if (visibility != View.VISIBLE) visibility = View.VISIBLE
     }
 
-    private fun setLine(newText: String) {
+    /** r1.7.3: transisi antar-baris DUA FASE — baris lama naik+pudar (120 ms, fase
+     *  keluar), lalu baris baru naik dari bawah+jelas (220 ms, masuk, Decelerate).
+     *  outPhase=false: pil baru saja muncul → langsung animasi masuk saja. */
+    private fun setLine(newText: String, outPhase: Boolean) {
         if (newText == lineText) return
         lineText = newText
-        // r1.7.2: teks lirik/judul kini benar-benar ditampilkan di pil (sebelumnya
-        // hanya disimpan ke lineText + animasi alpha — pil kosong = "titik hitam").
-        text = newText
         lineAnim?.cancel()
-        val a = ValueAnimator.ofFloat(0f, 1f).setDuration(220)
-        a.interpolator = DecelerateInterpolator()
-        a.addUpdateListener { an ->
-            animFraction = an.animatedValue as Float
-            alpha = 0.4f + 0.6f * animFraction
+        val d = resources.displayMetrics.density
+        if (!outPhase) {
+            text = newText
+            translationY = 8f * d
+            alpha = 0f
+            val a = ValueAnimator.ofFloat(0f, 1f).setDuration(240)
+            a.interpolator = DecelerateInterpolator()
+            a.addUpdateListener { an ->
+                animFraction = an.animatedValue as Float
+                alpha = animFraction
+                translationY = 8f * d * (1f - animFraction)
+            }
+            a.start()
+            lineAnim = a
+            return
         }
-        a.start()
-        lineAnim = a
+        val out = ValueAnimator.ofFloat(0f, 1f).setDuration(120)
+        out.interpolator = AccelerateInterpolator()
+        out.addUpdateListener { an ->
+            animFraction = an.animatedValue as Float
+            alpha = 1f - animFraction
+            translationY = -6f * d * animFraction
+        }
+        out.addListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) {
+                if (!running) return
+                text = newText
+                translationY = 7f * d
+                alpha = 0f
+                val a = ValueAnimator.ofFloat(0f, 1f).setDuration(220)
+                a.interpolator = DecelerateInterpolator()
+                a.addUpdateListener { an ->
+                    animFraction = an.animatedValue as Float
+                    alpha = animFraction
+                    translationY = 7f * d * (1f - animFraction)
+                }
+                a.start()
+                lineAnim = a
+            }
+        })
+        out.start()
+        lineAnim = out
     }
 }

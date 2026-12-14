@@ -276,6 +276,32 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.7.3 — lirik bersih dari stamp, pil naik ke status bar, marquee, transisi halus
+Empat permintaan pengguna pada r1.7.2, semua terbukti lewat screenshot:
+(1) LIRIK "DIBACA" PENUH ANGKA: lagu "Oh My Little Baby Boy" memakai Enhanced LRC
+(A2 extension) — stamp per kata `<mm:ss.xxx>` inline + penanda bagian `v1:` hidup DI
+DALAM teks baris. Parser hanya menangkap stamp `[...]` di awal baris, jadi seluruh
+stamp inline bocor ke pil dinamis dan layar Lirik. Fix: `MusicLyrics.cleanBody` —
+hapus `<mm:ss(.xxx)>` mana pun (wordTag, run duplikat diruntuhkan dulu via stampRun),
+penanda bagian di awal baris (v1/V.., Verse/Chorus/Bridge/Intro/Outro/Hook —
+sectionTag), rapikan spasi ganda. Stamp dihapus TANPA spasi (converter menjaga spasi
+antar kata di sumber; stamp menempel di antara SUKU KATA karaoke "lit|tle" →
+"little"), kecuali kiri berakhir vokal/y dan kanan mulai konsonan → sisipkan spasi
+("baby|boy" → "baby boy"). Dipakai di jalur LRC sinkron DAN teks polos. Perbaikan di
+level parser → bar dinamis, layar Lirik, dan konsumen lain otomatis bersih; lagu tanpa
+angka tampil tanpa angka. Diuji terhadap 7 baris nyata dari screenshot pengguna.
+(2) PIL "NAIKAN LAGI": akar masalahnya pil ditempel ke android.R.id.content yang pada
+activity non-edge-to-edge SUDAH bergeser di bawah status bar → topMargin inset+10dp
+terukur dobel. Fix: ditempel ke `window.decorView` (koordinat window absolut, konsisten
+untuk edge-to-edge maupun tidak) + 3dp di bawah inset — paling atas, tidak mentok.
+(3) JUDUL KEPANJANGAN BERJALAN: pil kini single-line + ellipsize MARQUEE +
+marqueeRepeatLimit infinite + isSelected — teks yang melebihi lebar pil berjalan pelan
+seperti di video pengguna (berlaku untuk judul DAN lirik panjang).
+(4) TRANSISI ANTAR-BARIS HALUS: setLine dua fase — baris lama naik 6dp + pudar (120 ms,
+Accelerate), baris baru naik dari 7dp di bawah + jelas (220 ms, Decelerate); saat pil
+baru muncul dari GONE hanya animasi masuk. Guard `running` mencegah animasi melanjut
+setelah pil dilepas dari window.
+
 ### Revisi r1.7.2 — empat bug lapangan: bar titik, posisi pil, layar terbelah, scroll lompat
 Empat laporan pengguna pada r1.7.1, semua terkonfirmasi lewat screenshot + kode:
 (1) PIL BAR DINAMIS KOSONG ("seperti titik"): `MusicDynamicBarView.setLine` hanya

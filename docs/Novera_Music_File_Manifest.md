@@ -74,6 +74,14 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.7.3:** EMPAT PERMINTAAN r1.7.2. (1) Lirik penuh angka: parser kini
+bersihkan stamp Enhanced LRC `<mm:ss.xxx>` inline + prefix bagian `v1:/Chorus:`
+(MusicLyrics.cleanBody, dipakai jalur LRC & teks polos) — bar, layar Lirik, semua
+konsumen otomatis bersih. (2) Pil naik: ditempel ke decorView (koordinat window,
+tidak dobel) + 3dp di bawah status bar. (3) Marquee: teks kepanjangan berjalan pelan
+(single-line + MARQUEE + infinite + selected). (4) Transisi antar-baris dua fase
+(slide naik + fade, 120/220 ms). Verifikasi: 26 penanda + docs r1.7.3 di 2 dokumen.
+
 **Revisi r1.7.2:** EMPAT BUG LAPANGAN r1.7.1. (1) Pil bar dinamis kosong ("titik"):
 setLine tidak pernah meng-assign `text` — kini lirik/judul tampil. (2) Posisi pil:
 inset status bar dari rootWindowInsets (fallback identifier) + 10dp — paling atas

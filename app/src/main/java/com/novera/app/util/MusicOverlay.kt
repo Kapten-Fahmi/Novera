@@ -16,8 +16,9 @@ import com.novera.app.ui.music.MusicNowPlayingActivity
  *
  * Mekanisme: ActivityLifecycleCallbacks yang didaftarkan di NoveraApp.onCreate.
  * Setiap Activity saat resumed mendapat satu pil lirik kecil di paling atas tengah
- * (di bawah status bar); saat paused/destroyed pil dilepas. Isi pil (lirik berjalan)
- * dikelola sendiri oleh MusicDynamicBarView — objek ini hanya menempel/melepas.
+ * (3dp di bawah status bar, diukur dari decorView — r1.7.3); saat paused/destroyed
+ * pil dilepas. Isi pil (lirik berjalan) dikelola sendiri oleh MusicDynamicBarView —
+ * objek ini hanya menempel/melepas.
  * Disembunyikan di Now Playing & Lirik (keduanya sudah menampilkan lirik penuh).
  */
 object MusicOverlay : Application.ActivityLifecycleCallbacks {
@@ -27,15 +28,19 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
     private fun attach(activity: Activity) {
         detach()
         if (activity is MusicNowPlayingActivity || activity is MusicLyricsActivity) return
-        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        // r1.7.3: ditempel ke decorView (KOORDINAT WINDOW). Sebelumnya ke android.R.id.content:
+        // pada activity non-edge-to-edge konten sudah bergeser di bawah status bar, sehingga
+        // topMargin inset+10dp terukur dobel dan pil tampak terlalu rendah (minta pengguna:
+        // "naikan lagi"). Sekarang 3dp di bawah status bar — paling atas, tidak mentok.
+        val root = activity.window.decorView as? ViewGroup ?: return
         val d = activity.resources.displayMetrics.density
         val b = MusicDynamicBarView(activity)
-        content.addView(b, FrameLayout.LayoutParams(
+        root.addView(b, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
         ).apply {
-            topMargin = (10 * d).toInt() + statusBarHeight(activity)
+            topMargin = (3 * d).toInt() + statusBarHeight(activity)
             leftMargin = (16 * d).toInt()
             rightMargin = (16 * d).toInt()
         })
@@ -48,10 +53,9 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
         bar = null
     }
 
-    /** r1.7.2: inset status bar dari rootWindowInsets (akurat di semua perangkat,
-     *  termasuk punch-hole/notch) dengan fallback identifier sistem; sebelumnya hanya
-     *  identifier yang bisa gagal → pil mendarat menimpa konten, bukan paling atas.
-     *  Jarak +10dp agar tidak menempel mentok ke tepi status bar. */
+    /** r1.7.2/r1.7.3: inset status bar dari rootWindowInsets (akurat di semua perangkat,
+     *  termasuk punch-hole/notch) dengan fallback identifier sistem. Dipakai oleh attach()
+     *  yang kini mengukur dari decorView — 3dp di bawah status bar, tidak mentok. */
     @Suppress("DEPRECATION")
     private fun statusBarHeight(activity: Activity): Int {
         var h = 0
