@@ -35,7 +35,6 @@ class MusicHubActivity : AppCompatActivity() {
 
     private val listener = { if (!isFinishing) render() }
     private var writeListener: (() -> Unit)? = null
-    private var dynBar: com.novera.app.util.MusicDynamicBarView? = null
     private val RC_AUDIO = 4701
     private val uiHandler = Handler(Looper.getMainLooper())
     private val pendingRescan = Runnable {
@@ -78,13 +77,8 @@ class MusicHubActivity : AppCompatActivity() {
             Ext.go(this, MusicNowPlayingActivity::class.java)
         }
         writeListener = { if (!isFinishing) renderWritingCard() }
-        // Overlay "Bar dinamis" di atas-tengah (r1.6): bar animasi + lirik berjalan
-        dynBar = com.novera.app.util.MusicDynamicBarView(this)
-        findViewById<android.view.ViewGroup>(android.R.id.content).addView(dynBar,
-            android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64),
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = dp(60); leftMargin = dp(22); rightMargin = dp(22)
-            })
+        // r1.7: bar dinamis tidak lagi ditempel per-layar — MusicOverlay memasang
+        // pil lirik kecil GLOBAL di semua Activity (NoveraApp.registerActivityLifecycleCallbacks).
     }
 
     override fun onStart() {
@@ -201,41 +195,33 @@ class MusicHubActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        dynBar?.let { bar ->
-            val cur = MusicPlayer.current
-            val show = MusicMockData.prefDynamicBar && cur != null
-            bar.visibility = if (show) View.VISIBLE else View.GONE
-            if (show && cur != null) {
-                bar.bindTrack(cur)
-                bar.refresh(MusicPlayer.positionSec, cur.title)
-            }
-        }
         val state = MusicLogic.hubState(MusicFlags.permission, MusicFlags.scan,
             MusicMockData.tracks.size, MusicFlags.demoFailScan)
         val stateBox = findViewById<ViewGroup>(R.id.hubState)
         val content = findViewById<View>(R.id.hubContent)
+        // r1.7: kedua kontainer saling eksklusif — akar bug layar kosong sebelumnya adalah
+        // hubState match_parent memakan seluruh tinggi sehingga hubContent berukuran 0.
+        stateBox.visibility = View.VISIBLE
+        content.visibility = View.GONE
         when (state) {
             MusicLogic.HubState.PERMISSION_GATE -> {
-                content.visibility = View.GONE
                 renderGate(stateBox)
             }
             MusicLogic.HubState.SCANNING -> {
-                content.visibility = View.GONE
                 States.show(stateBox, States.loading(this, getString(R.string.music_scan_loading)))
             }
             MusicLogic.HubState.SCAN_FAILED -> {
-                content.visibility = View.GONE
                 States.show(stateBox, States.error(this, getString(R.string.music_scan_failed_title),
                     getString(R.string.music_scan_failed_body)) {
                     autoScan(quiet = false)
                 })
             }
             MusicLogic.HubState.EMPTY_LIBRARY -> {
-                content.visibility = View.GONE
                 renderEmpty(stateBox)
             }
             MusicLogic.HubState.CONTENT -> {
                 stateBox.removeAllViews()
+                stateBox.visibility = View.GONE
                 content.visibility = View.VISIBLE
                 renderContent()
             }

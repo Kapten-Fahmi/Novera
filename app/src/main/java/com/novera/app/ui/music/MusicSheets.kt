@@ -1,6 +1,7 @@
 package com.novera.app.ui.music
 
 import android.app.Activity
+import android.graphics.Typeface
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -10,7 +11,9 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.novera.app.R
 import com.novera.app.data.MusicAlbum
@@ -438,6 +441,90 @@ object MusicSheets {
         show(activity, R.layout.sheet_music_permission) { v, sheet ->
             v.findViewById<Button>(R.id.btnPermAllow).setOnClickListener { sheet.dismiss(); onAllow() }
             v.findViewById<Button>(R.id.btnPermLater).setOnClickListener { sheet.dismiss(); onLater() }
+        }
+    }
+
+    // ---------- Efek Audio (r1.7): kecepatan, nada, mode suara, kunci hubungkan ----------
+    fun audioFxSheet(activity: Activity) {
+        show(activity, R.layout.sheet_music_fx) { v, _ ->
+            val speedVal = v.findViewById<TextView>(R.id.fxSpeedVal)
+            val pitchVal = v.findViewById<TextView>(R.id.fxPitchVal)
+            val sbSpeed = v.findViewById<SeekBar>(R.id.fxSpeedSeek)
+            val sbPitch = v.findViewById<SeekBar>(R.id.fxPitchSeek)
+            val link = v.findViewById<SwitchCompat>(R.id.fxLink)
+            fun speedText(f: Float): String = String.format(java.util.Locale.US, "%.2fx", f)
+            fun semiText(s: Int): String =
+                (if (s > 0) "+" else "") + s + " " + activity.getString(R.string.music_fx_unit_semi)
+            sbSpeed.max = 150
+            sbSpeed.progress = ((MusicPlayer.speed * 100f).toInt() - 50).coerceIn(0, 150)
+            speedVal.text = speedText(MusicPlayer.speed)
+            sbPitch.max = 12
+            sbPitch.progress = MusicPlayer.pitchSemi + 6
+            pitchVal.text = semiText(MusicPlayer.pitchSemi)
+            link.isChecked = MusicPlayer.linkFx
+            sbSpeed.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    val spd = (p + 50) / 100f
+                    if (MusicPlayer.linkFx) {
+                        val semi = Math.round((spd - 1f) * 6f).toInt().coerceIn(-6, 6)
+                        if (semi != MusicPlayer.pitchSemi) {
+                            MusicPlayer.setPitchSemi(semi)
+                            sbPitch.progress = semi + 6
+                            pitchVal.text = semiText(semi)
+                        }
+                    }
+                    MusicPlayer.setSpeed(spd)
+                    speedVal.text = speedText(spd)
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+            sbPitch.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    val semi = p - 6
+                    if (MusicPlayer.linkFx) {
+                        val spd = (1f + semi / 6f).coerceIn(0.5f, 2f)
+                        if (Math.abs(spd - MusicPlayer.speed) > 0.004f) {
+                            MusicPlayer.setSpeed(spd)
+                            sbSpeed.progress = ((spd * 100f).toInt() - 50).coerceIn(0, 150)
+                            speedVal.text = speedText(spd)
+                        }
+                    }
+                    MusicPlayer.setPitchSemi(semi)
+                    pitchVal.text = semiText(semi)
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+            link.setOnCheckedChangeListener { _, checked -> MusicPlayer.linkFx = checked }
+            // chip mode suara (Equalizer nyata untuk lagu perangkat)
+            val chips = v.findViewById<LinearLayout>(R.id.fxModeChips)
+            val modes = listOf(
+                R.string.music_fx_mode_flat, R.string.music_fx_mode_vocal,
+                R.string.music_fx_mode_bass, R.string.music_fx_mode_treble)
+            fun paintChips() {
+                for (j in 0 until chips.childCount) {
+                    val c = chips.getChildAt(j) as TextView
+                    c.setTextColor(activity.getColor(
+                        if (j == MusicPlayer.soundMode) R.color.gold_text else R.color.text_secondary))
+                }
+            }
+            modes.forEachIndexed { i, res ->
+                val t = TextView(activity)
+                t.text = activity.getString(res)
+                t.setPadding(13.dp(activity), 6.dp(activity), 13.dp(activity), 6.dp(activity))
+                t.gravity = Gravity.CENTER; t.textSize = 13f
+                t.setTypeface(t.typeface, Typeface.BOLD)
+                t.setBackgroundResource(R.drawable.bg_chip)
+                t.setOnClickListener { MusicPlayer.setSoundMode(i); paintChips() }
+                chips.addView(t, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, (34).dp(activity)).apply {
+                    rightMargin = 8.dp(activity)
+                })
+            }
+            paintChips()
         }
     }
 

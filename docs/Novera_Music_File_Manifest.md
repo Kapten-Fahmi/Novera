@@ -60,7 +60,7 @@ ENGINEERING_HANDOFF.md, workflow CI.
 | layout/view_music_mini_player.xml | mini player host |
 | layout/activity_music_*.xml (16) | hub, songs, albums, album_detail, artists, artist_detail, folders, folder_detail, playlists, playlist_detail, playlist_edit, now_playing, queue, search, writing_ambience, picker |
 | layout/activity_music_permission.xml | gate izin 4 keadaan |
-| layout/sheet_music_*.xml (10) | track_actions, album_actions, playlist_actions, queue_actions, sort_filter, sleep_timer, editor_panel, scan, track_details, permission |
+| layout/sheet_music_*.xml (11) | track_actions, album_actions, playlist_actions, queue_actions, sort_filter, sleep_timer, editor_panel, scan, track_details, permission, fx |
 | layout/item_music_*.xml (8) | track, track_small, album, artist, folder, playlist, queue, search_result |
 | drawable/music_*.xml (20) | 19 ikon (note, album, artist, playlist, folder, library, play, pause, skip_prev/next, shuffle, repeat, repeat_one, queue, timer, heart(+filled), hub, settings_note, edit) + 1 ikon edit |
 | drawable/bg_music_*.xml (5) | seek (layer-list), play_fab, ctrl, ctrl_on, mini |
@@ -70,9 +70,37 @@ ENGINEERING_HANDOFF.md, workflow CI.
 | Path | Perubahan |
 |---|---|
 | tools/static_audit.py | Diubah: +`thumb`, `thumbOffset` ke ANDROID_ATTR_OK (atribut resmi SeekBar, diverifikasi ke dokumentasi — prosedur bawaan alat). Pulihkan entri `thumbTint` APP_ATTR_OK yang sempat tertimpa saat penyuntingan (netral terhadap baseline r5) |
+| tools/unresolved_scan.py | Diubah (r1.7): +`maxWidth` (TextView.setMaxWidth) & +`cornerRadius` (GradientDrawable.setCornerRadius) ke INHERITED — keduanya API Android resmi yang dipakai MusicDynamicBarView baru; sebelumnya salah dilaporkan identifier tak dideklarasikan (false positive) |
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.7:** LIMA BUG LAPANGAN + BAR GLOBAL + PANEL EFEK. (1) Ganti lagu di picker
+"Pilih untuk Menulis" kini LANGSUNG memanggil MusicPlayer.play (sebelumnya hanya
+menyimpan lastWritingTrackId — lagu A tidak pernah berganti ke B; pengguna harus stop
+manual). (2) Skip manual next/prev SELALU berpindah: ensureSkipQueue mengisi antrean
+dari perpustakaan bila antrean ≤1 lagu + wrap-around ujung antrean (auto-advance tetap
+mengikuti aturan repeat). (3) Lirik telat → MusicPlayer.positionMs() presisi
+(MediaPlayer currentPosition langsung; demo: anchor elapsedRealtime × kecepatan),
+ticker 1 Hz → 4 Hz, pre-roll 250 ms di MusicLyrics.currentLine; Now Playing & layar
+Lirik memakai positionMs. (4) Hub blank ROOT CAUSE KEDUA (selain crash r1.6):
+activity_music_hub.xml — hubState & hubContent sama-sama match_parent dalam LinearLayout
+vertikal → hubContent tinggi 0 → layar kosong total di state CONTENT (setelah izin +
+pindai sukses); fix 0dp+weight=1 + visibilitas eksklusif. (5) Separuh atas picker
+kosong: pickerState & rvPicker sama-sama weight 1 → area state kosong mengambil 50%
+layar; kini state GONE bila daftar tampil. BAR DINAMIS DIRANCANG ULANG (permintaan):
+pil kecil HANYA lirik, paling atas tengah (di bawah status bar), tampil GLOBAL di semua
+Activity via MusicOverlay baru (ActivityLifecycleCallbacks, didaftarkan di NoveraApp;
+suplai konten oleh MusicDynamicBarView yang mengetik sendiri 250 ms); disembunyikan di
+Now Playing & Lirik; ketuk → Now Playing; bar inline r1.6 di Hub/NP dihapus. PANEL EFEK
+BARU (tombol "Efek Audio" di Now Playing, sheet_music_fx): Kecepatan 0.50–2.00x
+(PlaybackParams.setSpeed), Nada −6..+6 semitone (PlaybackParams.setPitch — keberadaan
+API diverifikasi ke dokumentasi sebelum dipakai), Kunci hubungkan (menggeser kecepatan
+ikut menggeser nada dan sebaliknya), Mode suara Datar/Vokal/Bass/Treble (Equalizer +
+BassBoost nyata pada audioSessionId engine; bass = penguatan sub + BassBoost 800).
+Efek diterapkan ulang tiap engine baru (setOnPreparedListener → applyAudioFx); track
+demo mengikuti kecepatan pada simulasi (EQ/pitch no-op — jujur). CI: setup-java v4→v5
+di ketiga workflow (checkout@v4 dan catatan Node 20/Gradle Wrapper adalah warning
+informatif, dibiarkan). File baru: util/MusicOverlay.kt, layout/sheet_music_fx.xml.
 **Revisi r1.6:** CRASH FIX — MusicArt.onSizeChanged ArrayIndexOutOfBoundsException
 (index -1/-2): id hasil pemindaian nyata ber-hashCode negatif, `hashCode() % 4` → index
 palet negatif saat layout (Hub Music Studio tampil KOSONG total; Writing Ambience selamat

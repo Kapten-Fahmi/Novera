@@ -238,6 +238,44 @@ skip kelas abstract; uji negatif 2/2). Sapu menyeluruh hasil: LULUS — 368 stri
 41 color (termasuk ColorStateList di res/color: chip_text, nav_item), 145 drawable,
 91 layout, 531 id, 51 activity, XML valid, 0 duplikat values.
 
+### Revisi r1.7 — lima bug lapangan + bar dinamis global kecil + panel Efek Audio
+Laporan lapangan r1.6 (4 screenshot) mengungkap LIMA akar berbeda. (1) "Ganti lagu A→B
+di Bab tidak bisa": MusicPickerActivity MODE_WRITING_TRACK hanya menyimpan
+lastWritingTrackId tanpa memanggil MusicPlayer.play — pengguna harus buka Now Playing,
+tekan silang, baru pilih lagu. Kini memilih lagu/playlist LANGSUNG memindahkan
+pemutaran (queue = seluruh perpustakaan / lagu playlist). (2) "Next malah berhenti":
+step() dengan antrean 1 lagu langsung stop. Kini skip manual (next/prev) SELALU
+berpindah — ensureSkipQueue mengisi antrean dari perpustakaan bila ≤1 lagu dan ujung
+antrean berputar; maju otomatis di akhir lagu tetap menghormati repeat. (3) "Lirik
+telat": posisi hanya di-refresh 1 Hz dan dibulatkan detik. Kini MusicPlayer.positionMs()
+— engine nyata membaca currentPosition saat diminta (presisi penuh), demo memakai
+anchor elapsedRealtime × kecepatan; ticker 250 ms; MusicLyrics.currentLine ber-pre-roll
+250 ms; Now Playing & layar Lirik memakai ms. (4) "Studio music kosong" — ROOT CAUSE
+KEDUA layar kosong (r1.6 sudah benar memperbaiki crash MusicArt, tapi ada bug layout
+terpisah): activity_music_hub.xml menyusun hubState (FrameLayout) DAN hubContent
+(NestedScrollView) sama-sama layout_height="match_parent" dalam LinearLayout vertikal →
+hubContent selalu tinggi 0 → state CONTENT (izin + pindai sukses) merender layar kosong;
+fix: 0dp + weight=1 + visibilitas eksklusif di render(). (5) "Bagian atas picker
+kosong": pickerState & rvPicker sama-sama weight 1 → FrameLayout state yang kosong
+mengambil separuh layar; kini state GONE bila daftar tampil. BAR DINAMIS (permintaan
+"kecil, di paling atas tengah, hanya menampilkan lirik, tetap ada saat menulis/
+menjelajah kecuali dimatikan"): MusicDynamicBarView dirancang ulang menjadi TextView
+pil kecil (teks lirik 11.5sp, lebar maks 72% layar, fallback judul) yang mengetik
+sendiri 250 ms; dipasang GLOBAL oleh MusicOverlay (baru, ActivityLifecycleCallbacks di
+NoveraApp) di setiap Activity kecuali Now Playing & Lirik; ketuk membuka Now Playing;
+bar besar r1.6 di Hub/NP dihapus; saklar tetap di Pengaturan & tombol NP. PANEL EFEK
+(permintaan "atur kecepatan lambat–cepat, nada, suara/vokal, kunci agar connect"):
+tombol "Efek Audio" di Now Playing membuka sheet_music_fx — Kecepatan 0.50–2.00x via
+PlaybackParams.setSpeed (API 23; minSdk 24 aman), Nada −6..+6 semitone via
+PlaybackParams.setPitch (keberadaan metode DIVERIFIKASI ke dokumentasi sebelum
+dipakai), Kunci hubungkan (speed ↔ pitch saling mengikuti), Mode suara
+Datar/Vokal/Bass/Treble via Equalizer + BassBoost nyata pada audioSessionId engine
+(penguatan pita per frekuensi tengah; Bass = sub +5000 mdB + BassBoost 800).
+Efek diterapkan ulang pada setiap engine baru; track demo mengikuti kecepatan pada
+simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@v4 dan
+catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
+Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
+
 ### Revisi r1.6 — fix crash MusicArt + cover asli + lirik sinkron + bar dinamis
 Crash lapangan (dua stack, index -1 dan -2): MusicArt.onSizeChanged mengindeks palet
 dengan `variant % 4`; variant diisi `id.hashCode() % 4` di ~25 titik — id MediaStore asli

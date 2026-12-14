@@ -1,0 +1,68 @@
+package com.novera.app.util
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.novera.app.ui.music.MusicLyricsActivity
+import com.novera.app.ui.music.MusicNowPlayingActivity
+
+/**
+ * MusicOverlay (r1.7) — pemasang GLOBAL "Bar dinamis".
+ *
+ * Revisi pengguna: bar dinamis harus TETAP ADA di semua layar Novera (menulis cerita,
+ * menjelajah aplikasi) sampai dimatikan — bukan hanya di Hub/Now Playing.
+ *
+ * Mekanisme: ActivityLifecycleCallbacks yang didaftarkan di NoveraApp.onCreate.
+ * Setiap Activity saat resumed mendapat satu pil lirik kecil di paling atas tengah
+ * (di bawah status bar); saat paused/destroyed pil dilepas. Isi pil (lirik berjalan)
+ * dikelola sendiri oleh MusicDynamicBarView — objek ini hanya menempel/melepas.
+ * Disembunyikan di Now Playing & Lirik (keduanya sudah menampilkan lirik penuh).
+ */
+object MusicOverlay : Application.ActivityLifecycleCallbacks {
+
+    private var bar: MusicDynamicBarView? = null
+
+    private fun attach(activity: Activity) {
+        detach()
+        if (activity is MusicNowPlayingActivity || activity is MusicLyricsActivity) return
+        val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val d = activity.resources.displayMetrics.density
+        val b = MusicDynamicBarView(activity)
+        content.addView(b, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+        ).apply {
+            topMargin = (8 * d).toInt() + statusBarHeight(activity)
+            leftMargin = (16 * d).toInt()
+            rightMargin = (16 * d).toInt()
+        })
+        bar = b
+    }
+
+    private fun detach() {
+        val b = bar ?: return
+        (b.parent as? ViewGroup)?.removeView(b)
+        bar = null
+    }
+
+    private fun statusBarHeight(activity: Activity): Int = try {
+        val id = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) activity.resources.getDimensionPixelSize(id) else 0
+    } catch (t: Throwable) {
+        0
+    }
+
+    private fun mine(activity: Activity): Boolean =
+        bar?.context === activity
+
+    override fun onActivityResumed(activity: Activity) { attach(activity) }
+    override fun onActivityPaused(activity: Activity) { if (mine(activity)) detach() }
+    override fun onActivityDestroyed(activity: Activity) { if (mine(activity)) detach() }
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+    override fun onActivityStarted(activity: Activity) {}
+    override fun onActivityStopped(activity: Activity) {}
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+}

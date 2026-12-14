@@ -5,7 +5,11 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.PlaybackParams
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
 import android.os.Build
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -44,6 +48,24 @@ object MusicPlayer {
     private var focusRequest: AudioFocusRequest? = null
     private var focusHeld = false
 
+    // ---------- efek audio (r1.7) ----------
+    /** Kecepatan 0.5x..2.0x — nyata untuk lagu perangkat (PlaybackParams.setSpeed). */
+    var speed: Float = 1f
+        private set
+    /** Nada dalam semitone −6..+6 — nyata untuk lagu perangkat (PlaybackParams.setPitch). */
+    var pitchSemi: Int = 0
+        private set
+    /** Mode suara: 0 Datar, 1 Vokal, 2 Bass, 3 Treble (Equalizer nyata). */
+    var soundMode: Int = 0
+        private set
+    /** Kunci hubungkan: menggeser kecepatan ikut menggeser nada (dan sebaliknya). */
+    var linkFx: Boolean = false
+    private var eq: Equalizer? = null
+    private var bass: BassBoost? = null
+    // anchor posisi simulasi (track demo tanpa file): presisi ms berbasis waktu nyata
+    private var anchorReal = 0L
+    private var anchorPosMs = 0L
+
     /** Pesan error playback nyata terakhir (null = tidak ada). */
     var lastError: String? = null
         private set
@@ -60,6 +82,17 @@ object MusicPlayer {
 
     val current: MusicTrack? get() = queue.getOrNull(index)
     val hasTrack: Boolean get() = current != null
+
+    /** Posisi presisi (ms): engine nyata = currentPosition; demo = simulasi berbasis anchor. */
+    fun positionMs(): Long {
+        val c = current ?: return 0L
+        if (realTrack(c)) {
+            engine?.let { p -> try { return p.currentPosition.toLong() } catch (t: Throwable) {} }
+            return positionSec * 1000L
+        }
+        val add = if (playing) ((SystemClock.elapsedRealtime() - anchorReal) * speed).toLong() else 0L
+        return (anchorPosMs + add).coerceIn(0L, c.durationSec * 1000L)
+    }
 
     /** Ikat konteks aplikasi (dipanggil NoveraApp.onCreate) — untuk toast error jujur. */
     fun bindContext(ctx: Context) {
@@ -81,6 +114,7 @@ object MusicPlayer {
         val i = newQueue.indexOfFirst { it.id == track.id }
         index = if (i >= 0) i else 0
         positionSec = 0
+        resetAnchor(0L)
         playing = true
         lastError = null
         engineStart()
@@ -91,21 +125,39 @@ object MusicPlayer {
 
     fun toggle() {
         val c = current ?: return
+        if (playing) resetAnchor(positionMs())   // bekukan posisi simulasi saat menjeda
         playing = !playing
         if (realTrack(c)) {
             if (playing) { requestFocus(); tryStart() }
             else { engine?.let { p -> try { p.pause() } catch (t: Throwable) {} } }
         }
-        if (playing) startTicker() else stopTicker()
+        if (playing) { resetAnchor(anchorPosMs); startTicker() } else stopTicker()
         broadcast()
     }
 
-    fun next() { step(+1) }
-    fun prev() { if (positionSec > 5) seekTo(0) else step(-1) }
+    /** Skip manual SELALU berpindah: antrean <=1 diisi dari perpustakaan, ujung antrean berputar. */
+    fun next() { ensureSkipQueue(); step(+1, manual = true) }
+    fun prev() {
+        if (positionSec > 5) { seekTo(0); return }
+        ensureSkipQueue(); step(-1, manual = true)
+    }
+
+    private fun ensureSkipQueue() {
+        if (queue.size > 1) return
+        val lib = MusicMockData.tracks
+        if (lib.isEmpty()) return
+        val curId = current?.id
+        val merged = ArrayList<MusicTrack>(lib.size + 1)
+        if (curId != null) current?.let { merged.add(it) }
+        merged.addAll(lib)
+        queue = merged
+        index = merged.indexOfFirst { it.id == curId }.coerceAtLeast(0)
+    }
 
     fun seekTo(sec: Int) {
         val c = current ?: return
         positionSec = sec.coerceIn(0, c.durationSec)
+        resetAnchor(positionSec * 1000L)
         if (realTrack(c)) engine?.let { p ->
             try { p.seekTo(positionSec * 1000) } catch (t: Throwable) {}
         }
@@ -116,7 +168,7 @@ object MusicPlayer {
     fun jumpTo(trackId: String) {
         val i = queue.indexOfFirst { it.id == trackId }
         if (i < 0) return
-        index = i; positionSec = 0; playing = true
+        index = i; positionSec = 0; resetAnchor(0L); playing = true
         lastError = null
         engineStart()
         rememberRecent(queue[i])
@@ -128,7 +180,69 @@ object MusicPlayer {
     fun positionProgress(): Int {
         val c = current ?: return 0
         if (c.durationSec <= 0) return 0
-        return (positionSec * 100 / c.durationSec).coerceIn(0, 100)
+        val s = (positionMs() / 1000L).toInt()
+        return (s * 100 / c.durationSec).coerceIn(0, 100)
+    }
+
+    // ---------- efek audio: setter panel Efek (Now Playing) ----------
+    private fun resetAnchor(ms: Long) {
+        anchorPosMs = ms
+        anchorReal = SystemClock.elapsedRealtime()
+    }
+
+    fun setSpeed(f: Float) {
+        val frozen = positionMs()               // posisi dengan kecepatan lama
+        speed = f.coerceIn(0.5f, 2f)
+        resetAnchor(frozen)
+        applyAudioFx()
+        broadcast()
+    }
+
+    fun setPitchSemi(s: Int) {
+        pitchSemi = s.coerceIn(-6, 6)
+        applyAudioFx()
+        broadcast()
+    }
+
+    fun setSoundMode(m: Int) {
+        soundMode = m.coerceIn(0, 3)
+        applyAudioFx()
+        broadcast()
+    }
+
+    /** Terapkan efek ke engine nyata (aman untuk track demo: engine tidak ada → no-op). */
+    fun applyAudioFx() {
+        val p = engine ?: return
+        try {
+            val params = PlaybackParams().setSpeed(speed)
+            if (pitchSemi != 0) params.setPitch(Math.pow(2.0, pitchSemi / 12.0).toFloat())
+            p.playbackParams = params
+        } catch (t: Throwable) {}
+        try {
+            if (eq == null) eq = Equalizer(0, p.audioSessionId)
+            eq?.let { e ->
+                e.enabled = soundMode != 0
+                if (soundMode != 0) {
+                    val n = e.numberOfBands.toInt()
+                    for (i in 0 until n) {
+                        val hz = e.getCenterFreq(i.toShort()) / 1000
+                        val gain = when (soundMode) {
+                            1 -> if (hz in 300..4000) 4000 else if (hz < 150) -2000 else 0
+                            2 -> if (hz < 200) 5000 else if (hz > 4000) -1000 else 0
+                            else -> if (hz > 3000) 4000 else if (hz < 250) -1500 else 0
+                        }
+                        e.setBandLevel(i.toShort(), gain.toShort())
+                    }
+                }
+            }
+        } catch (t: Throwable) {}
+        try {
+            if (soundMode == 2) {
+                if (bass == null) bass = BassBoost(0, p.audioSessionId)
+                bass?.enabled = true
+                bass?.setStrength(800.toShort())
+            } else bass?.enabled = false
+        } catch (t: Throwable) {}
     }
 
     /** "Tambahkan ke Antrean": bila belum ada pemutaran, mulai dengan lagu ini. */
@@ -186,6 +300,7 @@ object MusicPlayer {
     }
 
     fun stop() {
+        if (current != null) resetAnchor(positionMs())
         playing = false
         engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Throwable) {} }
         stopTicker()
@@ -210,17 +325,21 @@ object MusicPlayer {
         if (rec.size > 8) rec.subList(8, rec.size).clear()
     }
 
-    private fun step(dir: Int) {
+    private fun step(dir: Int, manual: Boolean) {
         if (queue.isEmpty()) return
         var i = index + dir
         if (shuffle && queue.size > 1) i = (index + dir + queue.size) % queue.size
         if (i >= queue.size) {
-            if (repeat == Repeat.ALL) i = 0
-            else { stop(); positionSec = 0; broadcast(); return }
+            when {
+                repeat == Repeat.ALL -> i = 0
+                manual -> i = 0               // skip manual selalu berputar
+                else -> { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+            }
         }
-        if (i < 0) i = if (repeat == Repeat.ALL) queue.size - 1 else 0
+        if (i < 0) i = if (repeat == Repeat.ALL || manual) queue.size - 1 else 0
         index = i
         positionSec = 0
+        resetAnchor(0L)
         playing = true
         lastError = null
         engineStart()
@@ -241,7 +360,7 @@ object MusicPlayer {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build())
             mp.setDataSource(t!!.path!!)
-            mp.setOnPreparedListener { engineReady = true; tryStart() }
+            mp.setOnPreparedListener { engineReady = true; applyAudioFx(); tryStart() }
             mp.setOnCompletionListener { handler.post { onCompleted() } }
             mp.setOnErrorListener { _, _, _ -> handler.post { onEngineError() }; true }
             mp.prepareAsync()
@@ -262,6 +381,10 @@ object MusicPlayer {
 
     private fun engineRelease() {
         engineReady = false
+        eq?.let { try { it.release() } catch (t: Throwable) {} }
+        eq = null
+        bass?.let { try { it.release() } catch (t: Throwable) {} }
+        bass = null
         engine?.let { p -> try { p.release() } catch (t: Throwable) {} }
         engine = null
     }
@@ -270,6 +393,7 @@ object MusicPlayer {
     fun retryFromError() {
         val c = current ?: return
         lastError = null
+        resetAnchor(positionSec * 1000L)
         playing = true
         engineStart()
         startTicker()
@@ -279,9 +403,9 @@ object MusicPlayer {
     /** Lagu selesai secara alami: ulangi satu / lanjut antrean (aturan repeat). */
     private fun onCompleted() {
         when (repeat) {
-            Repeat.ONE -> { positionSec = 0; engine?.let { p -> try { p.seekTo(0) } catch (t: Throwable) {} }
+            Repeat.ONE -> { positionSec = 0; resetAnchor(0L); engine?.let { p -> try { p.seekTo(0) } catch (t: Throwable) {} }
                 playing = true; tryStart(); startTicker(); broadcast() }
-            else -> step(+1)   // Repeat.OFF di akhir antrean: step() menyetir ke berhenti
+            else -> step(+1, manual = false)   // Repeat.OFF di akhir antrean: step() menyetir ke berhenti
         }
     }
 
@@ -326,7 +450,7 @@ object MusicPlayer {
         focusHeld = false
     }
 
-    // ---------- ticker: real = posisi dari engine; demo = simulasi per detik ----------
+    // ---------- ticker: real = posisi dari engine; demo = simulasi presisi ms ----------
     private fun startTicker() {
         stopTicker()
         val r = object : Runnable {
@@ -334,26 +458,23 @@ object MusicPlayer {
                 val c = current
                 if (!playing || c == null) return
                 if (realTrack(c)) {
-                    val p = engine
-                    if (p != null && engineReady) {
-                        try { positionSec = p.currentPosition / 1000 } catch (t: Throwable) {}
-                    }
+                    try { positionSec = (positionMs() / 1000L).toInt() } catch (t: Throwable) {}
                     // akhir lagu dibiarkan OnCompletion memandu (lebih akurat dari estimasi)
                 } else {
-                    positionSec += 1
-                    if (positionSec >= c.durationSec) {
+                    positionSec = (positionMs() / 1000L).toInt()
+                    if (positionMs() >= c.durationSec * 1000L) {
                         when (repeat) {
-                            Repeat.ONE -> positionSec = 0
-                            else -> { next(); return }
+                            Repeat.ONE -> { resetAnchor(0L); positionSec = 0 }
+                            else -> { step(+1, manual = false); return }
                         }
                     }
                 }
                 broadcast()
-                handler.postDelayed(this, 1000)
+                handler.postDelayed(this, 250)
             }
         }
         ticker = r
-        handler.postDelayed(r, 1000)
+        handler.postDelayed(r, 250)
     }
 
     private fun stopTicker() { ticker?.let { handler.removeCallbacks(it) }; ticker = null }

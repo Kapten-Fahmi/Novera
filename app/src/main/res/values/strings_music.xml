@@ -319,4 +319,20 @@
     <string name="music_unit_artist">artis</string>
     <string name="music_unit_playlist">playlist</string>
     <string name="music_unit_folder">folder</string>
+
+    <!-- r1.7 — Panel Efek Audio (Now Playing) -->
+    <string name="music_fx_title">Efek Audio</string>
+    <string name="music_fx_sub">Kecepatan, nada, dan mode suara lagu</string>
+    <string name="music_fx_speed">Kecepatan</string>
+    <string name="music_fx_pitch">Nada</string>
+    <string name="music_fx_unit_semi">st</string>
+    <string name="music_fx_link">Hubungkan nada &amp; kecepatan</string>
+    <string name="music_fx_link_sub">Menggeser salah satu ikut menggeser yang lain</string>
+    <string name="music_fx_sound">Mode suara</string>
+    <string name="music_fx_mode_flat">Datar</string>
+    <string name="music_fx_mode_vocal">Vokal</string>
+    <string name="music_fx_mode_bass">Bass</string>
+    <string name="music_fx_mode_treble">Treble</string>
+    <string name="music_fx_note">Efek nyata untuk lagu dari perangkat: kecepatan &amp; nada via PlaybackParams (API 23+), mode suara via Equalizer perangkat. Konten demo mengikuti kecepatan pada penandanya.</string>
+    <string name="music_cd_close">Tutup</string>
 </resources>

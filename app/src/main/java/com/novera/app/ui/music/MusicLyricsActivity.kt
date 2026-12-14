@@ -67,7 +67,7 @@ class MusicLyricsActivity : AppCompatActivity() {
         if (cur?.id != loadedTrackId && !loading) loadDoc(cur)
         val d = doc
         if (d != null && d.synced && cur != null) {
-            val idx = MusicLyrics.currentLine(d, MusicPlayer.positionSec * 1000L)
+            val idx = MusicLyrics.currentLine(d, MusicPlayer.positionMs())
             if (idx != lastActive) {
                 lastActive = idx
                 restyle(d, idx)
@@ -138,7 +138,7 @@ class MusicLyricsActivity : AppCompatActivity() {
             linesBox.addView(tv, lp)
         }
         if (d.synced) {
-            val idx = MusicLyrics.currentLine(d, MusicPlayer.positionSec * 1000L)
+            val idx = MusicLyrics.currentLine(d, MusicPlayer.positionMs())
             restyle(d, idx)
             lastActive = idx
         }

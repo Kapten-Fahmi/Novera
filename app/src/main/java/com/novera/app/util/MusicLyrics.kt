@@ -31,6 +31,9 @@ object MusicLyrics {
     private val timeTag = Regex("\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]")
     private val metaTag = Regex("^\\[(TI|AR|AL|BY|OFFSET):(.*)\\]$")
 
+    /** Sorot baris sedikit lebih awal — lirik tidak terasa telat dari suara (revisi r1.7). */
+    private const val PRE_ROLL_MS = 250L
+
     /** Muat lirik track (async, sekali baca per track — cache proses). cb di thread utama. */
     fun load(track: MusicTrack?, cb: (Doc?) -> Unit) {
         if (track == null || track.path.isNullOrBlank()) { cb(null); return }
@@ -49,13 +52,14 @@ object MusicLyrics {
 
     fun clearCache() { synchronized(lock) { cache.clear() } }
 
-    /** Index baris aktif untuk posisi (−1 bila belum masuk baris apa pun / tidak sinkron). */
+    /** Index baris aktif untuk posisi (−1 bila belum masuk baris apa pun / tidak sinkron).
+     *  Pre-roll 250 ms: baris berikutnya sudah disorot menjelang waktunya. */
     fun currentLine(doc: Doc?, posMs: Long): Int {
         val d = doc ?: return -1
         if (!d.synced) return -1
         var idx = -1
         for (i in d.lines.indices) {
-            if (d.lines[i].timeMs <= posMs) idx = i else break
+            if (d.lines[i].timeMs <= posMs + PRE_ROLL_MS) idx = i else break
         }
         return idx
     }

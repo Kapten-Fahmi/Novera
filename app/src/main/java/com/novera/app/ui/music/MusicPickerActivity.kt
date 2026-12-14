@@ -11,6 +11,7 @@ import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
+import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
 
 /**
@@ -104,9 +105,12 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.layoutManager = LinearLayoutManager(this)
                 rv.adapter = TrackAdapter(list, showFolderMeta = true,
                     onOpen = { t ->
+                        // r1.7: memilih lagu = LANGSUNG memindahkan pemutaran (revisi pengguna:
+                        // sebelumnya hanya menyimpan pilihan sehingga lagu A tidak berganti ke B).
                         MusicMockData.lastWritingPlaylistId = null
                         MusicMockData.lastWritingTrackId = t.id
-                        Ext.demoToast(this, getString(R.string.music_act_use_this_song) + " (demo)")
+                        MusicPlayer.play(t, list)
+                        Ext.demoToast(this, getString(R.string.music_act_use_this_song))
                         finish()
                     })
             }
@@ -119,14 +123,18 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.layoutManager = LinearLayoutManager(this)
                 rv.adapter = PlaylistAdapter(list, showMore = false,
                     onOpen = { pl ->
+                        // r1.7: pilih playlist = langsung putar seluruh lagunya sebagai antrean.
                         MusicMockData.lastWritingPlaylistId = pl.id
-                        Ext.demoToast(this, getString(R.string.music_act_use_this_playlist) + " (demo)")
+                        val q = MusicMockData.tracksOfPlaylist(pl.id)
+                        q.firstOrNull()?.let { MusicPlayer.play(it, q) }
+                        Ext.demoToast(this, getString(R.string.music_act_use_this_playlist))
                         finish()
                     },
                     onMore = null)
             }
         }
-        // pastikan state kosong tidak menutupi rv bila konten ada
+        // r1.7: bila daftar tampil, area state (sebelumnya separuh layar kosong di atas) ditutup
+        state.visibility = if (rv.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         if (rv.visibility == View.VISIBLE) state.removeAllViews()
     }
 }
