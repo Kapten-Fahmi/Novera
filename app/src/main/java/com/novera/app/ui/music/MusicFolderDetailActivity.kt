@@ -63,6 +63,7 @@ class MusicFolderDetailActivity : AppCompatActivity() {
         val state = findViewById<ViewGroup>(R.id.detailState)
         if (tracks.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.music_folder,
                 getString(R.string.music_empty_title), getString(R.string.music_pl_empty_body),
                 getString(R.string.music_act_scan_again)) {
@@ -71,6 +72,7 @@ class MusicFolderDetailActivity : AppCompatActivity() {
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = TrackAdapter(tracks, showFolderMeta = true,

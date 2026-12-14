@@ -75,6 +75,7 @@ class MusicSongsActivity : AppCompatActivity() {
         )
         if (all.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.music_note, getString(R.string.music_empty_title),
                 getString(R.string.music_empty_body), getString(R.string.music_act_scan_again)) {
                 MusicFlags.scan = MusicFlags.Scan.RUNNING
@@ -84,6 +85,7 @@ class MusicSongsActivity : AppCompatActivity() {
         }
         if (list.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             // Kosong-karena-filter: tombol kembali ke Semua (pelajaran Library r5)
             val v = States.empty(this, R.drawable.music_note, getString(R.string.music_search_no_results, ""),
                 getString(R.string.music_search_no_results_body), getString(R.string.music_filter_all)) {
@@ -93,6 +95,7 @@ class MusicSongsActivity : AppCompatActivity() {
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = TrackAdapter(list,

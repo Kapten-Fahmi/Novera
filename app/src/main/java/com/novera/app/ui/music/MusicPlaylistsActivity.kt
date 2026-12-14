@@ -39,6 +39,7 @@ class MusicPlaylistsActivity : AppCompatActivity() {
             getString(R.string.music_unit_playlist))
         if (playlists.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.music_playlist,
                 getString(R.string.music_pl_empty_title), getString(R.string.music_pl_empty_body),
                 getString(R.string.music_pl_create)) {
@@ -47,6 +48,7 @@ class MusicPlaylistsActivity : AppCompatActivity() {
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = PlaylistAdapter(playlists, showMore = true,

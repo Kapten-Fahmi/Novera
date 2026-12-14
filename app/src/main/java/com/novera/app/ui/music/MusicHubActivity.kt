@@ -33,7 +33,10 @@ import com.novera.app.util.States
 /** A. MUSIC HUB — pusat musik lokal; gerbang izin/pindai/kosong/error lalu konten. */
 class MusicHubActivity : AppCompatActivity() {
 
-    private val listener = { if (!isFinishing) render() }
+    /** r1.7.2: tick pemutar (250 ms) hanya menyegarkan kartu hero — renderContent()
+     *  penuh membangun ulang adapter rvHubRecent/rvHubAdded setiap tick sehingga
+     *  scroll halaman melompat ke atas saat lagu berjalan (bug lapangan r1.7). */
+    private val listener = { if (!isFinishing) renderHero() }
     private var writeListener: (() -> Unit)? = null
     private val RC_AUDIO = 4701
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -326,7 +329,9 @@ class MusicHubActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
-    private fun renderContent() {
+    /** Pembaruan RINGAN kartu hero (r1.7.2): dipanggil listener per-tick dan dari
+     *  renderContent(); TIDAK menyentuh daftar/adapter mana pun. */
+    private fun renderHero() {
         // Hero Now Playing / lagu terakhir
         val cur = MusicPlayer.current
         val hero = cur ?: MusicMockData.recentOrder.firstOrNull()?.let { MusicMockData.track(it) }
@@ -360,6 +365,10 @@ class MusicHubActivity : AppCompatActivity() {
             heroToggle.contentDescription = getString(if (activeHere && MusicPlayer.playing) R.string.music_cd_pause else R.string.music_cd_play)
             heroProgress.progress = if (activeHere) MusicPlayer.positionProgress() else 0
         }
+    }
+
+    private fun renderContent() {
+        renderHero()
 
         // Recent & added
         val recent = MusicMockData.recentTracks()

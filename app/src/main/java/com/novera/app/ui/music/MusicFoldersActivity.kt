@@ -31,6 +31,7 @@ class MusicFoldersActivity : AppCompatActivity() {
             getString(R.string.music_unit_folder))
         if (folders.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.music_folder,
                 getString(R.string.music_empty_title), getString(R.string.music_empty_body),
                 getString(R.string.music_act_scan_again)) {
@@ -40,6 +41,7 @@ class MusicFoldersActivity : AppCompatActivity() {
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = FolderAdapter(folders) { f ->

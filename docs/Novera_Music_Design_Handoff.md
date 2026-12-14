@@ -276,6 +276,31 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.7.2 — empat bug lapangan: bar titik, posisi pil, layar terbelah, scroll lompat
+Empat laporan pengguna pada r1.7.1, semua terkonfirmasi lewat screenshot + kode:
+(1) PIL BAR DINAMIS KOSONG ("seperti titik"): `MusicDynamicBarView.setLine` hanya
+menyimpan `lineText` dan menjalankan animasi alpha — string TIDAK PERNAH di-assign ke
+TextView (`text = newText` hilang saat penulisan r1.7) → pil berisi padding saja,
+hitam kecil di atas greeting. Fix: `text = newText` di setLine; lirik berjalan dan
+fallback judul kini benar-benar tampil. (2) POSISI PIL: topMargin lama bergantung pada
+identifier sistem `status_bar_height` yang bisa gagal/berbeda perangkat → pil mendarat
+menimpa konten. Fix: `decorView.rootWindowInsets.systemWindowInsetTop` (fallback
+identifier) + 10dp — paling atas tapi tidak mentok. (3) SETENGAH LAYAR KOSONG DI ATAS
+DAFTAR LAGU: fix r1.7 hanya menyentuh Hub & Picker; 10 layar list lainnya (Songs,
+Albums, Artists, Folders, Playlists, Search, dan 4 detail) punya kontainer state
+`0dp+weight=1` yang tetap VISIBLE-but-kosong saat daftar tampil — memakan separuh
+layar atas. Fix: toggle eksklusif (state GONE saat rv VISIBLE, VISIBLE saat rv GONE)
+di semua cabang render, pola yang sama dengan Hub/Picker. (4) SCROLL MLOMPAT KE ATAS
+SAAT LAGU BERJALAN: listener pemutar (broadcast tiap 250 ms) memanggil render() penuh
+yang MEMBANGUN ULANG adapter daftar tiap tick — Hub (rvHubRecent/rvHubAdded), Queue
+(rvQueue), Writing Ambience (rvPresetTracks) → RecyclerView di-reset dan scroll
+kembali ke atas. Fix: tick kini hanya menyegarkan bagian yang berubah (Hub: kartu hero
+via renderHero(); WA: renderTick = kartu+sesi); Queue memakai kunci
+`(idLagu, jumlahAntrean)` — adapter hanya dibangun ulang saat antrean benar-benar
+berubah atau lewat render(force=true) untuk aksi pindah/hapus. PlaylistDetail aman
+(hanya notifyDataSetChanged). Pelajaran: listener pemutar = tick berdenyut; JANGAN
+pernah membangun ulang adapter di jalur tick — pisahkan render ringan dan render penuh.
+
 ### Revisi r1.7.1 — lint AppCompatCustomView pada bar dinamis
 CI run pertama r1.7 gagal di lintDebug: `MusicDynamicBarView` extend `TextView` dan lint
 menuntut custom view berbasis widget framework memakai padanan AppCompat

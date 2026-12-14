@@ -33,6 +33,9 @@ import com.novera.app.ui.music.MusicNowPlayingActivity
  *   belum ada baris berstempel waktu.
  * - Supertype AppCompatTextView (r1.7.1): lint AppCompatCustomView menuntut padanan
  *   AppCompat untuk custom view berbasis widget framework.
+ * - r1.7.2: setLine kini BENAR-BENAR meng-assign text — sebelumnya string hanya
+ *   disimpan ke lineText sehingga pil tampil kosong seperti titik hitam; posisi pil
+ *   kini dari inset status bar perangkat (bukan identifier yang bisa gagal) + 10dp.
  */
 class MusicDynamicBarView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -118,6 +121,9 @@ class MusicDynamicBarView @JvmOverloads constructor(
     private fun setLine(newText: String) {
         if (newText == lineText) return
         lineText = newText
+        // r1.7.2: teks lirik/judul kini benar-benar ditampilkan di pil (sebelumnya
+        // hanya disimpan ke lineText + animasi alpha — pil kosong = "titik hitam").
+        text = newText
         lineAnim?.cancel()
         val a = ValueAnimator.ofFloat(0f, 1f).setDuration(220)
         a.interpolator = DecelerateInterpolator()

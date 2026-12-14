@@ -24,7 +24,10 @@ import com.novera.app.util.States
 class MusicWritingAmbienceActivity : AppCompatActivity() {
 
     private var preset: String? = null
-    private val listener = { if (!isFinishing) render() }
+    /** r1.7.2: tick ringan per-detik (listener pemutar/sesi) — kartu + sesi TANPA
+     *  renderPresets(); rebuild adapter daftar preset per-tick membuat scroll daftar
+     *  melompat ke atas saat sesi/lagu berjalan (bug lapangan r1.7). */
+    private val listener = { if (!isFinishing) renderTick() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -145,6 +148,18 @@ class MusicWritingAmbienceActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        renderCard()
+        renderPresets()
+        renderSession()
+    }
+
+    /** Tick ringan: kartu pilihan + hitung mundur sesi; daftar preset tidak disentuh. */
+    private fun renderTick() {
+        renderCard()
+        renderSession()
+    }
+
+    private fun renderCard() {
         // kartu pilihan saat ini
         val plId = MusicMockData.lastWritingPlaylistId
         val trId = MusicMockData.lastWritingTrackId
@@ -174,8 +189,9 @@ class MusicWritingAmbienceActivity : AppCompatActivity() {
         toggle.setImageResource(if (cur != null && MusicPlayer.playing) R.drawable.music_pause else R.drawable.music_play)
         toggle.contentDescription = getString(if (cur != null && MusicPlayer.playing) R.string.music_cd_pause else R.string.music_cd_play)
 
-        renderPresets()
+    }
 
+    private fun renderSession() {
         // sesi menulis
         val ws = MusicPlayer.WritingSession
         val st = findViewById<TextView>(R.id.sessionState)

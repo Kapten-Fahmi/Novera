@@ -35,7 +35,7 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
             FrameLayout.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
         ).apply {
-            topMargin = (8 * d).toInt() + statusBarHeight(activity)
+            topMargin = (10 * d).toInt() + statusBarHeight(activity)
             leftMargin = (16 * d).toInt()
             rightMargin = (16 * d).toInt()
         })
@@ -48,11 +48,25 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
         bar = null
     }
 
-    private fun statusBarHeight(activity: Activity): Int = try {
-        val id = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
-        if (id > 0) activity.resources.getDimensionPixelSize(id) else 0
-    } catch (t: Throwable) {
-        0
+    /** r1.7.2: inset status bar dari rootWindowInsets (akurat di semua perangkat,
+     *  termasuk punch-hole/notch) dengan fallback identifier sistem; sebelumnya hanya
+     *  identifier yang bisa gagal → pil mendarat menimpa konten, bukan paling atas.
+     *  Jarak +10dp agar tidak menempel mentok ke tepi status bar. */
+    @Suppress("DEPRECATION")
+    private fun statusBarHeight(activity: Activity): Int {
+        var h = 0
+        try {
+            h = activity.window.decorView.rootWindowInsets?.systemWindowInsetTop ?: 0
+        } catch (t: Throwable) {
+            /* decorView belum terpasang — pakai fallback */
+        }
+        if (h <= 0) try {
+            val id = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (id > 0) h = activity.resources.getDimensionPixelSize(id)
+        } catch (t: Throwable) {
+            /* tetap 0 — pil menempel atas (perangkat tanpa inset) */
+        }
+        return h
     }
 
     private fun mine(activity: Activity): Boolean =

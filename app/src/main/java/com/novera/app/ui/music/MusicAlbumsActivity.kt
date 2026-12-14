@@ -32,12 +32,14 @@ class MusicAlbumsActivity : AppCompatActivity() {
             getString(R.string.music_unit_album))
         if (albums.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.music_album,
                 getString(R.string.music_empty_title), getString(R.string.music_empty_body),
                 getString(R.string.music_act_scan_again)) { rescan() })
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
         rv.layoutManager = GridLayoutManager(this, 2)
         rv.adapter = AlbumAdapter(albums) { a ->

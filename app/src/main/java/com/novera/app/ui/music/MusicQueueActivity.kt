@@ -20,6 +20,11 @@ class MusicQueueActivity : AppCompatActivity() {
 
     private val listener = { if (!isFinishing) render() }
 
+    /** r1.7.2: kunci rebuild daftar (id lagu terakhir × jumlah antrean) — tick 250 ms
+     *  memanggil render() terus-menerus; tanpa guard ini adapter dibangun ulang tiap
+     *  tick dan scroll daftar melompat ke atas saat lagu berjalan (bug lapangan r1.7). */
+    private var renderedQueueKey: Pair<String?, Int>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_queue)
@@ -48,7 +53,7 @@ class MusicQueueActivity : AppCompatActivity() {
         }
     }
 
-    private fun render() {
+    private fun render(force: Boolean = false) {
         val cur = MusicPlayer.current
         val rv = findViewById<RecyclerView>(R.id.rvQueue)
         val state = findViewById<ViewGroup>(R.id.queueState)
@@ -56,6 +61,7 @@ class MusicQueueActivity : AppCompatActivity() {
             findViewById<View>(R.id.cardNow).visibility = View.GONE
             findViewById<TextView>(R.id.tvCount).text = ""
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.music_queue,
                 getString(R.string.music_queue_empty_title), getString(R.string.music_queue_empty_body),
                 getString(R.string.music_act_open_music_studio)) {
@@ -76,26 +82,36 @@ class MusicQueueActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCount).text = MusicLogic.countLabel(upcoming.size)
         if (upcoming.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
+            renderedQueueKey = null
             States.show(state, States.empty(this, R.drawable.music_queue,
                 getString(R.string.music_queue_empty_title), getString(R.string.music_queue_empty_body),
                 null, null))
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
-        rv.layoutManager = LinearLayoutManager(this)
-        rv.adapter = QueueAdapter(upcoming, currentId = null,
+        // r1.7.2: bangun ulang daftar HANYA saat isi antrean benar-benar berubah
+        // (ganti lagu / aksi pengguna). Rebuild per-tick 250 ms membuat scroll daftar
+        // melompat ke atas saat lagu berjalan (bug lapangan r1.7).
+        val key = cur.id to upcoming.size
+        if (force || key != renderedQueueKey || rv.adapter == null) {
+            renderedQueueKey = key
+            rv.layoutManager = LinearLayoutManager(this)
+            rv.adapter = QueueAdapter(upcoming, currentId = null,
             onOpen = { t -> MusicPlayer.jumpTo(t.id) },
             onMore = { t ->
                 MusicSheets.queueActions(this, t,
                     onPlayNow = { MusicPlayer.jumpTo(t.id) },
-                    onMoveUp = { MusicPlayer.moveQueue(t.id, up = true); render() },
-                    onMoveDown = { MusicPlayer.moveQueue(t.id, up = false); render() },
+                    onMoveUp = { MusicPlayer.moveQueue(t.id, up = true); render(force = true) },
+                    onMoveDown = { MusicPlayer.moveQueue(t.id, up = false); render(force = true) },
                     onRemove = {
                         MusicPlayer.removeFromQueue(t.id)
                         Ext.demoToast(this, getString(R.string.music_act_remove_queue) + " (demo)")
-                        render()
+                        render(force = true)
                     })
             })
+        }
     }
 }

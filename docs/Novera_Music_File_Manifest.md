@@ -74,6 +74,15 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.7.2:** EMPAT BUG LAPANGAN r1.7.1. (1) Pil bar dinamis kosong ("titik"):
+setLine tidak pernah meng-assign `text` — kini lirik/judul tampil. (2) Posisi pil:
+inset status bar dari rootWindowInsets (fallback identifier) + 10dp — paling atas
+tanpa mentok. (3) Setengah layar kosong di atas daftar lagu: toggle eksklusif
+state/daftar kini ada di SEMUA 11 layar list (sebelumnya hanya Hub+Picker). (4) Scroll
+melompat ke atas saat lagu berjalan: listener 250 ms tidak lagi membangun ulang
+adapter — Hub hanya renderHero(), WA renderTick, Queue guard kunci antrean +
+render(force=true) untuk aksi. Verifikasi: 22 penanda + docs r1.7.2 di 2 dokumen.
+
 **Revisi r1.7.1:** LINT AppCompatCustomView — CI run pertama r1.7 gagal lintDebug
 (1 error): MusicDynamicBarView extend TextView; supertype diganti
 `androidx.appcompat.widget.AppCompatTextView` (subclass — semua properti tetap valid),

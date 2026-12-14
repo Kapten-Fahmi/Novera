@@ -82,6 +82,7 @@ class MusicSearchActivity : AppCompatActivity() {
         if (query.isBlank()) {
             recentBox.visibility = View.VISIBLE
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             state.removeAllViews()
             return
         }
@@ -90,12 +91,14 @@ class MusicSearchActivity : AppCompatActivity() {
             MusicMockData.artists, MusicMockData.playlists, MusicMockData.folders, cat)
         if (results.isEmpty()) {
             rv.visibility = View.GONE
+            state.visibility = View.VISIBLE
             States.show(state, States.empty(this, R.drawable.ic_search,
                 getString(R.string.music_search_no_results, query),
                 getString(R.string.music_search_no_results_body)))
             return
         }
         state.removeAllViews()
+        state.visibility = View.GONE
         rv.visibility = View.VISIBLE
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = MusicSearchAdapter(results) { r ->
