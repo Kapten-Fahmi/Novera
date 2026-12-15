@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
 import com.novera.app.data.Flags
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.data.Series
 import com.novera.app.ui.adapters.SeriesAdapter
 import com.novera.app.ui.discover.SearchActivity
@@ -42,7 +42,7 @@ class LibraryFragment : Fragment() {
     private var loaded = false
     private var loadScheduled = false
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private val handler = Handler(Looper.getMainLooper())
 
     // Diisi di onViewCreated, dikosongkan di onDestroyView.

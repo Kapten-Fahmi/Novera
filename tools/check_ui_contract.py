@@ -7,8 +7,9 @@ Melindungi keputusan owner:
      diganti diam-diam menjadi file/branch lain.
   2. 20 layar Music tetap ada; foundation M1 tidak boleh menghapus/menambah layar
      tanpa keputusan milestone.
-  3. M1 belum boleh me-wire layar Music/UI ke repository Room/DataStore; wiring
-     adalah M3. Import repository di `ui/` akan menggagalkan guard ini.
+  3. Batas lapisan (M2/M3): layar boleh memakai `data.NovelStore` dan
+     `util.MusicPrefs` (jembatan resmi), TETAPI tidak boleh mengimpor repository,
+     DAO, entity, atau DataStore langsung. Tulis data dari UI lewat store/prefs.
 
 Pemakaian: python3 tools/check_ui_contract.py [root_proyek]
 Exit code: 1 bila ada pelanggaran, 0 bila LULUS.
@@ -84,22 +85,34 @@ else:
         "Perbarui guard ini hanya dengan keputusan milestone yang eksplisit."
     )
 
-# ------------------------------------- 3. batas M1: belum ada wiring UI ke repo
+# ----------------------- 3. batas lapisan: UI hanya lewat NovelStore/MusicPrefs
 ui_dir = os.path.join(ROOT, "app", "src", "main", "java", "com", "novera", "app", "ui")
 repo_imports = []
 for path in glob.glob(os.path.join(ui_dir, "**", "*.kt"), recursive=True):
     text = read(path)
     if re.search(
-        r"^import\s+com\.novera\.app\.data\.(repository|prefs|db)\.",
+        r"^import\s+com\.novera\.app\.data\.(repository|db|prefs)\.",
         text,
         flags=re.M,
     ):
         repo_imports.append(os.path.relpath(path, ROOT))
 if repo_imports:
     for path in repo_imports:
-        fail(f"wiring repository di UI belum diizinkan pada M1: {path}")
+        fail(f"UI mengimpor repository/DB/DataStore langsung (pakai NovelStore): {path}")
 else:
-    ok("tidak ada wiring Room/DataStore di UI (M1 boundary)")
+    ok("UI hanya memakai NovelStore/MusicPrefs (tidak impor repository langsung)")
+
+# ---------------------------- 4. layar novel tidak lagi membaca MockData.world
+mock_users = []
+for path in glob.glob(os.path.join(ui_dir, "**", "*.kt"), recursive=True):
+    text = read(path)
+    if re.search(r"MockData\.world", text):
+        mock_users.append(os.path.relpath(path, ROOT))
+if mock_users:
+    for path in mock_users:
+        fail(f"layar masih memakai MockData.world (M2: pakai NovelStore): {path}")
+else:
+    ok("layar novel memakai NovelStore, bukan MockData.world")
 
 # --------------------------------------------------------------------- output
 print("NOVERA UI-CONTRACT GUARD")

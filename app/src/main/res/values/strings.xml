@@ -91,6 +91,10 @@
     <!-- Editor -->
     <string name="ed_saving">Menyimpan…</string>
     <string name="ed_saved">Tersimpan di perangkat</string>
+    <string name="ed_sync_local">Disimpan di Room — sinkron cloud menyusul</string>
+    <string name="ed_save_failed">Gagal menyimpan — coba lagi</string>
+    <string name="music_net_preview_only">Hanya preview 30 detik — tidak dapat diunduh</string>
+    <string name="music_net_need_write">Beri izin penyimpanan untuk mengunduh, lalu tekan Unduh lagi</string>
     <string name="ed_sync_pending">Belum tersinkron ke cloud</string>
     <string name="ed_focus">Mode fokus</string>
     <string name="ed_words_fmt">%1$d kata · %2$d karakter</string>

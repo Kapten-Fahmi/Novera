@@ -72,6 +72,8 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    // M2: repeatOnLifecycle untuk status simpan editor (lifecycle-safe).
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
 
     testImplementation("junit:junit:4.13.2")
     // Room in-memory + DataStore persistence diuji di JVM lewat Robolectric.

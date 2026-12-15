@@ -11,8 +11,7 @@ import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
 import com.novera.app.data.ChKind
-import com.novera.app.data.MockData
-import com.novera.app.data.World
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.editor.EditorActivity
 import com.novera.app.ui.series.ArcActivity
 import com.novera.app.ui.series.CreateChapterActivity
@@ -27,7 +26,7 @@ import com.novera.app.util.chapterLabel
  * Expand/collapse + menu konteks; indentasi cukup & area sentuh besar (bukan drag-only).
  */
 class TreeAdapter(
-    private val world: World,
+    private val world: NovelStore,
     private val sid: String,
     private val onStructureChanged: () -> Unit = {}
 ) : RecyclerView.Adapter<TreeAdapter.VH>() {
@@ -194,7 +193,10 @@ class TreeAdapter(
                 if (c.kind == ChKind.BAB) pm.menu.add("Pindahkan ke Arc…").setOnMenuItemClickListener {
                     Dialogs.moveChapter(ctx, world, c.arcId) { target ->
                         val upd = world.chapters.find { it.id == c.id }
-                        upd?.arcId = target
+                        if (upd != null) {
+                            upd.arcId = target
+                            world.update(upd)
+                        }
                         Ext.demoToast(ctx, "Bab dipindahkan")
                         refresh(); onStructureChanged()
                     }; true
@@ -214,7 +216,7 @@ class TreeAdapter(
                 val pm = PopupMenu(ctx, v)
                 pm.menu.add("Buka detail Arc").setOnMenuItemClickListener { Ext.go(ctx, ArcActivity::class.java, "aid" to a.id); true }
                 pm.menu.add("Tambah Bab").setOnMenuItemClickListener {
-                    val vid2 = world.season(a.seasonId)?.volId ?: "v1"
+                    val vid2 = a.seasonId?.let { world.season(it)?.volId } ?: a.volumeId ?: "v1"
                     Ext.go(ctx, CreateChapterActivity::class.java, "aid" to a.id, "vid" to vid2); true
                 }
                 pm.menu.add("Hapus Arc…").setOnMenuItemClickListener {

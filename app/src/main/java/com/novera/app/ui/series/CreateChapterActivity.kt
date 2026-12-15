@@ -10,14 +10,14 @@ import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
 import com.novera.app.data.ChKind
 import com.novera.app.data.Chapter
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.editor.EditorActivity
 import com.novera.app.util.Ext
 
 /** CREATE / EDIT CHAPTER — setelah dibuat langsung diarahkan ke editor (alur: buat → menulis). */
 class CreateChapterActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var editId: String? = null
     private var vid = "v1"
     private var kind = ChKind.BAB
@@ -77,17 +77,19 @@ class CreateChapterActivity : AppCompatActivity() {
                     c.title = title; c.synopsis = findViewById<EditText>(R.id.etSyn).text.toString().trim()
                     c.status = statusKey(spStatus.selectedItemPosition)
                     c.arcId = if (c.kind == ChKind.BAB) arcId else c.arcId
+                    world.update(c)
                 }
                 Ext.demoToast(this, "Bab diperbarui")
                 finish()
             } else {
-                val id = "c" + (world.chapters.size + 1)
                 val no = if (kind == ChKind.BAB) (etNo.text.toString().toIntOrNull() ?: world.nextNo(vid)) else null
-                world.chapters.add(Chapter(id, vid, seasonId, arcId, kind, no, title,
-                    findViewById<EditText>(R.id.etSyn).text.toString().trim(),
-                    statusKey(spStatus.selectedItemPosition), 0, "Hari ini", "Hari ini", "", ""))
+                val chapter = world.createChapter(
+                    volumeId = vid, seasonId = seasonId, arcId = arcId, kind = kind, number = no,
+                    title = title, synopsis = findViewById<EditText>(R.id.etSyn).text.toString().trim(),
+                    status = statusKey(spStatus.selectedItemPosition)
+                )
                 Ext.demoToast(this, "Bab dibuat — lanjut menulis")
-                Ext.go(this, EditorActivity::class.java, "cid" to id)
+                Ext.go(this, EditorActivity::class.java, "cid" to chapter.id)
                 finish()
             }
         }

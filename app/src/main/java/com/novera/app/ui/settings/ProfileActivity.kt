@@ -5,7 +5,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 
@@ -14,7 +14,7 @@ class ProfileActivity : SimpleSettingsActivity() {
     override val titleText get() = getString(R.string.title_profile)
 
     override fun build(content: android.widget.LinearLayout) {
-        val u = MockData.world.user
+        val u = NovelStore.user
         val hero = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         hero.addView(TextView(this).apply {
             text = Ext.initials(u.name); textSize = 22f; setTypeface(typeface, android.graphics.Typeface.BOLD)

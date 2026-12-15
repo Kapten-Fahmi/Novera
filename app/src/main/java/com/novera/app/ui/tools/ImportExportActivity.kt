@@ -12,7 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.util.Ext
 import android.os.Bundle
 
@@ -42,7 +42,7 @@ class ImportExportActivity : AppCompatActivity() {
         segImport.setOnClickListener { tab = 1; renderTab() }
         renderTab()
 
-        val w = MockData.world
+        val w = NovelStore
         fun renderScope() {
             findViewById<TextView>(R.id.tvScope).text = if (scopeVol)
                 "The Infinite Chronicle → Volume 01 — The Beginning (5 dokumen)"

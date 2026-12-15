@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.tools.BackupActivity
 import com.novera.app.ui.tools.ImportExportActivity
 import com.novera.app.ui.settings.AboutActivity
@@ -32,7 +32,7 @@ class SettingsFragment : Fragment() {
         i.inflate(R.layout.fragment_settings, c, false)
 
     override fun onViewCreated(v: View, s: Bundle?) {
-        val user = MockData.world.user
+        val user = NovelStore.user
         v.findViewById<TextView>(R.id.tvName).text = user.name
         v.findViewById<TextView>(R.id.tvEmail).text = user.email
         Ext.setAvatar(v.findViewById(R.id.avatar), user.name, 0)

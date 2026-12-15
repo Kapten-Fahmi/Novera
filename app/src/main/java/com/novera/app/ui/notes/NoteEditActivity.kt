@@ -6,7 +6,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.data.Note
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
@@ -14,7 +14,7 @@ import com.novera.app.util.Ext
 /** EDITOR CATATAN — judul, isi, pin, relasi ke Series/Bab/Karakter/World (demo). */
 class NoteEditActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var nid: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,6 +26,7 @@ class NoteEditActivity : AppCompatActivity() {
         val tvRel = findViewById<TextView>(R.id.tvRel)
         val ivPin = findViewById<ImageView>(R.id.btnPin)   // btnPin = ImageButton (subclass ImageView)
         var pinned = false
+        pinnedState = pinned
 
         nid?.let { id ->
             world.notes.find { it.id == id }?.let { n ->
@@ -39,6 +40,7 @@ class NoteEditActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnPin).setOnClickListener {
             pinned = !pinned
+            pinnedState = pinned
             ivPin.setColorFilter(getColor(if (pinned) R.color.gold_text else R.color.text_secondary))
             Ext.demoToast(this, if (pinned) "Catatan disematkan" else "Sematan dilepas")
         }
@@ -51,16 +53,36 @@ class NoteEditActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
-        // simpan saat keluar (simulasi autosave)
-        (nid?.let { world.notes.find { n -> n.id == it } } ?: run {
-            val n = Note("n" + (world.notes.size + 1), "", "", listOf("Ide"), false, emptyList(), "Hari ini")
-            world.notes.add(0, n); n
-        }).also { note ->
-            etTitle.addTextChangedListener(simpleWatcher { note.title = it })
-            etBody.addTextChangedListener(simpleWatcher { note.body = it })
-            note.title = etTitle.text.toString(); note.body = etBody.text.toString(); note.pinned = pinned
+        // Catatan baru langsung dibuat di Room; perubahan disimpan saat keluar (onPause/onStop).
+        val note = nid?.let { id -> world.notes.find { n -> n.id == id } }
+            ?: world.addNote("", "", pinned)
+        note.title = etTitle.text.toString()
+        note.body = etBody.text.toString()
+        currentNote = note
+        etTitle.addTextChangedListener(simpleWatcher { note.title = it })
+        etBody.addTextChangedListener(simpleWatcher { note.body = it })
+    }
+
+    private var currentNote: Note? = null
+
+    private fun persistNote() {
+        currentNote?.let { note ->
+            note.pinned = pinnedState
+            world.updateNote(note)
         }
     }
+
+    override fun onPause() {
+        super.onPause()
+        persistNote()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        persistNote()
+    }
+
+    private var pinnedState = false
 
     private fun simpleWatcher(block: (String) -> Unit) = object : android.text.TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

@@ -143,7 +143,7 @@ class MusicSettingsActivity : SimpleSettingsActivity() {
     private fun excludeSheet() {
         val items = MusicMockData.folders.map { f ->
             MusicSheets.SheetItem(R.drawable.music_folder, f.path, onClick = {
-                if (!MusicMockData.excludedFolders.contains(f.path)) MusicMockData.excludedFolders.add(f.path)
+                MusicMockData.addExcludedFolder(f.path)
                 Ext.demoToast(this, getString(R.string.music_set_excluded) + " (demo)")
             })
         }

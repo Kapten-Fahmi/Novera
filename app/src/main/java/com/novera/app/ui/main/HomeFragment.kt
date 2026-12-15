@@ -11,7 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
 import com.novera.app.data.Flags
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.SeriesAdapter
 import com.novera.app.ui.discover.SearchActivity
 import com.novera.app.ui.editor.EditorActivity
@@ -27,7 +27,7 @@ import com.novera.app.util.chapterLabel
 /** HOME — sapaan, pencarian global, lanjutkan menulis, proyek terbaru, ringkasan, pintasan, status jujur. */
 class HomeFragment : Fragment() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_home, c, false)

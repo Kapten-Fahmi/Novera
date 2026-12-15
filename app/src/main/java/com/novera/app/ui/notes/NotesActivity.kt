@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.NoteAdapter
 import com.novera.app.util.Ext
 import com.novera.app.util.States
@@ -17,7 +17,7 @@ import com.novera.app.util.States
 /** NOTES / RESEARCH CENTER — pin, label, relasi ke bagian proyek, editor sederhana. */
 class NotesActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var label = "Semua"
 
     override fun onCreate(savedInstanceState: Bundle?) {

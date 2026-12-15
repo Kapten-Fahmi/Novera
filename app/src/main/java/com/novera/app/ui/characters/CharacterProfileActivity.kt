@@ -8,7 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 
@@ -18,7 +18,7 @@ import com.novera.app.util.Ext
  */
 class CharacterProfileActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var chid = "k1"
 
     override fun onCreate(savedInstanceState: Bundle?) {

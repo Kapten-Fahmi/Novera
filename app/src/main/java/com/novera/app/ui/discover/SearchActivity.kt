@@ -16,7 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.novera.app.R
 import com.novera.app.data.ChKind
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ChapterAdapter
 import com.novera.app.util.Ext
 import com.novera.app.util.States
@@ -28,7 +28,7 @@ import com.novera.app.util.chapterLabel
  */
 class SearchActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var query = ""
     private var cat = "Semua"
 

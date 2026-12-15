@@ -46,3 +46,11 @@ Sumber: `AndroidManifest.xml` + pemanggilan `Ext.go(...)`/`Fragment()` di kode. 
 - `WorldHubActivity` **tidak dibuka dari mana pun**. Fungsinya (grid kategori World → daftar entri) sudah tersedia di **Series → tab World**; layar standalone dibiarkan (tidak dihapus) menunggu keputusan owner.
 - Alur masuk belum nyata (temuan E2 → Milestone 2): Onboarding langsung ke Main. `LoginActivity` hanya terjangkau lewat Profil/Pengaturan → Keluar; **`ConsentActivity` tidak dibuka dari mana pun** (belum tersambung ke Login). Keduanya dilaporkan *belum terhubung* sampai Milestone 2.
 - Tab Series (Overview, Structure, Characters, World, Timeline, Notes) memakai `TabLayout` `scrollable`: enam tab terjangkau dengan menggeser tab bar ke kiri.
+
+## Sumber data setelah gelombang 2
+
+Seluruh layar novel di atas (Series, Volume, Season, Arc, Editor, Character, Roster,
+Worldbuilding, Timeline, Notes, Search) sekarang membaca **`data.NovelStore`** (Room),
+bukan `MockData.world`. Tidak ada perubahan navigasi atau layout pada gelombang ini.
+Layar Music memakai `util.MusicPrefs` (DataStore) untuk toggle dan tetap memakai
+`MusicMockData` untuk koleksi in-memory.

@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.random.Random
 import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
@@ -78,8 +79,33 @@ object MusicPlayer {
         private set
     var positionSec: Int = 0
         private set
-    var shuffle: Boolean = false
+
+    // ---------- shuffle (M3): Fisher-Yates + riwayat ----------
+    /** Sumber acak dapat diganti pada unit test agar deterministik. */
+    var random: Random = Random.Default
+
+    private var shuffleOn = false
+    /** Permutasi indeks antrean (Fisher-Yates) untuk mode shuffle. */
+    private var order: List<Int> = emptyList()
+    private var orderPos = -1
+    /** Riwayat indeks yang sudah diputar (untuk Previous yang konsisten). */
+    private val history = ArrayDeque<Int>()
+
+    var shuffle: Boolean
+        get() = shuffleOn
+        set(value) {
+            if (shuffleOn == value) return
+            shuffleOn = value
+            MusicPrefs.setShuffleDefault(value)
+            rebuildShuffleOrder()
+            broadcast()
+        }
+
     var repeat: Repeat = Repeat.OFF
+        set(value) {
+            field = value
+            MusicPrefs.setRepeatMode(value.ordinal)
+        }
 
     val current: MusicTrack? get() = queue.getOrNull(index)
     val hasTrack: Boolean get() = current != null
@@ -99,11 +125,19 @@ object MusicPlayer {
     fun bindContext(ctx: Context) {
         appContext = ctx.applicationContext
         audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        // M3: preferensi persisten menjadi nilai awal pemutar.
+        shuffleOn = MusicPrefs.shuffleDefault
+        repeat = when (MusicPrefs.repeatMode) {
+            1 -> Repeat.ALL
+            2 -> Repeat.ONE
+            else -> Repeat.OFF
+        }
+        speed = 1f
     }
 
-    /** Track nyata = punya path file lokal ATAU URL streaming internet (r1.8). */
-    private fun realTrack(t: MusicTrack?) =
-        t != null && (!t.path.isNullOrBlank() || !t.streamUrl.isNullOrBlank())
+    /** Track nyata = punya Content URI, path file lokal, ATAU URL streaming internet. */
+    private fun realTrack(t: MusicTrack?) = t != null &&
+        (!t.contentUri.isNullOrBlank() || !t.path.isNullOrBlank() || !t.streamUrl.isNullOrBlank())
 
     // ---------- listener ----------
     fun addListener(l: () -> Unit) { listeners.add(l) }
@@ -116,6 +150,8 @@ object MusicPlayer {
         queue = newQueue
         val i = newQueue.indexOfFirst { it.id == track.id }
         index = if (i >= 0) i else 0
+        history.clear()
+        rebuildShuffleOrder()
         positionSec = 0
         resetAnchor(0L)
         playing = true
@@ -171,7 +207,9 @@ object MusicPlayer {
     fun jumpTo(trackId: String) {
         val i = queue.indexOfFirst { it.id == trackId }
         if (i < 0) return
-        index = i; positionSec = 0; resetAnchor(0L); playing = true
+        if (index >= 0 && index != i) history.addLast(index)
+        index = i; orderPos = order.indexOf(i).coerceAtLeast(0)
+        positionSec = 0; resetAnchor(0L); playing = true
         lastError = null
         engineStart()
         rememberRecent(queue[i])
@@ -329,19 +367,52 @@ object MusicPlayer {
         if (rec.size > 8) rec.subList(8, rec.size).clear()
     }
 
+    /** Bangun ulang permutasi Fisher-Yates saat antrean/mode berubah. */
+    private fun rebuildShuffleOrder() {
+        order = ShuffleLogic.fisherYates(queue.size, random)
+        orderPos = if (index >= 0) order.indexOf(index).coerceAtLeast(0) else -1
+    }
+
+    /**
+     * Pindah lagu. Shuffle memakai permutasi Fisher-Yates + riwayat (Previous konsisten).
+     * Aturan: lagu yang sama tidak diputar dua kali berturut-turut bila antrean > 1.
+     */
     private fun step(dir: Int, manual: Boolean) {
         if (queue.isEmpty()) return
-        var i = index + dir
-        if (shuffle && queue.size > 1) i = (index + dir + queue.size) % queue.size
-        if (i >= queue.size) {
-            when {
-                repeat == Repeat.ALL -> i = 0
-                manual -> i = 0               // skip manual selalu berputar
-                else -> { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+        if (shuffleOn && order.size != queue.size) rebuildShuffleOrder()
+        val currentIdx = index
+        val wrap = repeat == Repeat.ALL || manual
+        val nextIdx: Int = if (shuffleOn) {
+            if (dir >= 0) {
+                val result = ShuffleLogic.next(order, orderPos, currentIdx, wrap, random)
+                    ?: run { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+                orderPos = result.second
+                result.first
+            } else {
+                val previous = ShuffleLogic.prev(history.toList(), order, currentIdx, wrap)
+                    ?: return
+                orderPos = order.indexOf(previous).coerceAtLeast(0)
+                previous
+            }
+        } else {
+            if (dir >= 0) {
+                var i = currentIdx + 1
+                if (i >= queue.size) {
+                    when {
+                        wrap -> i = 0              // Repeat ALL / skip manual berputar
+                        else -> { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+                    }
+                }
+                i
+            } else {
+                ShuffleLogic.prev(history.toList(), queue.indices.toList(), currentIdx, wrap) ?: return
             }
         }
-        if (i < 0) i = if (repeat == Repeat.ALL || manual) queue.size - 1 else 0
-        index = i
+        if (currentIdx >= 0) {
+            history.addLast(currentIdx)
+            if (history.size > 50) history.removeFirst()
+        }
+        index = nextIdx
         positionSec = 0
         resetAnchor(0L)
         playing = true
@@ -364,8 +435,13 @@ object MusicPlayer {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build())
             val stream = t!!.streamUrl
-            if (stream != null) mp.setDataSource(appContext!!, Uri.parse(stream))  // r1.8: streaming internet (preview)
-            else mp.setDataSource(t.path!!)
+            val content = t.contentUri
+            when {
+                stream != null -> mp.setDataSource(appContext!!, Uri.parse(stream)) // streaming internet
+                // M3: Content URI lebih stabil daripada path DATA (berubah saat file dipindah)
+                content != null -> mp.setDataSource(appContext!!, Uri.parse(content))
+                else -> mp.setDataSource(t.path!!)
+            }
             mp.setOnPreparedListener { engineReady = true; applyAudioFx(); tryStart() }
             mp.setOnCompletionListener { handler.post { onCompleted() } }
             mp.setOnErrorListener { _, _, _ -> handler.post { onEngineError() }; true }

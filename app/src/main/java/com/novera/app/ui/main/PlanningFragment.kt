@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
 import com.novera.app.data.ChKind
 import com.novera.app.data.Flags
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ActivityAdapter
 import com.novera.app.ui.adapters.ArcAdapter
 import com.novera.app.ui.adapters.ChapterAdapter
@@ -24,7 +24,7 @@ import com.novera.app.util.Ext
 /** PLANNING — pekerjaan yang sedang berjalan, arc perencanaan, catatan tersemat, target opsional. */
 class PlanningFragment : Fragment() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_planning, c, false)

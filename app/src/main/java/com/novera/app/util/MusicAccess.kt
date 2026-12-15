@@ -1,6 +1,7 @@
 package com.novera.app.util
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,28 +18,41 @@ import com.novera.app.data.MusicFlags
 import com.novera.app.data.MusicFolder
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
+import com.novera.app.data.repository.MusicTrackKeys
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 
 /**
- * AKSES MUSIK NYATA (tahap engineering r1.4): menggantikan simulasi demo pada
- * MusicPermissionActivity / MusicSheets.scanSheet dengan izin runtime Android yang
- * sesungguhnya + pemindaian MediaStore.Audio.
+ * Akses MediaStore nyata + rekonsiliasi hasil pindai (M3).
  *
- * Format yang terdeteksi: semua audio yang dikenal Android di perangkat — MP3, FLAC,
- * WAV, OGG, M4A/AAC, OPUS, dan lainnya (MediaStore tidak dibatasi ekstensi tertentu;
- * ringtone/notifikasi/voice note tersaring lewat IS_MUSIC + durasi minimal 30 detik).
- *
- * Prinsip jujur (handoff §11): tidak ada daftar/angka palsu — hasil pemindaian
- * MENGGANTIKAN data demo; bila hasil kosong, Hub menampilkan EMPTY_LIBRARY. Konten
- * demo tetap bisa dimuat eksplisit lewat applyDemoData() untuk peninjau tanpa file.
+ * Perbaikan reliabilitas dibanding r1.x:
+ * 1. **Satu pemindaian fisik saja.** Peminta berikutnya menjadi *waiter* dan menerima hasil
+ *    yang sama (onDone/onFail) — tidak ada callback yang dibuang diam-diam.
+ * 2. **Executor terbatas** (`newSingleThreadExecutor`, thread daemon) — bukan `new Thread`
+ *    liar per permintaan.
+ * 3. Callback selalu di main thread; hasil diabaikan bila pemindaian dibatalkan.
+ * 4. **Rekonsiliasi identitas stabil** (`media:<id>`): kunci yang hilang dari perangkat
+ *    dicatat di [MusicAvailability] dan TIDAK menghapus playlist/favorit/riwayat/pengaturan.
+ * 5. Setiap lagu membawa **Content URI** (`content://media/external/audio/media/<id>`);
+ *    kolom DATA hanya cadangan, bukan sumber utama lagi.
  */
 object MusicAccess {
 
-    private val main = Handler(Looper.getMainLooper())
+    // Lazy: objek ini juga disentuh tes JVM yang tidak punya Looper utama.
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "novera-media-scan").apply { isDaemon = true }
+    }
+
+    private data class Waiter(val onDone: (Int) -> Unit, val onFail: () -> Unit)
+
+    private val lock = Any()
+    private val waiters = CopyOnWriteArrayList<Waiter>()
 
     @Volatile private var generation = 0
     @Volatile private var scanning = false
 
-    /** Benar bila ada pemindaian yang sedang berjalan (penjaga antre dobel). */
+    /** Benar bila ada pemindaian yang sedang berjalan. */
     val isScanning: Boolean get() = scanning
 
     /** Permission runtime sesuai API level: 33+ READ_MEDIA_AUDIO, 32- storage lama. */
@@ -57,45 +71,72 @@ object MusicAccess {
             Uri.fromParts("package", activity.packageName, null)))
     }
 
-    /** Batalkan penerapan hasil pemindaian yang berjalan (query OS tidak dihentikan). */
+    /** Batalkan penerapan hasil pemindaian (query OS tidak dihentikan). */
     fun cancelScan() {
-        generation += 1
-        scanning = false
+        synchronized(lock) {
+            generation += 1
+            scanning = false
+            waiters.clear()
+        }
         MusicFlags.scan = MusicFlags.Scan.IDLE
     }
 
     /**
-     * Pindai nyata di thread latar; hasil diterapkan di thread utama lalu callback.
-     * updateFlags=false untuk penyegaran senyap (keadaan scan UI tidak berubah).
-     * onDone menerima jumlah lagu yang ditemukan.
+     * Pindai perpustakaan. Bila pemindaian sedang berjalan, permintaan ini MENUNGGU
+     * (callback tetap dipanggil dengan hasil pemindaian yang sedang berjalan).
      */
-    fun scanAsync(context: Context, updateFlags: Boolean = true,
-                  onDone: (Int) -> Unit, onFail: () -> Unit) {
-        if (scanning) return
-        scanning = true
-        if (updateFlags) MusicFlags.scan = MusicFlags.Scan.RUNNING
-        val gen = ++generation
-        Thread {
-            val data = try { queryDeviceAudio(context.applicationContext) } catch (t: Throwable) { null }
-            main.post {
-                if (gen != generation) return@post   // dibatalkan lewat cancelScan()
-                scanning = false
-                if (data == null) {
-                    if (updateFlags) MusicFlags.scan = MusicFlags.Scan.FAILED
-                    onFail()
-                } else {
-                    apply(data)
-                    if (updateFlags) MusicFlags.scan = MusicFlags.Scan.DONE
-                    onDone(data.tracks.size)
-                }
+    fun scanAsync(
+        context: Context,
+        updateFlags: Boolean = true,
+        onDone: (Int) -> Unit,
+        onFail: () -> Unit
+    ) {
+        val app = context.applicationContext
+        val waiter = Waiter(onDone, onFail)
+        val gen: Int
+        synchronized(lock) {
+            waiters += waiter
+            if (scanning) {
+                if (updateFlags) MusicFlags.scan = MusicFlags.Scan.RUNNING
+                return
             }
-        }.start()
+            scanning = true
+            gen = ++generation
+        }
+        if (updateFlags) MusicFlags.scan = MusicFlags.Scan.RUNNING
+        executor.execute { runScan(app, gen, updateFlags) }
+    }
+
+    private fun runScan(app: Context, gen: Int, updateFlags: Boolean) {
+        val data = try { queryDeviceAudio(app) } catch (t: Throwable) { null }
+        main.post { deliver(gen, data, updateFlags) }
+    }
+
+    private fun deliver(gen: Int, data: ScannedData?, updateFlags: Boolean) {
+        val targets: List<Waiter>
+        synchronized(lock) {
+            if (gen != generation) return                    // dibatalkan
+            targets = waiters.toList()
+            waiters.clear()
+            scanning = false
+        }
+        if (data == null) {
+            if (updateFlags) MusicFlags.scan = MusicFlags.Scan.FAILED
+            targets.forEach { it.onFail() }
+            return
+        }
+        apply(data)
+        if (updateFlags) MusicFlags.scan = MusicFlags.Scan.DONE
+        targets.forEach { it.onDone(data.tracks.size) }
     }
 
     /** Muat konten demo eksplisit — untuk peninjau yang tidak punya file audio. */
     fun applyDemoData() {
-        generation += 1
-        scanning = false
+        synchronized(lock) {
+            generation += 1
+            scanning = false
+            waiters.clear()
+        }
         MusicMockData.loadDemoData()
         MusicFlags.demoContent = true
         MusicFlags.permission = MusicFlags.Permission.GRANTED
@@ -110,8 +151,12 @@ object MusicAccess {
     /** Durasi minimal (ms) — menyaring ringtone, notifikasi, dan rekaman pendek. */
     private const val MIN_DURATION_MS = 30_000
 
+    /** Kunci perpustakaan stabil yang dipakai tabel user-data Music. */
+    fun trackKeyOf(track: MusicTrack): String =
+        if (track.id.startsWith("ms")) MusicTrackKeys.media(track.id.removePrefix("ms"))
+        else track.id
+
     private fun queryDeviceAudio(ctx: Context): ScannedData {
-        // catatan: kolom DATA (path penuh) ikut diambil untuk engine playback r1.5
         val proj = arrayOf(
             MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ARTIST_ID,
@@ -145,17 +190,14 @@ object MusicAccess {
                 val rawAlbum = c.getString(iAlbum) ?: ""
                 val path = c.getString(iData) ?: ""
                 val fileName = path.substringAfterLast('/')
-                // Artis/album tak dikenal (sering pada FLAC hasil rekaman sendiri)
                 val unknownArtist = rawArtist.isBlank() || rawArtist == "<unknown>"
                 val artistName = if (unknownArtist) "Artis tidak diketahui" else rawArtist
                 val artistId = if (unknownArtist) "mar0" else "mar" + c.getLong(iArtistId)
                 val albumName = rawAlbum.ifBlank { "Album tidak diketahui" }
                 val albumId = if (rawAlbum.isBlank()) "mal0" else "mal" + c.getLong(iAlbumId)
                 val parent = path.substringBeforeLast('/')
-                val folderName = parent.substringAfterLast('/')
-                    .ifBlank { "Penyimpanan" }
+                val folderName = parent.substringAfterLast('/').ifBlank { "Penyimpanan" }
                 val folderId = "mf" + (parent.hashCode().toLong() and 0x7fffffffL)
-                // Judul kosong atau sekadar nama file → metadata hilang (ditandai jujur)
                 val missing = rawTitle.isBlank() ||
                     rawTitle.equals(fileName.substringBeforeLast('.'), ignoreCase = true)
                 val title = rawTitle.ifBlank { MusicLogic.titleFromFile(fileName) }
@@ -165,13 +207,17 @@ object MusicAccess {
             }
         }
 
-        // addedOrder: makin besar = makin baru (urutan DATE_ADDED DESC; konvensi demo)
         val total = rows.size
         val tracks = rows.mapIndexed { i, r ->
-            MusicTrack(id = "ms" + r.mediaId, title = r.title, artistId = r.artistId,
+            MusicTrack(
+                id = "ms" + r.mediaId, title = r.title, artistId = r.artistId,
                 albumId = r.albumId, folderId = r.folderId, durationSec = r.durationSec,
                 tag = "Lainnya", addedOrder = total - i, favorite = false,
-                missingMeta = r.missing, path = r.path)
+                missingMeta = r.missing, path = r.path,
+                contentUri = ContentUris.withAppendedId(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, r.mediaId.toLong()
+                ).toString()
+            )
         }
 
         val artists = LinkedHashMap<String, MusicArtist>()
@@ -183,12 +229,14 @@ object MusicAccess {
             folders.getOrPut(r.folderId) { MusicFolder(r.folderId, r.folderName, r.folderPath) }
         }
 
-        return ScannedData(tracks, albums.values.toList(),
-            artists.values.toList(), folders.values.toList())
+        return ScannedData(tracks, albums.values.toList(), artists.values.toList(), folders.values.toList())
     }
 
     /** Ganti isi perpustakaan dengan hasil pemindaian (thread utama). */
     private fun apply(data: ScannedData) {
+        val previous = MusicMockData.tracks.map { trackKeyOf(it) }.toSet()
+        val current = data.tracks.map { trackKeyOf(it) }.toSet()
+
         MusicMockData.tracks.clear()
         MusicMockData.tracks.addAll(data.tracks)
         MusicMockData.albums.clear()
@@ -197,16 +245,12 @@ object MusicAccess {
         MusicMockData.artists.addAll(data.artists)
         MusicMockData.folders.clear()
         MusicMockData.folders.addAll(data.folders)
-        // Playlist demo merujuk id demo (mt*) — setelah pindai nyata, kosongkan (jujur).
-        MusicMockData.playlists.clear()
-        // Belum ada pemutaran riil: riwayat "Terakhir diputar" dikosongkan.
-        MusicMockData.recentOrder.clear()
-        MusicMockData.lastWritingTrackId = null
-        MusicMockData.lastWritingPlaylistId = null
-        MusicMockData.defaultWritingPlaylistId = null
+        MusicMockData.recentOrder.retainAll(data.tracks.map { it.id }.toSet())
+
         MusicFlags.demoContent = false
-        // Scan nyata berhasil: simulasi "gagal pindai" dari saklar demo dimatikan agar
-        // Hub tidak memalsukan keadaan gagal di atas data asli (pelajaran r1.4).
         MusicFlags.demoFailScan = false
+
+        // Rekonsiliasi: hanya penanda. Playlist/favorit/riwayat/pengaturan TIDAK dihapus.
+        if (previous.isNotEmpty()) MusicAvailability.reconcile(previous, current)
     }
 }

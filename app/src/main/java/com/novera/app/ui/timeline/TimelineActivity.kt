@@ -10,7 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.data.TimelineEvent
 import com.novera.app.ui.adapters.TimelineAdapter
 import com.novera.app.util.DetailSheet
@@ -21,7 +21,7 @@ import com.novera.app.util.States
 /** TIMELINE — daftar kronologis; filter (Volume/Arc/Karakter/Lokasi sebagai demo); form event. */
 class TimelineActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var filter = "Semua"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,8 +90,7 @@ class TimelineActivity : AppCompatActivity() {
             Triple("Deskripsi", "", true)
         )) { values ->
             val name = values[0].ifBlank { "Event baru" }
-            world.timeline.add(TimelineEvent("t" + (world.timeline.size + 1),
-                values[1].ifBlank { "Periode belum diatur" }, name, values[2], emptyList()))
+            world.addTimelineEvent(values[1].ifBlank { "Periode belum diatur" }, name, values[2])
             Ext.demoToast(this, "Event ditambahkan")
             filter = "Semua"; buildChips(); render()
         }

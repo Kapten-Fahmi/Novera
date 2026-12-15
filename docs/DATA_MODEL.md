@@ -177,3 +177,32 @@ Tes instrumentasi lama (`LibraryFlowTest`) tetap ada dan dikompilasi CI; eksekus
 - Migrasi data demo `MockData` ke database produksi. Demo tetap demo; tidak ada auto-seed ke DB.
 - Auth/multi-user nyata (`ownerId` masih `"local"`) — M2.
 - Backup eksplisit, import/export, rich text, MediaStore repository — milestone berikutnya.
+
+---
+
+## 7. Lapisan akses UI setelah M2 (NovelStore)
+
+Layar novel tidak lagi membaca `MockData.world`. Semua layar memakai
+`com.novera.app.data.NovelStore` — satu jembatan yang:
+
+1. memuat model domain (`Series`, `Volume`, `Season`, `Arc`, `Chapter`, `Character`,
+   `VolumeChar`, `WorldEntry`, `TimelineEvent`, `Note`) dari Room saat aplikasi dibuka
+   (`NoveraApp.onCreate` → `NovelStore.start`), tanpa auto-seed demo;
+2. menulis setiap buat/ubah/hapus lewat `NovelRepository` (`RoomNovelRepository`) di
+   dispatcher IO dengan id UUID dan `ownerId = "local"`;
+3. menyimpan cache tampilan di memori dan memuat ulang dari Room setelah tulis berhasil.
+
+Pemetaan penting domain ↔ Room:
+
+| Domain | Entity | Catatan |
+|---|---|---|
+| `Series.genre` / `.tags` | `SeriesEntity.genresJson` / `.tagsJson` | `StringListCodec` |
+| `Series.cover` / `Character.portrait` | `coverPath` / `portraitPath` (belum dipakai) | varian tampilan dihitung stabil dari hash id |
+| `Chapter.words` / `.content` | `ChapterEntity.wordCount` / `.content` | dihitung ulang saat simpan |
+| `Chapter.seasonId`, `.arcId` | kolom nullable | dihapus Season/Arc → NULL, bab tetap ada |
+| `VolumeChar` | `VolumeRosterEntity` (PK gabungan) | hapus roster ≠ hapus karakter |
+| `Arc.seasonId` | nullable + `volumeId` | Arc bisa langsung di bawah Volume |
+
+Rencana berikutnya (belum dikerjakan): menghubungkan layar Playlist Music ke
+`MusicUserDataRepository` sehingga playlist/favorit/riwayat pindah dari `MusicMockData`
+ke tabel Room yang sudah ada.

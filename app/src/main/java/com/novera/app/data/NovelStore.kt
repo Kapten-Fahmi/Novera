@@ -1,0 +1,645 @@
+package com.novera.app.data
+
+import android.content.Context
+import com.novera.app.data.db.NoveraDatabase
+import com.novera.app.data.db.StringListCodec
+import com.novera.app.data.db.entity.ArcEntity
+import com.novera.app.data.db.entity.ChapterEntity
+import com.novera.app.data.db.entity.CharacterEntity
+import com.novera.app.data.db.entity.NoteEntity
+import com.novera.app.data.db.entity.SeasonEntity
+import com.novera.app.data.db.entity.SeriesEntity
+import com.novera.app.data.db.entity.TimelineEventEntity
+import com.novera.app.data.db.entity.VolumeEntity
+import com.novera.app.data.db.entity.WorldEntryEntity
+import com.novera.app.data.db.relation.RosterRow
+import com.novera.app.data.repository.NovelRepository
+import com.novera.app.data.repository.RoomNovelRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * NovelStore — jembatan tunggal antara UI novel dan Room (`RoomNovelRepository`).
+ *
+ * Kenapa bentuknya seperti ini:
+ * - Layar novel lama membaca model domain (`Series`, `Volume`, `Chapter`, ...) secara langsung.
+ *   Store memuat model domain itu DARI Room, jadi tidak ada lagi `MockData.world` di layar.
+ * - Semua tulis (buat/ubah/hapus) masuk lewat repository Room: id UUID, `ownerId = "local"`,
+ *   timestamp epoch. Tidak ada auto-seed demo; basis data kosong berarti empty state yang jujur.
+ * - Model domain di memori adalah cache tampilan. Setelah tulis berhasil, cache diperbarui.
+ *
+ * Aturan hapus mengikuti M1 (dijaga ForeignKey):
+ * Arc/Season dihapus TIDAK menghapus Chapter; roster hanya tautan; Series/Volume cascade.
+ */
+object NovelStore {
+
+    private const val OWNER = "local"
+
+    val series = mutableListOf<Series>()
+    val volumes = mutableListOf<Volume>()
+    val seasons = mutableListOf<Season>()
+    val arcs = mutableListOf<Arc>()
+    val chapters = mutableListOf<Chapter>()
+    val characters = mutableListOf<Character>()
+    val volChars = mutableListOf<VolumeChar>()
+    val world = mutableListOf<WorldEntry>()
+    val timeline = mutableListOf<TimelineEvent>()
+    val notes = mutableListOf<Note>()
+    /** Feed aktivitas belum direkam (dulu data demo). Kosong = jujur. */
+    val activity = mutableListOf<ActivityItem>()
+
+    /** Profil ditampilkan masih placeholder sampai autentikasi M8. */
+    val user: World.User get() = MockData.world.user
+
+    private lateinit var repo: NovelRepository
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    var isReady: Boolean = false
+        private set
+
+    /** Dipanggil sekali dari `NoveraApp.onCreate` sebelum activity pertama. */
+    fun start(context: Context) {
+        if (isReady) return
+        val app = context.applicationContext as? com.novera.app.NoveraApp
+        repo = app?.container?.novelRepository ?: RoomNovelRepository(NoveraDatabase.get(context))
+        loadBlocking()
+        isReady = true
+    }
+
+    fun loadBlocking() = runBlocking { load() }
+
+    /** Muat ulang seluruh data dari Room (dipakai start + setelah operasi besar). */
+    suspend fun load() {
+        val s = mutableListOf<Series>()
+        val v = mutableListOf<Volume>()
+        val se = mutableListOf<Season>()
+        val ar = mutableListOf<Arc>()
+        val ch = mutableListOf<Chapter>()
+        val c = mutableListOf<Character>()
+        val rc = mutableListOf<VolumeChar>()
+        val w = mutableListOf<WorldEntry>()
+        val t = mutableListOf<TimelineEvent>()
+        val n = mutableListOf<Note>()
+
+        val seriesEntities = repo.observeSeries(OWNER).first()
+        for (e in seriesEntities) {
+            s += e.toDomain()
+            repo.observeCharacters(e.id).first().forEach { c += it.toDomain() }
+            repo.observeWorldEntries(e.id).first().forEach { w += it.toDomain() }
+            repo.observeTimeline(e.id).first().forEach { t += it.toDomain() }
+            val withVolumes = repo.observeSeriesWithVolumes(e.id).first()
+            withVolumes?.volumes?.sortedBy { it.number }?.forEach { v += it.toDomain() }
+        }
+        for (vol in v) {
+            val structure = repo.observeVolumeStructure(vol.id).first() ?: continue
+            structure.seasons.sortedBy { it.number }.forEach { se += it.toDomain() }
+            structure.arcs.sortedBy { it.number }.forEach { ar += it.toDomain() }
+            structure.chapters.forEach { ch += it.toDomain() }
+            repo.observeRoster(vol.id).first().forEach { rc += it.toVolumeChar() }
+        }
+        repo.observeNotes(OWNER).first().forEach { n += it.toDomain() }
+
+        synchronized(this) {
+            series.clear(); series.addAll(s)
+            volumes.clear(); volumes.addAll(v)
+            seasons.clear(); seasons.addAll(se)
+            arcs.clear(); arcs.addAll(ar)
+            chapters.clear(); chapters.addAll(ch)
+            characters.clear(); characters.addAll(c)
+            volChars.clear(); volChars.addAll(rc)
+            world.clear(); world.addAll(w)
+            timeline.clear(); timeline.addAll(t)
+            notes.clear(); notes.addAll(n)
+        }
+    }
+
+    private fun persist(block: suspend (NovelRepository) -> Unit) {
+        if (!::repo.isInitialized) return
+        scope.launch {
+            runCatching { block(repo) }
+                .onSuccess { load() }
+                .onFailure { /* tulis gagal: cache tetap, layar bisa memuat ulang */ }
+        }
+    }
+
+    // ---------------------------------------------------------------- Series
+
+    fun createSeries(
+        title: String,
+        genres: List<String> = emptyList(),
+        tags: List<String> = emptyList(),
+        description: String = "",
+        status: String = "ide",
+        language: String = "Indonesia",
+        cover: Int = 0
+    ): Series {
+        val timestamp = System.currentTimeMillis()
+        val variant = cover
+        val item = Series(
+            id = newId(), title = title, genre = genres, tags = tags, desc = description,
+            status = status, lang = language, created = formatDate(timestamp), updated = formatDate(timestamp),
+            volOrder = mutableListOf(), cover = variant
+        )
+        series += item
+        persist { repo.createSeries(title, description) }
+        return item
+    }
+
+    fun update(item: Series) {
+        val existing = series.find { it.id == item.id } ?: return
+        persist {
+            val base = repo.observeSeries(OWNER).first().find { it.id == existing.id }
+            if (base != null) {
+                repo.updateSeries(
+                    base.copy(
+                        title = item.title, description = item.desc, status = item.status,
+                        language = item.lang, genresJson = StringListCodec.encode(item.genre),
+                        tagsJson = StringListCodec.encode(item.tags)
+                    )
+                )
+            }
+        }
+    }
+
+    fun deleteSeries(id: String) {
+        val volIds = volumes.filter { it.seriesId == id }.map { it.id }.toSet()
+        series.removeAll { it.id == id }
+        volumes.removeAll { v -> v.seriesId == id }
+        characters.removeAll { c -> c.seriesId == id }
+        seasons.removeAll { it.volId in volIds }
+        arcs.removeAll { it.volumeId in volIds }
+        chapters.removeAll { it.volId in volIds }
+        volChars.removeAll { it.volId in volIds }
+        persist { repo.deleteSeries(id) }
+    }
+
+    // ---------------------------------------------------------------- Volume
+
+    fun createVolume(
+        seriesId: String,
+        number: Int,
+        title: String,
+        synopsis: String = "",
+        status: String = "ide",
+        cover: Int = 0,
+        useSeason: Boolean = false
+    ): Volume {
+        val timestamp = System.currentTimeMillis()
+        val item = Volume(
+            id = newId(), seriesId = seriesId, no = number, title = title, synopsis = synopsis,
+            status = status, useSeason = useSeason, seasonOrder = mutableListOf(), cover = cover,
+            created = formatDate(timestamp), updated = formatDate(timestamp)
+        )
+        volumes += item
+        persist { repo.createVolume(seriesId, title, number, useSeason, number - 1) }
+        return item
+    }
+
+    fun update(item: Volume) {
+        val existing = volumes.find { it.id == item.id } ?: return
+        persist {
+            val structure = repo.observeVolumeStructure(existing.id).first() ?: return@persist
+            repo.updateVolume(
+                structure.volume.copy(
+                    number = item.no, title = item.title, synopsis = item.synopsis,
+                    status = item.status, useSeason = item.useSeason
+                )
+            )
+        }
+    }
+
+    fun deleteVolume(id: String) {
+        volumes.removeAll { it.id == id }
+        seasons.removeAll { it.volId == id }
+        arcs.removeAll { it.volumeId == id }
+        chapters.removeAll { it.volId == id }
+        volChars.removeAll { it.volId == id }
+        persist { repo.deleteVolume(id) }
+    }
+
+    // ---------------------------------------------------------------- Season
+
+    fun createSeason(
+        volumeId: String,
+        number: Int,
+        title: String,
+        summary: String = "",
+        status: String = "draft"
+    ): Season {
+        val item = Season(
+            id = newId(), volId = volumeId, no = number, title = title, summary = summary,
+            status = status, arcOrder = mutableListOf()
+        )
+        seasons += item
+        persist { repo.createSeason(volumeId, title, number, number - 1) }
+        return item
+    }
+
+    fun update(item: Season) {
+        val existing = seasons.find { it.id == item.id } ?: return
+        persist {
+            repo.updateSeason(
+                SeasonEntity(
+                    id = existing.id, volumeId = existing.volId, number = item.no,
+                    title = item.title, summary = item.summary, status = item.status,
+                    sortOrder = item.no - 1
+                )
+            )
+        }
+    }
+
+    /** Hapus Season: Bab tetap ada, hanya kehilangan `seasonId` (aturan M1). */
+    fun deleteSeason(id: String) {
+        seasons.removeAll { it.id == id }
+        arcs.removeAll { it.seasonId == id }
+        chapters.forEach { if (it.seasonId == id) it.seasonId = null }
+        persist { repo.deleteSeasonSafely(id) }
+    }
+
+    // ------------------------------------------------------------------- Arc
+
+    fun createArc(
+        volumeId: String,
+        seasonId: String?,
+        number: Int,
+        title: String,
+        summary: String = "",
+        goal: String = "",
+        period: String = "",
+        status: String = "direncanakan"
+    ): Arc {
+        val item = Arc(
+            id = newId(), seasonId = seasonId, no = number, title = title, summary = summary,
+            goal = goal, period = period, status = status, chars = emptyList(), locs = emptyList(), notes = ""
+        )
+        arcs += item
+        persist { repo.createArc(volumeId, seasonId, title, number, number - 1) }
+        return item
+    }
+
+    fun update(item: Arc) {
+        val existing = arcs.find { it.id == item.id } ?: return
+        val volumeId = existing.volumeId ?: volumeOfSeason(existing.seasonId)?.id ?: return
+        persist {
+            repo.updateArc(
+                ArcEntity(
+                    id = existing.id, volumeId = volumeId, seasonId = existing.seasonId,
+                    number = item.no, title = item.title, summary = item.summary, goal = item.goal,
+                    period = item.period, status = item.status, notes = item.notes,
+                    sortOrder = item.no - 1
+                )
+            )
+        }
+    }
+
+    /** Hapus Arc: Bab TETAP ADA dan menjadi bab tanpa Arc (`arcId` -> null). */
+    fun deleteArc(id: String) {
+        arcs.removeAll { it.id == id }
+        chapters.forEach { if (it.arcId == id) it.arcId = null }
+        persist { repo.deleteArcSafely(id) }
+    }
+
+    // --------------------------------------------------------------- Chapter
+
+    fun createChapter(
+        volumeId: String,
+        seasonId: String?,
+        arcId: String?,
+        kind: ChKind,
+        number: Int?,
+        title: String,
+        synopsis: String = "",
+        status: String = "ide",
+        content: String = ""
+    ): Chapter {
+        val timestamp = System.currentTimeMillis()
+        val body = content
+        val item = Chapter(
+            id = newId(), volId = volumeId, seasonId = seasonId, arcId = arcId, kind = kind,
+            no = number, title = title, synopsis = synopsis, status = status,
+            words = countWords(body), created = formatDate(timestamp), updated = formatDate(timestamp),
+            notes = "", content = body
+        )
+        chapters += item
+        persist { repo.createChapter(volumeId, seasonId, arcId, kind, number, title, body) }
+        return item
+    }
+
+    fun update(item: Chapter) {
+        val existing = chapters.find { it.id == item.id } ?: return
+        persist {
+            val entity = repo.observeVolumeStructure(existing.volId).first()
+                ?.chapters?.find { it.id == existing.id } ?: return@persist
+            repo.updateChapter(
+                entity.copy(
+                    title = item.title, synopsis = item.synopsis, status = item.status,
+                    arcId = item.arcId, seasonId = item.seasonId, number = item.no,
+                    notes = item.notes, content = item.content, wordCount = item.words
+                )
+            )
+        }
+    }
+
+    fun deleteChapter(id: String) {
+        chapters.removeAll { it.id == id }
+        persist { repo.deleteChapter(id) }
+    }
+
+    /** Simpan naskah (dipakai autosave editor). Cache langsung diperbarui. */
+    fun saveContent(chapterId: String, content: String, formatVersion: Int) {
+        val cached = chapters.find { it.id == chapterId } ?: return
+        cached.content = content
+        cached.words = countWords(content)
+        cached.updated = formatDate(System.currentTimeMillis())
+        if (!::repo.isInitialized) return
+        scope.launch {
+            runCatching {
+                val entity = repo.observeVolumeStructure(cached.volId).first()
+                    ?.chapters?.find { it.id == chapterId } ?: return@launch
+                repo.updateChapter(
+                    entity.copy(
+                        content = content,
+                        wordCount = countWords(content),
+                        contentFormatVersion = formatVersion,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- Characters
+
+    fun createCharacter(
+        seriesId: String,
+        name: String,
+        alias: String,
+        role: String,
+        status: String,
+        age: Int,
+        origin: String,
+        job: String,
+        appearance: String,
+        personality: String,
+        background: String,
+        goals: String,
+        skills: String,
+        notes: String,
+        portrait: Int
+    ): Character {
+        val timestamp = System.currentTimeMillis()
+        val item = Character(
+            id = newId(), seriesId = seriesId, name = name, alias = alias, role = role,
+            status = status, age = age, origin = origin, job = job, appearance = appearance,
+            personality = personality, background = background, goals = goals, skills = skills,
+            relations = emptyList(), notes = notes, portrait = portrait, versions = mutableListOf()
+        )
+        characters += item
+        persist {
+            val created = repo.createCharacter(seriesId, name, alias, role, characters.size - 1)
+            repo.updateCharacter(
+                created.copy(
+                    status = status, age = age, origin = origin, job = job,
+                    appearance = appearance, personality = personality, background = background,
+                    goals = goals, skills = skills, notes = notes, updatedAt = timestamp
+                )
+            )
+        }
+        return item
+    }
+
+    fun update(item: Character) {
+        val existing = characters.find { it.id == item.id } ?: return
+        persist {
+            val row = repo.observeCharacters(existing.seriesId).first().find { it.id == existing.id }
+                ?: return@persist
+            repo.updateCharacter(
+                row.copy(
+                    name = item.name, alias = item.alias, role = item.role, status = item.status,
+                    age = item.age, origin = item.origin, job = item.job, appearance = item.appearance,
+                    personality = item.personality, background = item.background, goals = item.goals,
+                    skills = item.skills, notes = item.notes
+                )
+            )
+        }
+    }
+
+    fun deleteCharacter(id: String) {
+        characters.removeAll { it.id == id }
+        volChars.removeAll { it.chId == id }
+        persist { repo.deleteCharacter(id) }
+    }
+
+    // ----------------------------------------------------------------- Roster
+
+    fun addToRoster(volumeId: String, characterId: String, role: String = "Pendukung") {
+        if (volChars.any { it.volId == volumeId && it.chId == characterId }) return
+        volChars += VolumeChar(volumeId, characterId, role, null)
+        persist { repo.addRoster(volumeId, characterId, role, null, volChars.count { it.volId == volumeId }) }
+    }
+
+    /** Lepas dari roster: profil karakter global TIDAK dihapus. */
+    fun removeFromRoster(volumeId: String, characterId: String) {
+        volChars.removeAll { it.volId == volumeId && it.chId == characterId }
+        persist { repo.removeRoster(volumeId, characterId) }
+    }
+
+    // ------------------------------------------------------------------ World
+
+    fun addWorldEntry(category: String, name: String, description: String, notes: String) {
+        val seriesId = series.firstOrNull()?.id ?: return
+        val item = WorldEntry(newId(), category, name, description, emptyList(), notes)
+        world += item
+        persist { repo.createWorldEntry(seriesId, category, name, description, notes) }
+    }
+
+    fun update(item: WorldEntry) {
+        val existing = world.find { it.id == item.id } ?: return
+        persist {
+            val base = repo.observeWorldEntries(series.firstOrNull()?.id ?: return@persist)
+                .first().find { it.id == existing.id } ?: return@persist
+            repo.updateWorldEntry(
+                base.copy(name = item.name, description = item.desc, notes = item.notes)
+            )
+        }
+    }
+
+    fun deleteWorldEntry(id: String) {
+        world.removeAll { it.id == id }
+        persist { repo.deleteWorldEntry(id) }
+    }
+
+    // --------------------------------------------------------------- Timeline
+
+    fun addTimelineEvent(period: String, name: String, description: String) {
+        val seriesId = series.firstOrNull()?.id ?: return
+        timeline += TimelineEvent(newId(), period, name, description, emptyList())
+        persist { repo.createTimelineEvent(seriesId, period, name, description) }
+    }
+
+    fun update(item: TimelineEvent) {
+        val existing = timeline.find { it.id == item.id } ?: return
+        persist {
+            val base = repo.observeTimeline(series.firstOrNull()?.id ?: return@persist)
+                .first().find { it.id == existing.id } ?: return@persist
+            repo.updateTimelineEvent(
+                base.copy(period = item.period, name = item.name, description = item.desc)
+            )
+        }
+    }
+
+    fun deleteTimelineEvent(id: String) {
+        timeline.removeAll { it.id == id }
+        persist { repo.deleteTimelineEvent(id) }
+    }
+
+    // ------------------------------------------------------------------ Notes
+
+    fun addNote(title: String, body: String, pinned: Boolean = false, labels: List<String> = listOf("Ide")): Note {
+        val timestamp = System.currentTimeMillis()
+        val item = Note(newId(), title, body, labels, pinned, emptyList(), formatDate(timestamp))
+        notes.add(0, item)
+        persist { repo.createNote(title, body, OWNER, series.firstOrNull()?.id, pinned) }
+        return item
+    }
+
+    fun updateNote(item: Note) {
+        val existing = notes.find { it.id == item.id } ?: return
+        persist {
+            val base = repo.observeNotes(OWNER).first().find { it.id == existing.id } ?: return@persist
+            repo.updateNote(base.copy(title = item.title, body = item.body, pinned = item.pinned))
+        }
+    }
+
+    fun deleteNote(id: String) {
+        notes.removeAll { it.id == id }
+        persist { repo.deleteNote(id) }
+    }
+
+    // ---------------------------------------------------------------- Helper
+
+    fun seriesById(id: String): Series? = series.find { it.id == id }
+    fun volume(id: String): Volume? = volumes.find { it.id == id }
+    fun season(id: String?): Season? = id?.let { sid -> seasons.find { it.id == sid } }
+    fun arc(id: String?): Arc? = id?.let { aid -> arcs.find { it.id == aid } }
+    fun chapter(id: String): Chapter? = chapters.find { it.id == id }
+    fun character(id: String): Character? = characters.find { it.id == id }
+
+    fun volumeOfSeason(seasonId: String?): Volume? =
+        seasonId?.let { sid -> seasons.find { it.id == sid }?.volId?.let { volume(it) } }
+
+    fun visibleSeries(): List<Series> = series
+    fun volOf(sid: String): List<Volume> = volumes.filter { it.seriesId == sid }.sortedBy { it.no }
+    fun seasonsOf(vid: String): List<Season> = seasons.filter { it.volId == vid }.sortedBy { it.no }
+    fun arcsOf(seasonId: String): List<Arc> = arcs.filter { it.seasonId == seasonId }.sortedBy { it.no }
+    fun arcsOfVolume(volumeId: String): List<Arc> = arcs.filter { it.volumeId == volumeId }.sortedBy { it.no }
+    fun chaptersOfVol(vid: String): List<Chapter> = chapters.filter { it.volId == vid }
+    fun chaptersOfArc(aid: String): List<Chapter> =
+        chapters.filter { it.arcId == aid && it.kind == ChKind.BAB }.sortedBy { it.no ?: 0 }
+    fun looseChapters(vid: String): List<Chapter> =
+        chapters.filter { it.volId == vid && it.arcId == null && it.kind == ChKind.BAB }.sortedBy { it.no ?: 0 }
+    fun prologOf(seasonId: String): Chapter? =
+        chapters.find { it.seasonId == seasonId && it.kind == ChKind.PROLOG }
+    fun epilogOf(seasonId: String): Chapter? =
+        chapters.find { it.seasonId == seasonId && it.kind == ChKind.EPILOG }
+    fun rosterOf(vid: String): List<VolumeChar> = volChars.filter { it.volId == vid }
+    fun docsOf(sid: String): List<Chapter> {
+        val volIds = volOf(sid).map { it.id }.toSet()
+        return chapters.filter { it.volId in volIds }
+    }
+    fun wordsOf(sid: String): Int = docsOf(sid).sumOf { it.words }
+    fun doneOf(sid: String): Int = docsOf(sid).count { it.status == "selesai" }
+
+    fun orderedDocs(vid: String): List<Chapter> = chaptersOfVol(vid).sortedBy {
+        when (it.kind) { ChKind.PROLOG -> -1; ChKind.EPILOG -> 9_999_999; else -> it.no ?: 0 }
+    }
+
+    /** Nomor Volume berikutnya dalam satu Series. */
+    fun nextNo(sid: String): Int = (volOf(sid).maxOfOrNull { it.no } ?: 0) + 1
+
+    fun recentChapters(sid: String): List<Chapter> =
+        docsOf(sid).filter { it.words > 0 && it.kind == ChKind.BAB }.takeLast(3).reversed()
+
+    /** Bab untuk kartu "Lanjutkan menulis": hanya milik Series ini, null bila belum ada. */
+    fun continueChapter(sid: String): Chapter? =
+        recentChapters(sid).firstOrNull() ?: docsOf(sid).firstOrNull { it.kind == ChKind.BAB }
+
+    fun wordSummary(sid: String): String {
+        val w = wordsOf(sid)
+        return if (w >= 1000) String.format(Locale.ROOT, "%.1f ribu", w / 1000.0) else w.toString()
+    }
+
+    fun countWords(text: String): Int {
+        val t = text.trim()
+        return if (t.isEmpty()) 0 else t.split(Regex("\\s+")).size
+    }
+
+    private fun newId(): String = com.novera.app.data.db.Ids.newId()
+
+    private fun formatDate(epochMs: Long): String =
+        SimpleDateFormat("d MMM yyyy", Locale("in", "ID")).format(Date(epochMs))
+
+    private fun coverFor(id: String): Int = abs(id.hashCode()) % 5
+
+    // --------------------------------------------------------------- Mapping
+
+    private fun SeriesEntity.toDomain(): Series = Series(
+        id = id, title = title, genre = StringListCodec.decode(genresJson),
+        tags = StringListCodec.decode(tagsJson), desc = description, status = status,
+        lang = language, created = formatDate(createdAt), updated = formatDate(updatedAt),
+        volOrder = mutableListOf(), cover = coverFor(id)
+    )
+
+    private fun VolumeEntity.toDomain(): Volume = Volume(
+        id = id, seriesId = seriesId, no = number, title = title, synopsis = synopsis,
+        status = status, useSeason = useSeason, seasonOrder = mutableListOf(),
+        cover = coverFor(id), created = formatDate(createdAt), updated = formatDate(updatedAt)
+    )
+
+    private fun SeasonEntity.toDomain(): Season = Season(
+        id = id, volId = volumeId, no = number, title = title, summary = summary,
+        status = status, arcOrder = mutableListOf()
+    )
+
+    private fun ArcEntity.toDomain(): Arc = Arc(
+        id = id, seasonId = seasonId, no = number, title = title, summary = summary,
+        goal = goal, period = period, status = status, chars = emptyList(), locs = emptyList(),
+        notes = notes, volumeId = this.volumeId
+    )
+
+    private fun ChapterEntity.toDomain(): Chapter = Chapter(
+        id = id, volId = volumeId, seasonId = seasonId, arcId = arcId,
+        kind = runCatching { ChKind.valueOf(kind) }.getOrDefault(ChKind.BAB),
+        no = number, title = title, synopsis = synopsis, status = status,
+        words = wordCount, created = formatDate(createdAt), updated = formatDate(updatedAt),
+        notes = notes, content = this.content
+    )
+
+    private fun CharacterEntity.toDomain(): Character = Character(
+        id = id, seriesId = seriesId, name = name, alias = alias, role = role, status = status,
+        age = age, origin = origin, job = job, appearance = appearance, personality = personality,
+        background = background, goals = goals, skills = skills, relations = emptyList(),
+        notes = notes, portrait = abs(id.hashCode()) % 5, versions = mutableListOf()
+    )
+
+    private fun RosterRow.toVolumeChar(): VolumeChar =
+        VolumeChar(volumeId, characterId, roleInVolume, appearanceId)
+
+    private fun WorldEntryEntity.toDomain(): WorldEntry =
+        WorldEntry(id, category, name, description, emptyList(), notes)
+
+    private fun TimelineEventEntity.toDomain(): TimelineEvent =
+        TimelineEvent(id, period, name, description, emptyList())
+
+    private fun NoteEntity.toDomain(): Note =
+        Note(id, title, body, emptyList(), pinned, emptyList(), formatDate(updatedAt))
+}

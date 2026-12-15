@@ -626,6 +626,23 @@ object MusicNet {
      *  cb(ok, pesan) di thread utama. */
     fun download(ctx: Context, t: MusicTrack, cb: (Boolean, String) -> Unit) {
         val app = ctx.applicationContext
+        // M4: API 24-28 wajib izin tulis runtime sebelum menulis folder Music publik.
+        if (Build.VERSION.SDK_INT in 24..28 && !MusicDownloads.hasWriteAccess(ctx)) {
+            if (ctx is android.app.Activity) {
+                androidx.core.app.ActivityCompat.requestPermissions(
+                    ctx, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_WRITE
+                )
+                cb(false, ctx.getString(R.string.music_net_need_write))
+            } else {
+                cb(false, app.getString(R.string.music_net_need_write))
+            }
+            return
+        }
+        // M4: tombol unduh hanya untuk versi penuh yang sah. Preview/stream tidak diunduh.
+        if (!isDownloadable(t)) {
+            cb(false, app.getString(R.string.music_net_preview_only))
+            return
+        }
         exec.execute {
             val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title)
             val full = fullSyncNow(t)  // r1.10: cari versi penuh (ketemu → Audius, tidak → preview)
@@ -670,42 +687,41 @@ object MusicNet {
         }
     }
 
+    /**
+     * Unduh SATU lagu (M4). Byte DIALIRKAN ke MediaStore/folder — tidak ada file penuh di RAM.
+     * Bila gagal/batal, baris `IS_PENDING` + file sementara dibersihkan di `MusicDownloads`.
+     */
     private fun downloadNow(app: Context, t: MusicTrack, subfolder: String?, writeCover: Boolean = true): Boolean {
         val url = t.streamUrl ?: return false
-        val raw = httpBytes(url) ?: return false
-        // r1.10: wadah sesuai byte nyata — Audius & Deezer = MP3, preview Apple = M4A
+        if (!isDownloadable(t)) return false
         val isMp3 = t.netFull || t.netProvider == PROV_AUDIUS || t.netProvider == PROV_DEEZER
         val ext = if (isMp3) ".mp3" else ".m4a"
-        // r1.11: file ber-diri-sendiri — judul/artis/album + sampul APIC + lirik USLT
-        // menempel di tag ID3 → sampul & lirik IKUT di dalam file, artis tak lagi "tidak diketahui"
-        val bytes = if (isMp3) withId3(raw, id3Tag(t, coverBytes(t), lyricsText(t))) else raw
         val mime = if (isMp3) "audio/mpeg" else "audio/mp4"
         val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title) + ext
-        val sub = if (subfolder != null) "/" + subfolder else ""
-        val relPath = Environment.DIRECTORY_MUSIC + "/Novera" + sub
-        if (Build.VERSION.SDK_INT >= 29) {
-            val cv = ContentValues()
-            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            cv.put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
-            cv.put(MediaStore.Audio.Media.TITLE, t.title)  // r1.11: metadata perpustakaan instan
-            cv.put(MediaStore.Audio.Media.ARTIST, t.netArtist ?: "Internet")
-            cv.put(MediaStore.Audio.Media.ALBUM, t.netAlbum?.takeIf { it.isNotBlank() } ?: "Novera")
-            cv.put(MediaStore.MediaColumns.IS_PENDING, 1)
-            val uri = app.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cv)
-                ?: return false
-            app.contentResolver.openOutputStream(uri)?.use { os -> os.write(bytes) }
-                ?: return false
-            cv.clear()
-            cv.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            app.contentResolver.update(uri, cv, null, null)
-        } else {
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Novera$sub")
-            if (!dir.exists()) dir.mkdirs()
-            val f = File(dir, fileName)
-            FileOutputStream(f).use { it.write(bytes) }
-            MediaScannerConnection.scanFile(app, arrayOf(f.absolutePath), arrayOf(mime), null)
-        }
+        val relPath = Environment.DIRECTORY_MUSIC + "/Novera" + (if (subfolder != null) "/" + subfolder else "")
+        val saved = MusicDownloads.saveStream(
+            app = app,
+            url = url,
+            displayName = fileName,
+            mime = mime,
+            relativeDir = relPath,
+            meta = mapOf(
+                MediaStore.Audio.Media.TITLE to t.title,
+                MediaStore.Audio.Media.ARTIST to (t.netArtist ?: "Internet"),
+                MediaStore.Audio.Media.ALBUM to (t.netAlbum?.takeIf { it.isNotBlank() } ?: "Novera")
+            )
+        ) ?: return false
+
+        // Masuk koleksi aktif langsung lewat Content URI — pengguna tidak perlu pindai manual.
+        MusicLibraryIndex.addDownloaded(
+            uri = saved.uri,
+            title = t.title,
+            artistName = t.netArtist ?: "Internet",
+            albumName = t.netAlbum,
+            durationSec = t.durationSec,
+            folderLabel = subfolder ?: "Novera"
+        )
+
         if (writeCover) {
             bigArt(t)?.let { u ->
                 val covName = if (subfolder != null) "cover" else fileName.removeSuffix(ext)
@@ -714,6 +730,15 @@ object MusicNet {
         }
         return true
     }
+
+    /**
+     * Hanya lagu PENUH yang sah boleh diunduh. Preview 30 detik (Apple/Deezer) dan
+     * stream tanpa hak simpan ditolak; tombol unduh dinonaktifkan di UI.
+     */
+    fun isDownloadable(t: MusicTrack): Boolean =
+        t.netFull && !t.streamUrl.isNullOrBlank() && !t.unsupported
+
+    private const val REQ_WRITE = 4401
 
     /** URL artwork ukuran paling besar yang tersedia (r1.9, untuk berkas sampul). */
     private fun bigArt(t: MusicTrack): String? {

@@ -1,0 +1,161 @@
+package com.novera.app.util
+
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaScannerConnection
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Penyimpanan unduhan Music (M4) — alur aman untuk API 24-28 dan API 29+.
+ *
+ * Aturan yang dikunci di sini:
+ * 1. **Tidak memuat seluruh file ke RAM**: byte dialirkan langsung dari koneksi ke tujuan.
+ * 2. **API 29+**: `MediaStore.Audio` dengan `IS_PENDING = 1` → isi file → `IS_PENDING = 0`.
+ *    Bila gagal/batal, baris pending + file sementara DIHAPUS di blok `finally`.
+ * 3. **API 24-28**: tulis ke folder publik `Music/Novera/...` hanya bila izin tulis ada,
+ *    nama file disanitasi, lalu `MediaScannerConnection.scanFile` dipanggil.
+ * 4. Hasil = **Content URI** (`content://media/...`) untuk API 29+, path file untuk 24-28.
+ *    Pemanggil memakai URI itu langsung ke koleksi aktif — tidak perlu pindai manual.
+ */
+object MusicDownloads {
+
+    /** Hasil penyimpanan: [uri] dipakai untuk memutar/memasukkan lagu ke library. */
+    data class Saved(val uri: String, val displayName: String, val viaContentUri: Boolean)
+
+    /** Sink MediaStore yang dapat diganti pada tes. */
+    interface Sink {
+        /** Buat baris pending; kembalikan URI atau null. */
+        fun begin(displayName: String, mime: String, relativeDir: String, meta: Map<String, String>): Uri?
+        fun openOutput(uri: Uri): OutputStream?
+        fun publish(uri: Uri)
+        /** Hapus baris pending + file sementara. Wajib dipanggil saat gagal. */
+        fun abort(uri: Uri)
+    }
+
+    private class AndroidSink(private val app: Context) : Sink {
+        override fun begin(displayName: String, mime: String, relativeDir: String, meta: Map<String, String>): Uri? {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relativeDir)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+                meta.forEach { (key, value) -> put(key, value) }
+            }
+            return app.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
+        }
+
+        override fun openOutput(uri: Uri): OutputStream? = app.contentResolver.openOutputStream(uri)
+
+        override fun publish(uri: Uri) {
+            val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            app.contentResolver.update(uri, values, null, null)
+        }
+
+        override fun abort(uri: Uri) {
+            runCatching { app.contentResolver.delete(uri, null, null) }
+        }
+    }
+
+    /**
+     * Unduh [url] ke `Music/<relativeDir>`. Byte dialirkan; tidak ada buffer seluruh file.
+     * @return [Saved] bila berhasil, null bila gagal (tidak ada sisa file/baris pending).
+     */
+    fun saveStream(
+        app: Context,
+        url: String,
+        displayName: String,
+        mime: String,
+        relativeDir: String,
+        meta: Map<String, String> = emptyMap(),
+        sink: Sink = AndroidSink(app),
+        openConnection: (String) -> HttpURLConnection = ::openHttp
+    ): Saved? {
+        val safeName = sanitizeFileName(displayName)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val connection = openConnection(url)
+            val uri = sink.begin(safeName, mime, relativeDir, meta) ?: run {
+                connection.disconnect(); return null
+            }
+            var completed = false
+            try {
+                connection.inputStream.use { input ->
+                    (sink.openOutput(uri) ?: throw IOException("Tidak bisa membuka output MediaStore"))
+                        .use { output -> copyStream(input, output) }
+                }
+                sink.publish(uri)
+                completed = true
+                return Saved(uri.toString(), safeName, true)
+            } catch (t: Throwable) {
+                return null
+            } finally {
+                // Wajib: baris IS_PENDING=1 + file sementara tidak boleh tertinggal.
+                if (!completed) sink.abort(uri)
+                runCatching { connection.disconnect() }
+            }
+        }
+
+        // API 24-28: folder publik + MediaScanner. Izin tulis dicek pemanggil.
+        if (!hasWriteAccess(app)) return null
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), relativeDir)
+        if (!dir.exists() && !dir.mkdirs()) return null
+        val file = File(dir, safeName)
+        val connection = openConnection(url)
+        var completed = false
+        try {
+            connection.inputStream.use { input ->
+                FileOutputStream(file).use { output -> copyStream(input, output) }
+            }
+            MediaScannerConnection.scanFile(app, arrayOf(file.absolutePath), arrayOf(mime), null)
+            completed = true
+            return Saved(Uri.fromFile(file).toString(), safeName, false)
+        } catch (t: Throwable) {
+            return null
+        } finally {
+            if (!completed) runCatching { file.delete() }
+            runCatching { connection.disconnect() }
+        }
+    }
+
+    fun hasWriteAccess(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= 29 || androidx.core.content.ContextCompat.checkSelfPermission(
+            context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Sanitasi nama berkas: buang pemisah path dan karakter kontrol. */
+    fun sanitizeFileName(raw: String): String {
+        val cleaned = raw
+            .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .trimEnd('.')
+        val base = cleaned.ifBlank { "Novera" }
+        return if (base.length > 120) base.substring(0, 120) else base
+    }
+
+    private fun copyStream(input: InputStream, output: OutputStream) {
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            output.write(buffer, 0, read)
+        }
+        output.flush()
+    }
+
+    private fun openHttp(url: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            instanceFollowRedirects = true
+        }
+}

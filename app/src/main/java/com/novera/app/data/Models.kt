@@ -27,13 +27,15 @@ data class Season(
 )
 
 data class Arc(
-    val id: String, val seasonId: String, var no: Int, var title: String,
+    val id: String, val seasonId: String?, var no: Int, var title: String,
     var summary: String, var goal: String, var period: String, var status: String,
-    val chars: List<String>, val locs: List<String>, var notes: String
+    val chars: List<String>, val locs: List<String>, var notes: String,
+    /** Volume pemilik Arc. Null hanya pada data demo lama; data Room selalu terisi. */
+    val volumeId: String? = null
 )
 
 data class Chapter(
-    val id: String, val volId: String, val seasonId: String?, var arcId: String?,
+    val id: String, val volId: String, var seasonId: String?, var arcId: String?,
     val kind: ChKind, val no: Int?, var title: String, var synopsis: String,
     var status: String, var words: Int, var created: String, var updated: String,
     var notes: String, var content: String

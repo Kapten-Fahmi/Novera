@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ActivityAdapter
 import com.novera.app.ui.adapters.CharacterGridAdapter
 import com.novera.app.ui.adapters.NoteAdapter
@@ -34,7 +34,7 @@ import com.novera.app.util.States
  */
 class SeriesActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var sid = "s1"
     private val tabs = listOf("overview", "structure", "characters", "world", "timeline", "notes")
 
@@ -88,7 +88,9 @@ class SeriesActivity : AppCompatActivity() {
         pm.menu.add("Hapus…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Series?",
                 "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c$title\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
-                Ext.demoToast(this, "Hapus — data demo tidak benar-benar dihapus"); finish()
+                world.deleteSeries(sid)
+                Ext.demoToast(this, "Series dihapus dari perangkat")
+                finish()
             }; true
         }
         pm.show()

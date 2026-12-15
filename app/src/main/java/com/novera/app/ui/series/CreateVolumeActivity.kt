@@ -9,7 +9,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.data.Volume
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
@@ -17,7 +17,7 @@ import com.novera.app.util.Ext
 /** CREATE / EDIT VOLUME — cover 2:3, validasi judul, konfirmasi keluar bila ada perubahan (simulasi). */
 class CreateVolumeActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var editId: String? = null
     private var sid = "s1"
     private var coverVariant = 0
@@ -88,14 +88,12 @@ class CreateVolumeActivity : AppCompatActivity() {
                 world.volume(editId!!)?.let { v ->
                     v.no = no; v.title = title; v.synopsis = etSyn.text.toString().trim()
                     v.status = statusKey(spStatus.selectedItemPosition); v.cover = coverVariant
+                    world.update(v)
                 }
                 Ext.demoToast(this, "Volume diperbarui")
             } else {
-                val id = "v" + (world.volumes.size + 1)
-                world.volumes.add(Volume(id, sid, no, title, etSyn.text.toString().trim(),
-                    statusKey(spStatus.selectedItemPosition), false, mutableListOf(), coverVariant,
-                    "Hari ini", "Hari ini"))
-                world.seriesById(sid)?.volOrder?.add(id)
+                world.createVolume(sid, no, title, etSyn.text.toString().trim(),
+                    statusKey(spStatus.selectedItemPosition), coverVariant)
                 Ext.demoToast(this, "Volume dibuat")
             }
             finish()

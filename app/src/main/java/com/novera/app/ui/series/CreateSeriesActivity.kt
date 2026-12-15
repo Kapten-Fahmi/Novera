@@ -13,7 +13,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.data.Series
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
@@ -44,7 +44,7 @@ class CreateSeriesActivity : AppCompatActivity() {
         spStatus.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             resources.getStringArray(R.array.status_project))
 
-        val w = MockData.world
+        val w = NovelStore
         editId?.let { id ->
             w.seriesById(id)?.let { s ->
                 tvTitle.text = getString(R.string.title_edit_series)
@@ -82,14 +82,16 @@ class CreateSeriesActivity : AppCompatActivity() {
                     s.title = title; s.desc = etDesc.text.toString().trim()
                     s.lang = spLang.selectedItem.toString(); s.status = statusKey(spStatus.selectedItemPosition)
                     s.tags = tags; s.genre = genres.toList(); s.cover = coverVariant
+                    w.update(s)
                 }
                 Ext.demoToast(this, "Metadata Series diperbarui")
             } else {
-                val id = "s" + (w.series.size + 1)
-                w.series.add(Series(id, title, genres.toList(), tags,
-                    etDesc.text.toString().trim(), statusKey(spStatus.selectedItemPosition),
-                    spLang.selectedItem.toString(), "Hari ini", "Hari ini",
-                    mutableListOf(), coverVariant))
+                w.createSeries(
+                    title = title, genres = genres.toList(), tags = tags,
+                    description = etDesc.text.toString().trim(),
+                    status = statusKey(spStatus.selectedItemPosition),
+                    language = spLang.selectedItem.toString(), cover = coverVariant
+                )
                 Ext.demoToast(this, "Series dibuat")
             }
             finish()

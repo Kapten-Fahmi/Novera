@@ -8,7 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ArcAdapter
 import com.novera.app.ui.adapters.ChapterAdapter
 import com.novera.app.ui.editor.EditorActivity
@@ -19,7 +19,7 @@ import com.novera.app.util.States
 /** SEASON DETAIL — Prolog, Arc, Bab tanpa Arc, Epilog. Arc = pengelompokan Bab, bukan dokumen. */
 class SeasonActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var seid = "sn1"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,12 +51,11 @@ class SeasonActivity : AppCompatActivity() {
                 Triple("Nomor Arc", (world.arcsOf(seid).size + 1).toString(), false),
                 Triple("Nama Arc", "", true)
             )) { values ->
-                val id = "a" + (world.arcs.size + 1)
                 val no = values[0].toIntOrNull() ?: (world.arcsOf(seid).size + 1)
-                world.arcs.add(com.novera.app.data.Arc(id, seid, no,
-                    values[1].ifBlank { "Arc ${no.toString().padStart(2, '0')}" }, "", "", "", "direncanakan",
-                    emptyList(), emptyList(), ""))
-                world.season(seid)?.arcOrder?.add(id)
+                world.createArc(
+                    volumeId = v.id, seasonId = seid, number = no,
+                    title = values[1].ifBlank { "Arc ${no.toString().padStart(2, '0')}" }
+                )
                 Ext.demoToast(this, "Arc dibuat")
                 renderAll()
             }
@@ -115,7 +114,9 @@ class SeasonActivity : AppCompatActivity() {
         pm.menu.add("Hapus Season…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Season?",
                 "Season \u201c$title\u201d beserta struktur Arc-nya akan dihapus. Bab tetap aman dan berpindah ke daftar Bab langsung Volume.") {
-                Ext.demoToast(this, "Hapus — data demo tidak benar-benar dihapus"); finish()
+                world.deleteSeason(seid)
+                Ext.demoToast(this, "Season dihapus — Bab tetap aman")
+                finish()
             }; true
         }
         pm.show()

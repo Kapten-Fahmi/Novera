@@ -7,13 +7,13 @@ import android.widget.EditText
 import android.widget.Spinner
 import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.util.Ext
 
 /** EDIT CHARACTER — form terstruktur per bagian (spesifikasi §Q); profil dasar dipakai lintas Volume. */
 class EditCharacterActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var chid: String? = null
     private var sid = "s1"
 
@@ -58,20 +58,22 @@ class EditCharacterActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             if (chid == null) {
-                val id = "k" + (world.characters.size + 1)
-                world.characters.add(com.novera.app.data.Character(id, sid, name,
-                    findViewById<EditText>(R.id.etAlias).text.toString().trim(),
-                    spRole.selectedItem.toString(), spStatus.selectedItem.toString().lowercase(),
-                    findViewById<EditText>(R.id.etAge).text.toString().toIntOrNull() ?: 0,
-                    findViewById<EditText>(R.id.etOrigin).text.toString().trim(),
-                    findViewById<EditText>(R.id.etJob).text.toString().trim(),
-                    findViewById<EditText>(R.id.etAppearance).text.toString().trim(),
-                    findViewById<EditText>(R.id.etPersonality).text.toString().trim(),
-                    findViewById<EditText>(R.id.etBackground).text.toString().trim(),
-                    findViewById<EditText>(R.id.etGoals).text.toString().trim(),
-                    findViewById<EditText>(R.id.etSkills).text.toString().trim(),
-                    emptyList(), findViewById<EditText>(R.id.etNotes).text.toString().trim(),
-                    world.characters.size % 5, mutableListOf()))
+                world.createCharacter(
+                    seriesId = sid, name = name,
+                    alias = findViewById<EditText>(R.id.etAlias).text.toString().trim(),
+                    role = spRole.selectedItem.toString(),
+                    status = spStatus.selectedItem.toString().lowercase(),
+                    age = findViewById<EditText>(R.id.etAge).text.toString().toIntOrNull() ?: 0,
+                    origin = findViewById<EditText>(R.id.etOrigin).text.toString().trim(),
+                    job = findViewById<EditText>(R.id.etJob).text.toString().trim(),
+                    appearance = findViewById<EditText>(R.id.etAppearance).text.toString().trim(),
+                    personality = findViewById<EditText>(R.id.etPersonality).text.toString().trim(),
+                    background = findViewById<EditText>(R.id.etBackground).text.toString().trim(),
+                    goals = findViewById<EditText>(R.id.etGoals).text.toString().trim(),
+                    skills = findViewById<EditText>(R.id.etSkills).text.toString().trim(),
+                    notes = findViewById<EditText>(R.id.etNotes).text.toString().trim(),
+                    portrait = world.characters.size % 5
+                )
                 Ext.demoToast(this, "Karakter dibuat")
             } else {
                 world.character(chid!!)?.let { c ->
@@ -88,6 +90,7 @@ class EditCharacterActivity : AppCompatActivity() {
                     c.goals = findViewById<EditText>(R.id.etGoals).text.toString().trim()
                     c.skills = findViewById<EditText>(R.id.etSkills).text.toString().trim()
                     c.notes = findViewById<EditText>(R.id.etNotes).text.toString().trim()
+                    world.update(c)
                 }
                 Ext.demoToast(this, "Profil karakter diperbarui")
             }

@@ -29,6 +29,7 @@ heightPixels displayMetrics isFocusable cardElevation radius strokeWidth thumbTi
 ellipsize lineHeight letterSpacing includeFontPadding isAllCaps compoundDrawablePadding tint imageTintList
 colorFilter hintTextColor linkTextColor highlightColor textColors currentTextColor
 maxWidth cornerRadius
+isDaemon connectTimeout readTimeout instanceFollowRedirects marqueeRepeatLimit translationY
 to run lazy mutableListOf mutableMapOf mutableSetOf listOf mapOf setOf emptyList emptyMap arrayOf intArrayOf buildString
 and or xor shl shr ushr inv until downTo step with apply let also takeIf takeUnless repeat maxOf minOf println require
 check error com android androidx java kotlin org javax findViewById setOnClickListener isAdded""".split())

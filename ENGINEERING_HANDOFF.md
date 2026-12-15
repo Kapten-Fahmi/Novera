@@ -259,3 +259,70 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 7. Series → tab **Timeline** → ketuk event: lembar detail tanpa panel ilustrasi.
 8. Pengaturan → Editor: slider ukuran font 14–22sp dan jarak baris bekerja.
 9. Catat layar mana pun yang masih tampak kosong (kirim tangkapan layar + langkahnya).
+
+## 13. Gelombang 2 — M2 + M3 + M4 (status: selesai, terverifikasi build)
+
+Baseline: `engineering/data-foundation-music-hardening` @ M1 (`188d91c`).
+
+### M2 — UI Novel ke Room + autosave editor
+- `data/NovelStore.kt` (baru): jembatan domain ↔ Room. Memuat seluruh koleksi saat
+  `NoveraApp.onCreate` (`NovelStore.start()`), tanpa auto-seed demo. Setiap mutasi
+  (create/update/delete) menulis lewat `NovelRepository` di IO lalu memuat ulang cache.
+- Semua layar (`Series`, `Volume`, `Season`, `Arc`, `Editor`, `Character*`, `Worldbuilding`,
+  `Timeline`, `Notes`, `Search`, adapter + `Dialogs.moveChapter`) membaca `NovelStore`,
+  bukan `MockData.world`. Desain XML dan FAB/R6 tidak disentuh.
+- `util/StoryAutosave.kt` (baru): debounce 700 ms di `Dispatchers.IO`, antrean `Channel`
+  serial, versi per chapter (`versions`), `flush()` untuk paksa simpan, `status: StateFlow`
+  (IDLE/TYPING/SAVED/ERROR). `wordCount` dihitung ulang dengan `NovelStore.countWords`
+  yang sadar Unicode (`\\p{L}`/`\\p{N}`) dan newline.
+- `EditorActivity`: menampilkan "Menyimpan…"/"Tersimpan di perangkat"/"Gagal menyimpan",
+  flush saat kehilangan fokus, `onPause`, `onStop`, `onSaveInstanceState`, dan konfirmasi
+  keluar. Rich text tetap HTML (`EditText` → `Html.toHtml`) dan tidak diubah.
+- Hapus mengikuti aturan M1: Season/Arc dihapus → bab tetap ada (`seasonId`/`arcId` NULL),
+  roster dihapus → karakter global tetap, semua dengan dialog konfirmasi dampak.
+
+### M3 — Music Settings, scan, shuffle
+- `util/MusicPrefs.kt` (baru) menjembatani `MusicMockData.pref*` ke
+  `MusicSettingsRepository` (DataStore). Nilai bertahan setelah force-stop; `MusicPlayer`
+  membaca shuffle/repeat awal dari sana dan menulis balik saat diubah.
+- `util/MusicAccess.kt`: single-flight + waiter (`waiters`), `Executors.newSingleThreadExecutor`
+  daemon, callback main thread, `generation` untuk membatalkan hasil usang, `contentUri`
+  (`content://media/external/audio/media/<id>`) sebagai identitas utama.
+- `util/MusicAvailability.kt` (baru): `reconcile()` hanya menandai file hilang
+  ("File tidak ditemukan"); playlist/favorit/riwayat/tidak pernah dihapus.
+- `util/ShuffleLogic.kt` (baru): Fisher-Yates + `history`; Previous konsisten, tidak ada
+  lagu sama dua kali berurutan, kompatibel Repeat OFF/ALL/ONE. `MusicPlayer.random`
+  dapat diinjeksi.
+
+### M4 — Unduhan
+- `MusicNet.download`: hanya `netFull` (bukan preview 30 dtk/stream) yang bisa diunduh;
+  API 24–28 meminta `WRITE_EXTERNAL_STORAGE` lebih dulu.
+- `util/MusicDownloads.kt` (baru): API 29+ `MediaStore` + `IS_PENDING=1` → alirkan 64 KB →
+  `IS_PENDING=0`; API 24–28 tulis ke `Music/Novera` + sanitasi nama + `MediaScannerConnection`;
+  `finally` menghapus baris pending/file sementara saat gagal atau batal.
+- `util/MusicLibraryIndex.kt` (baru): setelah sukses lagu masuk koleksi dengan Content URI,
+  kunci `media:<id>` sama dengan hasil pindai → tanpa scan manual, tanpa duplikasi.
+- Keterbatasan jujur: tag ID3 tidak ditulis ulang (karena stream, bukan buffer penuh);
+  sampul tetap sidecar.
+
+### Verifikasi nyata (dijalankan di VM, bukan CI)
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | 80 tes, 0 gagal (sebelumnya 51) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, `app-debug.apk` ±8,2 MB |
+| `:app:lintDebug` | 0 error, 1136 warning (baseline M1: 0 error, ±1133) |
+| `tools/static_audit.py` | LULUS, 0 blocker |
+| `tools/member_scan.py` | 0 anggota hilang |
+| `tools/unresolved_scan.py` | 0 temuan (daftar `INHERITED` dilengkapi getter Java/Android) |
+| `tools/check_room_safety.py` | LULUS 4/4 |
+| `tools/check_ui_contract.py` | LULUS 10/10 (batas baru: UI hanya lewat `NovelStore`/`MusicPrefs`) |
+
+Belum diverifikasi: menjalankan aplikasi di perangkat/emulator (tidak ada perangkat di VM),
+jadi perilaku UI nyata (dialog, status simpan, unduhan ke MediaStore) belum dilihat.
+
+### Catatan untuk gelombang berikutnya
+1. Layar Playlist/Favorit/Riwayat Music masih memakai `MusicMockData` in-memory; pindahkan
+   ke `MusicUserDataRepository` (tabel M1 sudah siap).
+2. `MusicAvailability` perlu dipakai UI playlist untuk label "File tidak ditemukan".
+3. Tag ID3 saat unduh bisa dikembalikan bila nanti dipakai `ContentResolver.openFileDescriptor`
+   + penulisan tag setelah `IS_PENDING=0`.

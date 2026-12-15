@@ -7,7 +7,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.data.WorldEntry
 import com.novera.app.ui.adapters.WorldEntryAdapter
 import com.novera.app.util.DetailSheet
@@ -18,7 +18,7 @@ import com.novera.app.util.States
 /** Daftar + detail entri worldbuilding (form tambah/edit, relasi antar entri, gambar opsional placeholder). */
 class WorldListActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var cat = "Lokasi"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +56,7 @@ class WorldListActivity : AppCompatActivity() {
                 Dialogs.confirm(this, "Hapus entri?",
                     "Entri \u201c${e.name}\u201d akan dihapus dari kategori ${e.cat} (data demo, tidak tersimpan permanen). " +
                         "Entri lain yang berelasi tidak ikut terhapus.") {
-                    world.world.remove(e); Ext.demoToast(this, "Entri dihapus"); render()
+                    world.deleteWorldEntry(e.id); Ext.demoToast(this, "Entri dihapus"); render()
                 }
             })
     }
@@ -67,8 +67,7 @@ class WorldListActivity : AppCompatActivity() {
             Triple("Deskripsi", "", true),
             Triple("Catatan (opsional)", "", true)
         )) { values ->
-            world.world.add(WorldEntry("w" + (world.world.size + 1), cat,
-                values[0].ifBlank { "Entri baru" }, values[1], emptyList(), values[2]))
+            world.addWorldEntry(cat, values[0].ifBlank { "Entri baru" }, values[1], values[2])
             Ext.demoToast(this, "Entri ditambahkan")
             render()
         }
@@ -81,6 +80,7 @@ class WorldListActivity : AppCompatActivity() {
             Triple("Catatan", e.notes, true)
         )) { values ->
             e.name = values[0].ifBlank { e.name }; e.desc = values[1]; e.notes = values[2]
+            world.update(e)
             Ext.demoToast(this, "Entri diperbarui")
             render()
         }
