@@ -2,11 +2,16 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Status: Milestone 1 (Data Foundation) — implementasi selesai di branch `engineering/data-foundation-music-hardening`; menunggu CI nyata setelah push.**
-UI aplikasi masih **prototype dengan data mock in-memory**. Fondasi persistensi (Room schema v1, DAO/repository, DataStore Music)
-sudah tersedia dan diuji, tetapi layar lama/Music belum di-wire ke repository. Auth, backup Google Drive, import/export,
-dan editor permanen dikerjakan bertahap pada milestone berikutnya (lihat [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md)
-dan [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md)). Tidak ada fitur yang diklaim berfungsi sebelum diuji.
+**Status: Gelombang 3 (M5 + M6 + M7) selesai di branch `engineering/data-foundation-music-hardening`.**
+Layar novel memakai Room (`NovelStore`, autosave editor), preferensi Music persisten (DataStore),
+playlist/favorit/riwayat Music tersimpan di Room, pemutaran memakai **AndroidX Media3**
+(`NoveraMediaService` + ExoPlayer), cache artwork berbasis byte, dan parser lirik M4A streaming.
+Angka aktual: **117 berkas Kotlin (17.052 baris), 19 berkas tes (102 tes), 98 layout, 53 activity
+(20 layar Music), 1 MediaSessionService.** Build, tes JVM, dan lint terverifikasi di VM;
+uji perangkat belum dijalankan — lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+[`docs/TEST_PLAN.md`](docs/TEST_PLAN.md), [`docs/PRIVACY_BACKUP.md`](docs/PRIVACY_BACKUP.md),
+[`docs/MUSIC_RELIABILITY.md`](docs/MUSIC_RELIABILITY.md), [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md).
 
 ## Status ringkas
 

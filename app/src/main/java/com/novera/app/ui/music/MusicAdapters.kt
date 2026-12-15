@@ -55,11 +55,16 @@ class TrackAdapter(
         val artist = MusicMockData.artist(t.artistId)?.name ?: ctx.getString(R.string.music_unknown_artist)
         val album = MusicMockData.album(t.albumId)?.name
         val folder = MusicMockData.folder(t.folderId)?.path
+        val missing = com.novera.app.util.MusicAvailability.isMissing(t)
         h.meta.text = when {
+            missing -> listOf(artist, ctx.getString(R.string.music_file_missing)).joinToString(" · ")
             showFolderMeta -> listOf(artist, folder).filterNotNull().joinToString(" · ")
             album != null -> "$artist · $album"
             else -> artist
         }
+        // M3/M5: file hilang ditandai jelas, baris tidak dihapus dari playlist/favorit/riwayat.
+        h.itemView.alpha = if (missing) 0.55f else 1f
+        h.dur.text = if (missing) "" else MusicLogic.durationLabel(t.durationSec)
         h.dur.text = MusicLogic.durationLabel(t.durationSec)
         h.fav.visibility = if (t.favorite) View.VISIBLE else View.GONE
         h.unsupported.visibility = if (t.unsupported) View.VISIBLE else View.GONE

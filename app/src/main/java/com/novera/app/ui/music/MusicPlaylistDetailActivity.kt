@@ -80,9 +80,10 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             .setMessage(getString(R.string.music_pl_delete_body, pl.name))
             .setNegativeButton(R.string.music_act_cancel, null)
             .setPositiveButton(R.string.music_act_delete) { _, _ ->
-                MusicMockData.playlists.remove(pl)
+                // M5: hapus playlist di Room; lagu asli tidak disentuh.
+                com.novera.app.util.MusicUserStore.deletePlaylist(pl.id)
                 if (MusicMockData.lastWritingPlaylistId == pid) MusicMockData.lastWritingPlaylistId = null
-                Ext.demoToast(this, getString(R.string.music_act_delete) + " (demo)")
+                Ext.demoToast(this, getString(R.string.music_pl_deleted))
                 finish()
             }
             .show()
@@ -148,8 +149,9 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             .setMessage(getString(R.string.music_pl_remove_track_body, t.title))
             .setNegativeButton(R.string.music_act_cancel, null)
             .setPositiveButton(R.string.music_act_delete) { _, _ ->
-                MusicMockData.playlist(pid)?.trackIds?.remove(t.id)
-                Ext.demoToast(this, getString(R.string.music_act_remove_queue) + " (demo)")
+                // M5: hanya tautan playlist yang dihapus (file tetap di perangkat).
+                com.novera.app.util.MusicUserStore.removeTrack(pid, t.id)
+                Ext.demoToast(this, getString(R.string.music_pl_track_removed))
                 render()
             }
             .show()

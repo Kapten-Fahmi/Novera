@@ -108,7 +108,7 @@ object MusicAccess {
     }
 
     private fun runScan(app: Context, gen: Int, updateFlags: Boolean) {
-        val data = try { queryDeviceAudio(app) } catch (t: Throwable) { null }
+        val data = try { queryDeviceAudio(app) } catch (t: Exception) { null }
         main.post { deliver(gen, data, updateFlags) }
     }
 

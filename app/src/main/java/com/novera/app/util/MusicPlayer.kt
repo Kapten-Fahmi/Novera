@@ -114,7 +114,8 @@ object MusicPlayer {
     fun positionMs(): Long {
         val c = current ?: return 0L
         if (realTrack(c)) {
-            engine?.let { p -> try { return p.currentPosition.toLong() } catch (t: Throwable) {} }
+            if (MusicSession.connected) return MusicSession.positionMs().coerceAtLeast(0L)
+            engine?.let { p -> try { return p.currentPosition.toLong() } catch (t: Exception) {} }
             return positionSec * 1000L
         }
         val add = if (playing) ((SystemClock.elapsedRealtime() - anchorReal) * speed).toLong() else 0L
@@ -125,6 +126,10 @@ object MusicPlayer {
     fun bindContext(ctx: Context) {
         appContext = ctx.applicationContext
         audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        // M6: sambungkan MediaController ke NoveraMediaService (engine utama).
+        MusicSession.connect(ctx)
+        MusicSession.onEnded = { handler.post { onCompleted() } }
+        MusicSession.onStateChanged = { handler.post { syncFromSession() } }
         // M3: preferensi persisten menjadi nilai awal pemutar.
         shuffleOn = MusicPrefs.shuffleDefault
         repeat = when (MusicPrefs.repeatMode) {
@@ -167,8 +172,10 @@ object MusicPlayer {
         if (playing) resetAnchor(positionMs())   // bekukan posisi simulasi saat menjeda
         playing = !playing
         if (realTrack(c)) {
-            if (playing) { requestFocus(); tryStart() }
-            else { engine?.let { p -> try { p.pause() } catch (t: Throwable) {} } }
+            if (MusicSession.connected) {
+                if (playing) MusicSession.play() else MusicSession.pause()
+            } else if (playing) { requestFocus(); tryStart() }
+            else { engine?.let { p -> try { p.pause() } catch (t: Exception) {} } }
         }
         if (playing) { resetAnchor(anchorPosMs); startTicker() } else stopTicker()
         broadcast()
@@ -197,8 +204,9 @@ object MusicPlayer {
         val c = current ?: return
         positionSec = sec.coerceIn(0, c.durationSec)
         resetAnchor(positionSec * 1000L)
-        if (realTrack(c)) engine?.let { p ->
-            try { p.seekTo(positionSec * 1000) } catch (t: Throwable) {}
+        if (realTrack(c)) {
+            if (MusicSession.connected) MusicSession.seekTo(positionSec * 1000L)
+            else engine?.let { p -> try { p.seekTo(positionSec * 1000) } catch (t: Exception) {} }
         }
         broadcast()
     }
@@ -258,7 +266,7 @@ object MusicPlayer {
             val params = PlaybackParams().setSpeed(speed)
             if (pitchSemi != 0) params.setPitch(Math.pow(2.0, pitchSemi / 12.0).toFloat())
             p.playbackParams = params
-        } catch (t: Throwable) {}
+        } catch (t: Exception) {}
         try {
             if (eq == null) eq = Equalizer(0, p.audioSessionId)
             eq?.let { e ->
@@ -276,14 +284,14 @@ object MusicPlayer {
                     }
                 }
             }
-        } catch (t: Throwable) {}
+        } catch (t: Exception) {}
         try {
             if (soundMode == 2) {
                 if (bass == null) bass = BassBoost(0, p.audioSessionId)
                 bass?.enabled = true
                 bass?.setStrength(800.toShort())
             } else bass?.enabled = false
-        } catch (t: Throwable) {}
+        } catch (t: Exception) {}
     }
 
     /** "Tambahkan ke Antrean": bila belum ada pemutaran, mulai dengan lagu ini. */
@@ -343,7 +351,7 @@ object MusicPlayer {
     fun stop() {
         if (current != null) resetAnchor(positionMs())
         playing = false
-        engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Throwable) {} }
+        engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Exception) {} }
         stopTicker()
         broadcast()
     }
@@ -361,10 +369,21 @@ object MusicPlayer {
 
     private fun rememberRecent(t: MusicTrack) {
         if (t.id.startsWith(MusicNet.ID_PREFIX)) return  // r1.8: lagu internet tidak masuk riwayat perpustakaan lokal
-        val rec = MusicMockData.recentOrder
-        rec.remove(t.id)
-        rec.add(0, t.id)
-        if (rec.size > 8) rec.subList(8, rec.size).clear()
+        // M5: riwayat juga ditulis ke Room (bertahan setelah proses mati).
+        MusicUserStore.recordRecent(t)
+    }
+
+    /** Samakan state tampilan dengan MediaSession (dipanggil di main thread). */
+    private fun syncFromSession() {
+        if (!MusicSession.connected) return
+        val wasPlaying = playing
+        playing = MusicSession.isPlaying()
+        val c = current
+        if (c != null && realTrack(c)) positionSec = (MusicSession.positionMs() / 1000L).toInt()
+        if (wasPlaying != playing) {
+            if (playing) startTicker() else stopTicker()
+            broadcast()
+        }
     }
 
     /** Bangun ulang permutasi Fisher-Yates saat antrean/mode berubah. */
@@ -428,6 +447,14 @@ object MusicPlayer {
         engineRelease()
         val t = current
         if (!realTrack(t)) return
+        // M6: ExoPlayer di service adalah engine utama; MediaPlayer hanya cadangan
+        // sebelum koneksi MediaController siap.
+        if (MusicSession.connected) {
+            MusicSession.setQueue(queue, index, 0L)
+            MusicSession.setRepeatMode(repeat.ordinal)
+            MusicSession.play()
+            return
+        }
         try {
             val mp = MediaPlayer()
             mp.setAudioAttributes(AudioAttributes.Builder()
@@ -448,7 +475,7 @@ object MusicPlayer {
             mp.prepareAsync()
             engine = mp
             requestFocus()
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             engineRelease()
             onEngineError()
         }
@@ -457,17 +484,17 @@ object MusicPlayer {
     private fun tryStart() {
         val p = engine
         if (p != null && engineReady && playing) {
-            try { p.start() } catch (t: Throwable) { onEngineError() }
+            try { p.start() } catch (t: Exception) { onEngineError() }
         }
     }
 
     private fun engineRelease() {
         engineReady = false
-        eq?.let { try { it.release() } catch (t: Throwable) {} }
+        eq?.let { try { it.release() } catch (t: Exception) {} }
         eq = null
-        bass?.let { try { it.release() } catch (t: Throwable) {} }
+        bass?.let { try { it.release() } catch (t: Exception) {} }
         bass = null
-        engine?.let { p -> try { p.release() } catch (t: Throwable) {} }
+        engine?.let { p -> try { p.release() } catch (t: Exception) {} }
         engine = null
     }
 
@@ -485,7 +512,7 @@ object MusicPlayer {
     /** Lagu selesai secara alami: ulangi satu / lanjut antrean (aturan repeat). */
     private fun onCompleted() {
         when (repeat) {
-            Repeat.ONE -> { positionSec = 0; resetAnchor(0L); engine?.let { p -> try { p.seekTo(0) } catch (t: Throwable) {} }
+            Repeat.ONE -> { positionSec = 0; resetAnchor(0L); engine?.let { p -> try { p.seekTo(0) } catch (t: Exception) {} }
                 playing = true; tryStart(); startTicker(); broadcast() }
             else -> step(+1, manual = false)   // Repeat.OFF di akhir antrean: step() menyetir ke berhenti
         }
@@ -540,7 +567,7 @@ object MusicPlayer {
                 val c = current
                 if (!playing || c == null) return
                 if (realTrack(c)) {
-                    try { positionSec = (positionMs() / 1000L).toInt() } catch (t: Throwable) {}
+                    try { positionSec = (positionMs() / 1000L).toInt() } catch (t: Exception) {}
                     // akhir lagu dibiarkan OnCompletion memandu (lebih akurat dari estimasi)
                 } else {
                     positionSec = (positionMs() / 1000L).toInt()

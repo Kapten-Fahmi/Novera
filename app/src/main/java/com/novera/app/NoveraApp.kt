@@ -1,6 +1,8 @@
 package com.novera.app
 
 import android.app.Application
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
@@ -11,6 +13,7 @@ import com.novera.app.util.MusicCover
 import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicOverlay
 import com.novera.app.util.MusicPlayer
+import com.novera.app.util.MusicUserStore
 
 /**
  * Novera — Novel Writing Studio (Prototype UI Native Android).
@@ -33,6 +36,19 @@ class NoveraApp : Application() {
         MusicPlayer.bindContext(this) // engine playback: konteks untuk audio focus + toast error
         MusicCover.bindContext(this)  // cover art: konteks untuk cache disk
         MusicNet.bindContext(this)    // musik internet (r1.8): konteks untuk cache lirik LRCLIB
+        // M5: playlist/favorit/riwayat Music disimpan di Room dan dipulihkan saat start.
+        MusicUserStore.bind(this)
+        // M5: cache artwork memakai anggaran byte; kurangi saat sistem menekan memori.
+        registerComponentCallbacks(object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                if (level >= TRIM_MEMORY_RUNNING_LOW) {
+                    MusicCover.trimMemory(level)
+                    MusicNet.trimMemory(level)
+                }
+            }
+            override fun onConfigurationChanged(newConfig: Configuration) {}
+            override fun onLowMemory() { MusicCover.trimMemory(TRIM_MEMORY_COMPLETE); MusicNet.trimMemory(TRIM_MEMORY_COMPLETE) }
+        })
         // Bar dinamis global (r1.7): pil lirik kecil otomatis terpasang di semua layar
         registerActivityLifecycleCallbacks(MusicOverlay)
         val prefs = getSharedPreferences("novera", MODE_PRIVATE)

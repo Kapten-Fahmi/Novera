@@ -47,7 +47,8 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         }
         findViewById<ImageButton>(R.id.npFav).setOnClickListener {
             val c = MusicPlayer.current ?: return@setOnClickListener
-            c.favorite = !c.favorite
+            // M5: favorit juga ditulis ke Room (bertahan setelah restart).
+            com.novera.app.util.MusicUserStore.setFavorite(c, !c.favorite)
             Ext.demoToast(this, getString(if (c.favorite) R.string.music_act_favorite_add
             else R.string.music_act_favorite_remove))
             render()

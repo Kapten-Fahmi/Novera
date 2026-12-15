@@ -119,4 +119,22 @@
     <string name="detail_section_notes">Catatan</string>
     <string name="detail_no_desc">Belum ada deskripsi.</string>
     <string name="detail_no_rel">Belum ada relasi.</string>
+    <string name="music_file_missing">File tidak ditemukan</string>
+    <string name="music_net_dl_disabled">Hanya preview 30 detik atau stream — unduhan tidak tersedia</string>
+    <string name="music_net_dl_ready">Versi penuh tersedia untuk diunduh</string>
+    <string name="music_net_download">Unduh lagu</string>
+    <string name="music_pl_saved">Playlist disimpan</string>
+    <string name="music_pl_created">Playlist dibuat</string>
+    <string name="music_pl_deleted">Playlist dihapus</string>
+    <string name="music_pl_track_removed">Lagu dikeluarkan dari playlist</string>
+    <string name="login_title_login">Selamat datang kembali</string>
+    <string name="login_title_signup">Buat akun baru</string>
+    <string name="login_sub_login">Masuk untuk melanjutkan menulis.</string>
+    <string name="login_sub_signup">Satu akun untuk semua dunia ceritamu.</string>
+    <string name="login_btn_signup">Buat akun</string>
+    <string name="login_switch_to_signup">Belum punya akun?  Buat akun</string>
+    <string name="login_switch_to_login">Sudah punya akun?  Masuk</string>
+    <string name="login_err_email">Format email tidak valid</string>
+    <string name="login_err_pw">Kata sandi minimal 8 karakter</string>
+    <string name="login_processing">Memproses…</string>
 </resources>

@@ -54,3 +54,16 @@ Worldbuilding, Timeline, Notes, Search) sekarang membaca **`data.NovelStore`** (
 bukan `MockData.world`. Tidak ada perubahan navigasi atau layout pada gelombang ini.
 Layar Music memakai `util.MusicPrefs` (DataStore) untuk toggle dan tetap memakai
 `MusicMockData` untuk koleksi in-memory.
+
+## Gelombang 3 (M5–M7)
+
+Tidak ada layar baru. Perubahan perilaku pada layar yang ada:
+
+- **Music Song/Favorit/Playlist/Recent** (lewat `TrackAdapter`): baris lagu yang hilang dari
+  perangkat menampilkan **"File tidak ditemukan"** dan diredupkan; item tidak dihapus.
+- **Music Internet**: tombol unduh nonaktif untuk preview 30 detik/stream, dengan keterangan
+  alasan di baris dan di lembar detail.
+- **Music Playlists/Playlist Detail/Playlist Edit/Now Playing**: data ditulis ke Room
+  (bertahan setelah restart).
+- **Now Playing**: transport memakai Media3; pemutaran berlanjut saat layar ditutup.
+- 20 layar Music tetap sama seperti daftar di atas.

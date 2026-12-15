@@ -326,3 +326,52 @@ jadi perilaku UI nyata (dialog, status simpan, unduhan ke MediaStore) belum dili
 2. `MusicAvailability` perlu dipakai UI playlist untuk label "File tidak ditemukan".
 3. Tag ID3 saat unduh bisa dikembalikan bila nanti dipakai `ContentResolver.openFileDescriptor`
    + penulisan tag setelah `IS_PENDING=0`.
+
+## 14. Gelombang 3 — M5 + M6 + M7 (selesai, build & tes hijau)
+
+### M5 — Room Music, memori, lifecycle
+- `util/MusicUserStore.kt` (baru): playlist/favorit/riwayat → `MusicUserDataRepository` (Room),
+  kunci stabil `media:<id>`, migrasi sekali dari cache tampilan bila Room kosong.
+  UI (Playlists, Playlist Detail/Edit, Picker, Now Playing, Track Sheet) menulis lewat store.
+- `util/M4aAtoms.kt` (baru): parser atom MP4 streaming (`RandomAccessFile`), 32/64-bit size,
+  batas payload 4 MB, berhenti pada atom rusak. `MusicLyrics.readM4aLyrics` memakainya —
+  `readBytes()` dihapus.
+- `util/ByteLruCache.kt` (baru): cache berbasis byte. `MusicCover` 24 MB + `inSampleSize`
+  sesuai target 512 px + cek `coverKey`; `MusicNet` 12 MB. `NoveraApp` mendaftarkan
+  `ComponentCallbacks2.onTrimMemory/onLowMemory`.
+- `MusicOverlay`: referensi lemah, `detach()` melepas klik, dan **tidak memasang view** bila
+  `prefDynamicBar=false`. `SplashActivity`: `Handler` dibatalkan di `onDestroy` + cek
+  `isFinishing/isDestroyed`.
+- 43 `catch (Throwable)` di modul Music/auth diganti `catch (Exception)` agar
+  `OutOfMemoryError` dan error fatal lain tidak tertelan.
+
+### M6 — Media3
+- Dependency `media3-exoplayer`, `media3-session`, `media3-ui` 1.4.1 (compileSdk 34, targetSdk tetap 34).
+- `media/NoveraMediaService.kt`: `MediaSessionService` + satu `ExoPlayer`, audio focus otomatis,
+  `setHandleAudioBecomingNoisy`, `sessionActivity` ke Now Playing, `onTaskRemoved` berhenti
+  bila tidak memutar. Manifest: `exported="false"`, `foregroundServiceType="mediaPlayback"`,
+  izin FGS media playback.
+- `util/MusicSession.kt` (baru): `MediaController` dibuka sekali di `NoveraApp` lewat
+  `MusicPlayer.bindContext`; `MusicPlayer` memakai sesi sebagai engine utama (MediaPlayer
+  hanya cadangan sampai koneksi siap). UI tidak berubah.
+
+### M7 — Keamanan & dokumentasi
+- Manifest: tidak ada `android:debuggable`; semua komponen `exported="false"` kecuali
+  `SplashActivity` (launcher). Izin storage sudah ber-`maxSdkVersion` (28/32) + `READ_MEDIA_AUDIO`.
+- `buildTypes.release`: `isDebuggable = false`, `DebugProbesKt.bin` dikecualikan dari packaging.
+- `LoginActivity`: teks Indonesia dipindah ke `strings.xml`; tidak ada kata sandi/token
+  yang disimpan (status prototype dinyatakan di dokumen privasi).
+- Dokumen baru: `docs/ARCHITECTURE.md`, `docs/PRIVACY_BACKUP.md`, `docs/TEST_PLAN.md`,
+  `docs/KNOWN_LIMITATIONS.md`; `README.md`, `docs/SCREEN_MAP.md`, `docs/DATA_MODEL.md`,
+  `docs/MUSIC_RELIABILITY.md` diperbarui.
+
+### Verifikasi gelombang 3
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **102 tes, 0 gagal** (gelombang 2: 80) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| `:app:lintDebug` | 0 error, 1136 warning |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 4/4, UI 10/10) |
+
+Belum diverifikasi: perilaku runtime Media3/notifikasi/unduhan di perangkat (tidak ada
+perangkat di VM). Lihat `docs/KNOWN_LIMITATIONS.md`.

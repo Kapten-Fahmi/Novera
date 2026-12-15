@@ -10,6 +10,9 @@
          WRITE hanya untuk API 24-28 (simpan unduhan ke folder Music publik);
          API 29+ menulis via MediaStore tanpa izin tambahan. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- M6: pemutaran di latar belakang lewat MediaSessionService (notifikasi media). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <!-- M1/C: Auto Backup OS DIMATIKAN secara sadar. Naskah adalah data privat;
@@ -67,6 +70,16 @@
         <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
         <activity android:name=".ui.settings.ProfileActivity" android:exported="false" />
         <activity android:name=".ui.settings.NotificationsActivity" android:exported="false" />
+
+        <!-- M6: satu engine pemutaran. exported=false — hanya aplikasi ini yang mengontrol. -->
+        <service
+            android:name=".media.NoveraMediaService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <!-- ===== MODUL NOVERA MUSIC (tambahan; tidak mengubah activity lama) ===== -->
         <activity android:name=".ui.music.MusicHubActivity" android:exported="false" />

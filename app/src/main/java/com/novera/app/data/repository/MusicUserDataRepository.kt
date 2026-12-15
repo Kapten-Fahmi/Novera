@@ -43,6 +43,14 @@ interface MusicUserDataRepository {
     fun observePlaylistTracks(playlistId: String): Flow<List<MusicPlaylistTrackEntity>>
 
     suspend fun createPlaylist(name: String, description: String = ""): MusicPlaylistEntity
+
+    /** Impor playlist dengan ID yang ditentukan (migrasi satu kali dari cache tampilan). */
+    suspend fun importPlaylist(
+        id: String,
+        name: String,
+        description: String = "",
+        trackKeys: List<String> = emptyList()
+    )
     suspend fun updatePlaylist(playlist: MusicPlaylistEntity)
     suspend fun deletePlaylist(playlistId: String)
     suspend fun addTrack(playlistId: String, trackKey: String)

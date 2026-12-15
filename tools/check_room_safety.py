@@ -120,4 +120,32 @@ for line in problems:
 if problems:
     print(f"\nHASIL: GAGAL — {len(problems)} pelanggaran, {len(checks)} pemeriksaan lolos")
     sys.exit(1)
+# ------------------------------- M7: manifest & packaging keamanan
+manifest = open(os.path.join(ROOT, "app", "src", "main", "AndroidManifest.xml"), encoding="utf-8").read()
+if re.search(r'android:debuggable\s*=\s*"true"', manifest):
+    fail("AndroidManifest memaksa android:debuggable=\"true\"")
+else:
+    ok("tidak ada android:debuggable=\"true\" di manifest")
+
+if 'android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"' in manifest:
+    ok("izin FOREGROUND_SERVICE_MEDIA_PLAYBACK ada (Media3)")
+else:
+    fail("izin FOREGROUND_SERVICE_MEDIA_PLAYBACK hilang")
+
+svc = re.search(r'<service[^>]*android:name="\.media\.NoveraMediaService"[^>]*>', manifest, re.S)
+if svc and 'android:exported="false"' in svc.group(0) and 'mediaPlayback' in svc.group(0):
+    ok("NoveraMediaService exported=false + foregroundServiceType=mediaPlayback")
+else:
+    fail("NoveraMediaService tidak aman/tiada (butuh exported=false + mediaPlayback)")
+
+gradle = open(os.path.join(ROOT, "app", "build.gradle.kts"), encoding="utf-8").read()
+if re.search(r'release\s*\{[^}]*isDebuggable\s*=\s*false', gradle, re.S):
+    ok("buildTypes.release isDebuggable=false")
+else:
+    fail("buildTypes.release tidak menetapkan isDebuggable=false")
+if "DebugProbesKt.bin" in gradle:
+    ok("DebugProbesKt.bin dikecualikan dari packaging")
+else:
+    fail("DebugProbesKt.bin tidak dikecualikan dari packaging")
+
 print(f"\nHASIL: LULUS — {len(checks)} pemeriksaan, 0 pelanggaran")

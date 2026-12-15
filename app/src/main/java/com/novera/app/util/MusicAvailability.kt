@@ -15,6 +15,15 @@ object MusicAvailability {
 
     fun isMissing(trackKey: String): Boolean = missing.contains(trackKey)
 
+    /** Tandai satu kunci hilang (mis. playlist memuat track yang tidak ada di perangkat). */
+    fun markMissing(trackKey: String) {
+        if (trackKey.isNotBlank()) missing.add(trackKey)
+    }
+
+    /** Penanda untuk lagu (kunci stabil `media:<id>`). */
+    fun isMissing(track: com.novera.app.data.MusicTrack): Boolean =
+        isMissing(com.novera.app.util.MusicAccess.trackKeyOf(track))
+
     fun missingCount(): Int = missing.size
 
     /** Murni: kunci yang hilang = sebelumnya - sekarang. */

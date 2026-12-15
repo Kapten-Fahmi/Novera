@@ -95,7 +95,7 @@ object MusicDownloads {
                 sink.publish(uri)
                 completed = true
                 return Saved(uri.toString(), safeName, true)
-            } catch (t: Throwable) {
+            } catch (t: Exception) {
                 return null
             } finally {
                 // Wajib: baris IS_PENDING=1 + file sementara tidak boleh tertinggal.
@@ -118,7 +118,7 @@ object MusicDownloads {
             MediaScannerConnection.scanFile(app, arrayOf(file.absolutePath), arrayOf(mime), null)
             completed = true
             return Saved(Uri.fromFile(file).toString(), safeName, false)
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             return null
         } finally {
             if (!completed) runCatching { file.delete() }

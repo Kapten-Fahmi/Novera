@@ -42,6 +42,25 @@ class RoomMusicUserDataRepository(
             entity
         }
 
+    override suspend fun importPlaylist(
+        id: String, name: String, description: String, trackKeys: List<String>
+    ) = withContext(io) {
+        val timestamp = System.currentTimeMillis()
+        dao.upsertPlaylist(
+            MusicPlaylistEntity(
+                id = id, name = name.trim(), description = description,
+                createdAt = timestamp, updatedAt = timestamp
+            )
+        )
+        val clean = trackKeys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        dao.replacePlaylistTracks(
+            id,
+            clean.mapIndexed { index, key ->
+                MusicPlaylistTrackEntity(id, key, index, timestamp)
+            }
+        )
+    }
+
     override suspend fun updatePlaylist(playlist: MusicPlaylistEntity) = withContext(io) {
         dao.upsertPlaylist(playlist.copy(updatedAt = System.currentTimeMillis()))
     }

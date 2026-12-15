@@ -75,7 +75,7 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.layoutManager = LinearLayoutManager(this)
                 rv.adapter = TrackAdapter(list,
                     onOpen = { t ->
-                        pid?.let { p -> MusicMockData.playlist(p)?.trackIds?.add(t.id) }
+                        pid?.let { p -> com.novera.app.util.MusicUserStore.addTracks(p, listOf(t)) }
                         Ext.demoToast(this, getString(R.string.music_pl_added_toast, t.title))
                         finish()
                     })
@@ -90,7 +90,7 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.adapter = PlaylistAdapter(playlists, showMore = false,
                     onOpen = { pl ->
                         val tracks = aid?.let { MusicMockData.tracksOfAlbum(it) } ?: emptyList()
-                        tracks.forEach { t -> pl.trackIds.add(t.id) }
+                        com.novera.app.util.MusicUserStore.addTracks(pl.id, tracks)
                         Ext.demoToast(this, getString(R.string.music_pl_added_toast, pl.name))
                         finish()
                     },

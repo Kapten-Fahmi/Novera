@@ -791,7 +791,7 @@ ellipsize endColor exported fillColor fillViewport focusable fontFamily foregrou
 imeOptions inputType insetBottom insetTop label layout_gravity layout_height layout_margin layout_marginBottom
 layout_marginEnd layout_marginLeft layout_marginRight layout_marginTop layout_weight layout_width letterSpacing
 lineHeight lineSpacingExtra max maxLines maxSdkVersion min minHeight minLines name navigationBarColor orientation padding thumb thumbOffset
-paddingBottom paddingLeft paddingRight paddingTop pathData progress progressDrawable radius roundIcon scaleX scaleY
+paddingBottom paddingLeft paddingRight paddingTop paddingStart paddingEnd pathData foregroundServiceType progress progressDrawable radius roundIcon scaleX scaleY
 screenOrientation scrollbars shape src startColor stateListAnimator state_checked state_focused state_selected
 statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl text textAllCaps textColor
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius

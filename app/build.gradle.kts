@@ -35,6 +35,8 @@ android {
 
     buildTypes {
         release {
+            // M7: rilis TIDAK boleh debuggable (dijaga tools/check_room_safety.py).
+            isDebuggable = false
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -52,6 +54,8 @@ android {
     }
     packaging {
         resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
+        // M7: berkas probe debug Kotlin tidak ikut ke APK rilis.
+        resources.excludes += "DebugProbesKt.bin"
     }
 }
 
@@ -74,6 +78,11 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     // M2: repeatOnLifecycle untuk status simpan editor (lifecycle-safe).
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+
+    // M6 — Media3: satu engine pemutaran (ExoPlayer) + MediaSessionService + kontrol UI.
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-session:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
 
     testImplementation("junit:junit:4.13.2")
     // Room in-memory + DataStore persistence diuji di JVM lewat Robolectric.

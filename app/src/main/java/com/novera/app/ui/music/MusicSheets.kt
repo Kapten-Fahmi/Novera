@@ -115,9 +115,14 @@ object MusicSheets {
             bindRow(v, R.id.rowAddPlaylist) { sheet.dismiss(); onAddPlaylist() }
             bindRow(fav, 0) {
                 sheet.dismiss()
-                track.favorite = !track.favorite
+                com.novera.app.util.MusicUserStore.setFavorite(track, !track.favorite)
                 com.novera.app.util.Ext.demoToast(activity, if (track.favorite)
                     activity.getString(R.string.music_act_favorite_add) else activity.getString(R.string.music_act_favorite_remove))
+            }
+            if (com.novera.app.util.MusicAvailability.isMissing(track)) {
+                // M3/M5: jangan memutar file yang tidak ada; beri alasan, bukan diam.
+                v.findViewById<View>(R.id.missingHint)?.visibility = View.VISIBLE
+                v.findViewById<View>(R.id.rowPlay)?.alpha = 0.5f
             }
             bindRow(v, R.id.rowDetails) { sheet.dismiss(); onDetails() }
             if (track.albumId == null) v.findViewById<LinearLayout>(R.id.rowOpenAlbum).visibility = View.GONE

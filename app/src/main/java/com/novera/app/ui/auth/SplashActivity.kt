@@ -12,12 +12,23 @@ import com.novera.app.R
  * "sinkronisasi" sungguhan): hanya memuat prototype.
  */
 class SplashActivity : AppCompatActivity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val openNext = Runnable {
+        if (isFinishing || isDestroyed) return@Runnable
+        startActivity(Intent(this, OnboardingActivity::class.java))
+        finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
-        Handler(Looper.getMainLooper()).postDelayed({
-            startActivity(Intent(this, OnboardingActivity::class.java))
-            finish()
-        }, 1600)
+        handler.postDelayed(openNext, 1600)
+    }
+
+    override fun onDestroy() {
+        // M5: Runnable tidak boleh hidup lebih lama dari Activity (navigasi/pemutaran ulang).
+        handler.removeCallbacks(openNext)
+        super.onDestroy()
     }
 }

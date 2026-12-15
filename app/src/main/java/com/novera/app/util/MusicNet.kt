@@ -11,7 +11,6 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
-import android.util.LruCache
 import android.widget.ImageView
 import com.novera.app.data.MusicTrack
 import org.json.JSONArray
@@ -67,7 +66,8 @@ object MusicNet {
 
     private val main = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
-    private val artMem = LruCache<String, Bitmap>(24)
+    // M5: cache artwork dibatasi BYTE (12 MB), bukan jumlah item.
+    private val artMem = com.novera.app.util.ByteLruCache<String, Bitmap>(12 * 1024 * 1024) { it.byteCount }
     private val lock = Any()
     private val lyricMem = HashMap<String, MusicLyrics.Doc?>()  // nilai boleh null: hasil negatif juga di-cache
 
@@ -123,13 +123,13 @@ object MusicNet {
             val jobs = listOf(doApple, doDeezer, doAudius).count { it }
             val latch = CountDownLatch(if (jobs == 0) 1 else jobs)
             if (doApple) Thread {
-                try { appleSearch(term, mode, tracks, albums) } catch (t: Throwable) { } finally { latch.countDown() }
+                try { appleSearch(term, mode, tracks, albums) } catch (t: Exception) { } finally { latch.countDown() }
             }.start()
             if (doDeezer) Thread {
-                try { deezerSearch(term, mode, tracks, albums) } catch (t: Throwable) { } finally { latch.countDown() }
+                try { deezerSearch(term, mode, tracks, albums) } catch (t: Exception) { } finally { latch.countDown() }
             }.start()
             if (doAudius) Thread {
-                try { tracks.addAll(audiusSearch(term)) } catch (t: Throwable) { } finally { latch.countDown() }
+                try { tracks.addAll(audiusSearch(term)) } catch (t: Exception) { } finally { latch.countDown() }
             }.start()
             latch.await(9, TimeUnit.SECONDS)
             val tr = tracks.toList().distinctBy { (it.title + "|" + (it.netArtist ?: "")).lowercase() }
@@ -233,7 +233,7 @@ object MusicNet {
         for (i in found.indices) {
             val base = "https://api.audius.co/v1/tracks/" + found[i].optString("id", "") + "/stream"
             Thread {
-                resolved[i] = try { resolveStream(base) } catch (t: Throwable) { null }
+                resolved[i] = try { resolveStream(base) } catch (t: Exception) { null }
                 latch.countDown()
             }.start()
         }
@@ -282,7 +282,7 @@ object MusicNet {
                 } else {
                     return null
                 }
-            } catch (t: Throwable) {
+            } catch (t: Exception) {
                 return null
             } finally {
                 c?.disconnect()
@@ -299,7 +299,7 @@ object MusicNet {
     fun withFullStream(t: MusicTrack, cb: (MusicTrack) -> Unit) {
         if (t.streamUrl == null) { main.post { cb(t) }; return }
         if (t.netFull) {  // sudah penuh: cukup segarkan URL CDN (bisa kedaluwarsa)
-            exec.execute { val u = try { refreshAudius(t) } catch (x: Throwable) { t }; main.post { cb(u) } }
+            exec.execute { val u = try { refreshAudius(t) } catch (x: Exception) { t }; main.post { cb(u) } }
             return
         }
         synchronized(lock) { fullMemo[t.id] }?.let { u -> main.post { cb(u) }; return }
@@ -326,7 +326,7 @@ object MusicNet {
     }
 
     /** Versi sinkron utk unduhan (sudah di background thread) — gagal = lagu asli. */
-    private fun fullSyncNow(t: MusicTrack): MusicTrack = try { fullSync(t) } catch (x: Throwable) { t }
+    private fun fullSyncNow(t: MusicTrack): MusicTrack = try { fullSync(t) } catch (x: Exception) { t }
 
     /** Segarkan URL CDN Audius (r1.10) — tautan ber-tanda tangan bisa kedaluwarsa. */
     private fun refreshAudius(t: MusicTrack): MusicTrack {
@@ -406,7 +406,7 @@ object MusicNet {
                     PROV_DEEZER -> deezerAlbumTracks(a)
                     else -> emptyList<MusicTrack>()
                 }
-            } catch (t: Throwable) { null }
+            } catch (t: Exception) { null }
             main.post { cb(out?.ifEmpty { null }) }
         }
     }
@@ -432,7 +432,7 @@ object MusicNet {
                 val tid = o.optInt("id", 0)
                 if (tid == 0) continue
                 val rawT = httpGet("https://api.deezer.com/track/$tid") ?: continue
-                t = try { dzTrackFrom(JSONObject(rawT), albumTitle) } catch (e: Throwable) { null } ?: continue
+                t = try { dzTrackFrom(JSONObject(rawT), albumTitle) } catch (e: Exception) { null } ?: continue
             }
             out.add(t.copy(netArtUrl = t.netArtUrl ?: albumArt.ifBlank { null }, netAlbum = albumTitle))
         }
@@ -463,7 +463,7 @@ object MusicNet {
             }
             if (ids.isEmpty()) return null
             parseTracks(httpGet("https://itunes.apple.com/lookup?id=$ids&entity=song"))
-        } catch (t: Throwable) { null }
+        } catch (t: Exception) { null }
     }
 
     private fun fallbackPopular(): List<MusicTrack> {
@@ -486,7 +486,7 @@ object MusicNet {
                 if (o.optString("wrapperType", "") == "track") netTrackFrom(o)?.let { out.add(it) }
             }
             out
-        } catch (t: Throwable) { null }
+        } catch (t: Exception) { null }
     }
 
     private fun netTrackFrom(j: JSONObject): MusicTrack? {
@@ -517,7 +517,7 @@ object MusicNet {
     fun lyrics(track: MusicTrack, cb: (MusicLyrics.Doc?) -> Unit) {
         synchronized(lock) { lyricMem[track.id] }?.let { d -> main.post { cb(d) }; return }
         exec.execute {
-            val d = try { loadLyrics(track) } catch (t: Throwable) { null }
+            val d = try { loadLyrics(track) } catch (t: Exception) { null }
             synchronized(lock) { lyricMem[track.id] = d }
             main.post { cb(d) }
         }
@@ -526,14 +526,14 @@ object MusicNet {
     private fun loadLyrics(track: MusicTrack): MusicLyrics.Doc? {
         val cache = lyricCacheFile(track)
         if (cache != null && cache.exists() && cache.length() > 0) {
-            try { return MusicLyrics.parse(cache.readText()) } catch (t: Throwable) { /* refetch */ }
+            try { return MusicLyrics.parse(cache.readText()) } catch (t: Exception) { /* refetch */ }
         }
         val artistEnc = URLEncoder.encode(track.netArtist ?: "", "UTF-8")
         val titleEnc = URLEncoder.encode(track.title, "UTF-8")
         val albumEnc = URLEncoder.encode(track.netAlbum ?: "", "UTF-8")
         val body = lyricsFromApi(artistEnc, titleEnc, albumEnc, track.durationSec) ?: return null
-        if (cache != null) try { cache.writeText(body) } catch (t: Throwable) { /* cache opsional */ }
-        return try { MusicLyrics.parse(body) } catch (t: Throwable) { null }
+        if (cache != null) try { cache.writeText(body) } catch (t: Exception) { /* cache opsional */ }
+        return try { MusicLyrics.parse(body) } catch (t: Exception) { null }
     }
 
     /** r1.9 "lirik pas": /api/get pakai album+durasi; /api/search memilih kandidat
@@ -549,7 +549,7 @@ object MusicNet {
                 if (synced.isNotBlank()) return synced
                 val plain = o.optString("plainLyrics", "")
                 if (plain.isNotBlank()) return plain
-            } catch (t: Throwable) { /* lanjut ke /search */ }
+            } catch (t: Exception) { /* lanjut ke /search */ }
         }
         val arr = httpGet("https://lrclib.net/api/search?track_name=$titleEnc&artist_name=$artistEnc")
             ?: return null
@@ -569,7 +569,7 @@ object MusicNet {
             }
             // pilih synced terdekat (biasanya pas); kalau tidak ada sama sekali → plain terdekat
             bestSynced ?: bestPlain
-        } catch (t: Throwable) { null }
+        } catch (t: Exception) { null }
     }
 
     private fun lyricCacheFile(t: MusicTrack): File? {
@@ -578,7 +578,7 @@ object MusicNet {
             val dir = File(ctx.cacheDir, "netlyrics")
             if (!dir.exists()) dir.mkdirs()
             File(dir, sanitize(t.id) + ".lrc")
-        } catch (t: Throwable) { null }
+        } catch (t: Exception) { null }
     }
 
     // ---------- artwork ----------
@@ -593,6 +593,12 @@ object MusicNet {
     fun cachedArt(t: MusicTrack?): Bitmap? {
         val url = t?.netArtUrl ?: return null
         return artMem.get(url)
+    }
+
+    /** Kurangi cache artwork saat memori menipis (Windows/Android ComponentCallbacks2). */
+    fun trimMemory(level: Int) {
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE) artMem.clear()
+        else artMem.trimTo(0.25f)
     }
 
     /** Langsung ke ImageView daftar (aman untuk item yang di-recycle — pakai tag URL). */
@@ -646,7 +652,7 @@ object MusicNet {
         exec.execute {
             val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title)
             val full = fullSyncNow(t)  // r1.10: cari versi penuh (ketemu → Audius, tidak → preview)
-            val ok = try { downloadNow(app, full, null) } catch (e: Throwable) { false }
+            val ok = try { downloadNow(app, full, null) } catch (e: Exception) { false }
             val mp3 = full.netFull || full.netProvider == PROV_AUDIUS || full.netProvider == PROV_DEEZER
             val extra = if (mp3) " (+ sampul & lirik)" else " (+ sampul)"  // r1.11: menempel di ID3
             val suffix = if (full.netFull && !t.netFull) " — lagu penuh (Audius)" else ""
@@ -674,7 +680,7 @@ object MusicNet {
                     }
                     // r1.10: tiap lagu album dicari versi penuhnya (Audius) sebelum diunduh
                     if (downloadNow(app, fullSyncNow(t), sub, false)) ok++
-                } catch (e: Throwable) { /* lanjut ke lagu berikutnya */ }
+                } catch (e: Exception) { /* lanjut ke lagu berikutnya */ }
                 val done = idx + 1
                 main.post { onProgress(done, total) }
             }
@@ -782,7 +788,7 @@ object MusicNet {
                 MediaScannerConnection.scanFile(app, arrayOf(f.absolutePath), arrayOf("image/jpeg"), null)
                 true
             }
-        } catch (t: Throwable) { false }
+        } catch (t: Exception) { false }
     }
 
     // ---------- tag ID3 (r1.11: sampul & lirik ikut di dalam file) ----------
@@ -859,7 +865,7 @@ object MusicNet {
             URLEncoder.encode(t.netAlbum ?: "", "UTF-8"),
             t.durationSec
         )
-    } catch (x: Throwable) { null }
+    } catch (x: Exception) { null }
 
     // ---------- util ----------
 
@@ -872,7 +878,7 @@ object MusicNet {
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) null
             else c.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
-        } catch (t: Throwable) { null } finally {
+        } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
     }
@@ -888,7 +894,7 @@ object MusicNet {
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) null
             else c.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
-        } catch (t: Throwable) { null } finally {
+        } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
     }
@@ -901,7 +907,7 @@ object MusicNet {
             c.readTimeout = 15000
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) null else BitmapFactory.decodeStream(c.inputStream)
-        } catch (t: Throwable) { null } finally {
+        } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
     }
@@ -914,7 +920,7 @@ object MusicNet {
             c.readTimeout = 60000  // r1.9: lagu penuh Audius bisa beberapa MB
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) null else c.inputStream.readBytes()
-        } catch (t: Throwable) { null } finally {
+        } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
     }
