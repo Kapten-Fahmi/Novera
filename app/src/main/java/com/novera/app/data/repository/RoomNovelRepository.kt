@@ -250,10 +250,12 @@ class RoomNovelRepository(
         volumeId: String,
         seasonId: String?,
         arcId: String?
-    ) = withContext(io) {
-        structureDao.moveChapter(chapterId, volumeId, seasonId, arcId)
-        structureDao.getChapter(chapterId)?.let {
-            structureDao.upsertChapter(it.copy(updatedAt = now()))
+    ) {
+        withContext(io) {
+            structureDao.moveChapter(chapterId, volumeId, seasonId, arcId)
+            structureDao.getChapter(chapterId)?.let {
+                structureDao.upsertChapter(it.copy(updatedAt = now()))
+            }
         }
     }
 
