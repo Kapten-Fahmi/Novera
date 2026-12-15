@@ -276,6 +276,38 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.9 — Musik Internet gemuk: multi-provider, lagu penuh, album, sampul, lirik pas, fix kedip
+Lima permintaan pengguna setelah r1.8 jalan di CI:
+(1) MULTI-PROVIDER + LAGU PENUH — MusicNet kini adapter tiga sumber digabung paralel
+(CountDownLatch, timeout 9 dtk, sumber gagal diabaikan): Apple iTunes (preview resmi
+30 dtk), Deezer public API (preview resmi 30 dtk; CDN bisa diblok operator — jika
+gagal sumber lain tetap tampil), dan Audius api.audius.co — musisi independen,
+streaming & unduhan lagu PENUH gratis/legal; endpoint /v1/tracks/{id}/stream berupa
+redirect 302 ke CDN sehingga resolveStream() mengikuti redirect (maks 5) paralel per
+lagu agar MediaPlayer/unduhan langsung memakai URL final (terverifikasi curl:
+search 200 OK, stream 302 → creatornode). MusicTrack +2 field (netProvider, netFull);
+badge sumber + "penuh" tampil di baris daftar; Toast pemutar membedakan lagu penuh.
+(2) MODE LAGU/ALBUM + UNDUH ALBUM — chip pencarian di dashboard Musik Internet
+(Lagu | Album + chip sumber Semua/Apple/Deezer/Audius, tersimpan SharedPreferences
+"music_net"); mode Album mencari entity=album (Apple) + /search/album (Deezer)
+→ item_music_net_album; ketuk album → sheet_music_net_album: daftar lagu album
+(albumTracks: lookup entity=song / album/{id}, preview kosong di-fetch per track),
+tombol Unduh Album berurutan dengan progres per lagu, atau unduh satu lagu saja
+(dua-duanya dipenuhi). Audius tidak punya album → empty state jujur.
+(3) SAMPUL IKUT UNDUH — downloadNow menyimpan gambar sampul ukuran terbesar
+(bigArt: Apple 600x600, Deezer cover_xl, Audius 1000x1000) sebagai jpg di folder
+yang sama; lagu tunggal → "<Artis - Judul>.jpg", album → sub-folder
+Music/Novera/<Album>/ berisi lagu-lagu + cover.jpg sekali di depan (MediaStore
+Images API 29+ / file+MediaScanner API 24-28); unduhan Audius .mp3 (audio/mpeg).
+(4) LIRIK PAS — LRCLIB /api/get kini menyertakan album_name + duration;
+/api/search memilih kandidat synced dengan durasi PALING DEKAT ke lagu (bukan
+sekadar hasil pertama), fallback plain terdekat.
+(5) FIX COVER KEDIP — akar: MusicCover.bind jalur internet selalu setCover(null)
+dulu lalu bitmap via main.post (terlambat 1 frame), dan Now Playing/mini player
+re-bind tiap tick → kedip tiap detik (terlihat di video pengguna). Kini:
+MusicNet.cachedArt() sinkron — cache hit langsung setCover tanpa clear;
+MusicNet.art() direfactor ke artFromUrl() (pola tag sama, dipakai baris album).
+
 ### Revisi r1.8 — Musik Internet: cari & dengarkan pakai kuota, lirik sinkron, unduh
 Fitur lengkap baru atas permintaan pengguna ("tombol lagu dengan internet di Music
 Studio, mencari + mendengarkan dengan kuota + ada lirik, bisa download, menu detail

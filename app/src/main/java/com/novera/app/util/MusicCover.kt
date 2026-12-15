@@ -40,6 +40,8 @@ object MusicCover {
         if (track == null) { art.setCover(null); return }
         if (track.netArtUrl != null) {  // r1.8: artwork internet via MusicNet (async, cache memori)
             art.coverKey = track.id
+            val hitNet = MusicNet.cachedArt(track)
+            if (hitNet != null) { art.setCover(hitNet); return }  // r1.9: cache-hit tanpa clear — bebas kedip
             art.setCover(null)
             MusicNet.fetchArt(track) { bm -> if (art.coverKey == track.id) art.setCover(bm) }
             return

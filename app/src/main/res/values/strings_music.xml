@@ -338,7 +338,7 @@
 
     <!-- ===== Musik Internet (r1.8) ===== -->
     <string name="music_net_title">Musik Internet</string>
-    <string name="music_net_sub">Cari &amp; dengarkan pakai kuota · preview 30 detik · lirik sinkron</string>
+    <string name="music_net_sub">Multi-sumber · lagu penuh (Audius) · preview 30 dtk (Apple/Deezer) · lirik sinkron</string>
     <string name="music_net_search_hint">Cari judul lagu atau nama artis…</string>
     <string name="music_net_btn_search">Cari</string>
     <string name="music_net_popular">Lagu populer minggu ini</string>
@@ -353,11 +353,30 @@
     <string name="music_net_queued">Disisipkan berikutnya: %1$s</string>
     <string name="music_net_dl_start">Mengunduh %1$s…</string>
     <string name="music_net_detail_sub">%1$s · %2$s · durasi lagu %3$s</string>
-    <string name="music_net_sheet_note">Preview resmi 30 detik via iTunes Search (pakai kuota internet). Lirik sinkron komunitas via LRCLIB — tampil di bar dinamis, layar Lirik, dan Now Playing. Unduhan tersimpan di Music/Novera dan otomatis masuk perpustakaan.</string>
+    <string name="music_net_sheet_note">Lagu penuh &amp; legal via Audius (musisi independen). Apple/Deezer memberi preview resmi 30 detik. Lirik sinkron komunitas via LRCLIB — dicocokkan dengan durasi lagu agar pas. Unduhan tersimpan di Music/Novera lengkap dengan gambar sampul dan otomatis masuk perpustakaan.</string>
     <string name="music_net_sheet_play">Putar sekarang</string>
     <string name="music_net_sheet_next">Putar berikutnya</string>
     <string name="music_net_sheet_dl">Unduh ke perangkat</string>
     <string name="music_net_sheet_lyrics">Lihat Lirik</string>
     <string name="music_qa_net">Internet</string>
     <string name="music_cd_open_net">Buka musik internet</string>
+
+    <!-- ===== Musik Internet r1.9: multi-provider + album ===== -->
+    <string name="music_net_mode_songs">Lagu</string>
+    <string name="music_net_mode_albums">Album</string>
+    <string name="music_net_prov_all">Semua sumber ▾</string>
+    <string name="music_net_prov_menu_title">Pilih sumber</string>
+    <string name="music_net_results_albums">Album ditemukan</string>
+    <string name="music_net_album_sub">%1$s • %2$d lagu • %3$s</string>
+    <string name="music_net_album_sub_noyear">%1$s • %2$d lagu</string>
+    <string name="music_net_album_dl">Unduh Album</string>
+    <string name="music_net_album_loading">Memuat lagu album…</string>
+    <string name="music_net_album_dl_progress">Mengunduh album… %1$d/%2$d</string>
+    <string name="music_net_album_done_msg">Album tersimpan di Music/Novera/%1$s</string>
+    <string name="music_net_album_part_msg">%1$d/%2$d lagu tersimpan di Music/Novera/%3$s</string>
+    <string name="music_net_album_fail_msg">Album: %1$d/%2$d lagu tersimpan (sebagian gagal — cek kuota)</string>
+    <string name="music_net_no_albums">Album tidak tersedia untuk sumber ini — pakai mode Lagu atau sumber Apple/Deezer.</string>
+    <string name="music_net_playing_full">%1$s — diputar (lagu penuh via Audius)</string>
+    <string name="music_net_full_badge">penuh</string>
+    <string name="music_net_dl_cover_note">+ sampul</string>
 </resources>

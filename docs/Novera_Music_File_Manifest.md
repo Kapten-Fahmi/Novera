@@ -74,6 +74,18 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.9:** MUSIK INTERNET GEMUK (5 permintaan pengguna). Multi-provider
+MusicNet (Apple + Deezer + Audius paralel; Audius = lagu PENUH gratis/legal,
+redirect CDN di-resolve dulu), mode pencarian Lagu/Album via chip + pilihan sumber
+(SharedPreferences), sheet album dengan Unduh Album (berurutan + progres) atau
+unduh per lagu, unduhan menyertakan gambar sampul (jpg di folder sama; album →
+sub-folder Music/Novera/<Album> + cover.jpg), lirik LRCLIB dicocokkan album+durasi
+(kandidat synced terdekat), dan fix cover kedip (MusicCover jalur internet tidak
+lagi setCover(null) saat cache hit — MusicNet.cachedArt sinkron). Berkas: MusicNet.kt,
+MusicCover.kt, MusicMockData.kt (+2 field), MusicNetActivity.kt, strings_music.xml,
+activity_music_net.xml, item_music_net_album.xml (baru), sheet_music_net_album.xml
+(new). Verifikasi: checker statis/member/unresolved/import/JVM/resource LULUS.
+
 **Revisi r1.8:** MUSIK INTERNET (permintaan pengguna). Tombol globe di dashboard Home
 + quick access "Internet" di Music Studio → MusicNetActivity: daftar lagu populer
 (chart RSS Apple, fallback preset), kotak pencarian (iTunes Search API), streaming

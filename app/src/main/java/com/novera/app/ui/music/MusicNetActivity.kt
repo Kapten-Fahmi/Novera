@@ -9,10 +9,12 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -23,18 +25,16 @@ import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicPlayer
 
 /**
- * MusicNetActivity (r1.8) — layar "Musik Internet": mencari lagu dari internet dengan
- * kuota (preview resmi 30 detik via iTunes Search API) + lirik sinkron komunitas via
- * LRCLIB, dan bisa diunduh ke Music/Novera bila disukai.
- *
- * - Dibuka dari tombol globe di dashboard Home dan quick access "Internet" di Hub.
- * - Saat dibuka: muat daftar LAGU POPULER (chart RSS Apple, fallback preset pencarian).
- * - Pencarian: kotak di atas (tombol Cari / tombol keyboard "search").
- * - Ketuk baris → putar sekarang dengan antrean seluruh daftar (skip/next jalan) lalu
- *   buka Now Playing (lirik sinkron internet, stop, skip — kontrol sama dengan lagu lokal).
- * - Tombol ⬇ per baris → unduh preview ke Music/Novera (masuk perpustakaan lokal).
- * - Tombol ⋮ per baris → sheet detail: Putar sekarang / Putar berikutnya / Unduh /
- *   Lihat Lirik, plus keterangan jujur sumber & batasan preview.
+ * MusicNetActivity (r1.9) — layar "Musik Internet" multi-provider:
+ * - Mode LAGU: gabungan Apple (preview resmi 30 dtk) + Deezer (preview resmi 30 dtk) +
+ *   Audius (lagu PENUH — streaming & unduhan gratis/legal dari musisi independen).
+ * - Mode ALBUM: cari album di Apple/Deezer → ketuk album → sheet berisi daftar lagu,
+ *   bisa Unduh Album (berurutan, tersimpan di Music/Novera/<Album> + cover.jpg) atau
+ *   memilih unduh satu lagu saja.
+ * - Chip sumber (Semua/Apple/Deezer/Audius) tersimpan di SharedPreferences — setting
+ *   pencarian ikut saat layar dibuka lagi.
+ * - Lirik LRCLIB dicocokkan dengan durasi lagu (r1.9) agar tampil pas.
+ * - Ketuk baris lagu → putar sekarang dengan antrean seluruh daftar → Now Playing.
  * - Empty/error state jujur: saran mengetik pencarian / tombol coba lagi (cek kuota).
  */
 class MusicNetActivity : AppCompatActivity() {
@@ -44,10 +44,18 @@ class MusicNetActivity : AppCompatActivity() {
     private val STATE_EMPTY = 2
     private val STATE_ERROR = 3
 
+    private val PREFS = "music_net"
+
+    private var mode = MusicNet.MODE_SONG
+    private var provider = "all"
     private var items: List<MusicTrack> = emptyList()
+    private var albums: List<MusicNet.NetAlbum> = emptyList()
     private var adapter: NetAdapter? = null
     private var sectionLabel: TextView? = null
     private var searchBox: EditText? = null
+    private var chipSongs: TextView? = null
+    private var chipAlbums: TextView? = null
+    private var chipProvider: TextView? = null
     private var stateWrap: LinearLayout? = null
     private var stateIcon: ImageView? = null
     private var stateText: TextView? = null
@@ -61,6 +69,9 @@ class MusicNetActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         sectionLabel = findViewById(R.id.netSection)
         searchBox = findViewById(R.id.netSearch)
+        chipSongs = findViewById(R.id.netModeSongs)
+        chipAlbums = findViewById(R.id.netModeAlbums)
+        chipProvider = findViewById(R.id.netProviderChip)
         stateWrap = findViewById(R.id.netStateWrap)
         stateIcon = findViewById(R.id.netStateIcon)
         stateText = findViewById(R.id.netStateText)
@@ -74,30 +85,119 @@ class MusicNetActivity : AppCompatActivity() {
         searchBox?.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) { doSearch(); true } else false
         }
-        stateRetry?.setOnClickListener { loadPopular() }
-        loadPopular()
+        val p = getSharedPreferences(PREFS, MODE_PRIVATE)
+        mode = p.getInt("mode", MusicNet.MODE_SONG)
+        provider = p.getString("provider", "all") ?: "all"
+        refreshChips()
+        chipSongs?.setOnClickListener { setMode(MusicNet.MODE_SONG) }
+        chipAlbums?.setOnClickListener { setMode(MusicNet.MODE_ALBUM) }
+        chipProvider?.setOnClickListener { pickProvider() }
+        stateRetry?.setOnClickListener {
+            val q = searchBox?.text?.toString()?.trim() ?: ""
+            if (q.isEmpty()) loadPopular() else doSearch()
+        }
+        if (mode == MusicNet.MODE_ALBUM) {  // mode album: populer hanya untuk lagu
+            sectionLabel?.setText(R.string.music_net_results_albums)
+            setState(STATE_EMPTY)
+            stateText?.setText(R.string.music_net_empty)
+        } else loadPopular()
+    }
+
+    // ---------- pengaturan pencarian (r1.9) ----------
+
+    private fun setMode(m: Int) {
+        if (mode == m) return
+        mode = m
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt("mode", mode).apply()
+        refreshChips()
+        val q = searchBox?.text?.toString()?.trim() ?: ""
+        if (q.isEmpty()) {
+            if (mode == MusicNet.MODE_SONG) loadPopular()
+            else {
+                items = emptyList(); albums = emptyList(); adapter?.notifyDataSetChanged()
+                sectionLabel?.setText(R.string.music_net_results_albums)
+                setState(STATE_EMPTY)
+                stateText?.setText(R.string.music_net_empty)
+            }
+        } else doSearch()
+    }
+
+    private fun refreshChips() {
+        val selColor = ContextCompat.getColor(this, R.color.text_primary)
+        val dimColor = ContextCompat.getColor(this, R.color.text_secondary)
+        chipSongs?.isSelected = mode == MusicNet.MODE_SONG
+        chipAlbums?.isSelected = mode == MusicNet.MODE_ALBUM
+        chipSongs?.setTextColor(if (mode == MusicNet.MODE_SONG) selColor else dimColor)
+        chipAlbums?.setTextColor(if (mode == MusicNet.MODE_ALBUM) selColor else dimColor)
+        chipProvider?.text = if (provider == "all") getString(R.string.music_net_prov_all) else provider + " ▾"
+    }
+
+    private fun pickProvider() {
+        val pm = PopupMenu(this, chipProvider)
+        val values = arrayListOf("all", MusicNet.PROV_APPLE, MusicNet.PROV_DEEZER, MusicNet.PROV_AUDIUS)
+        val labels = arrayListOf(getString(R.string.music_net_prov_all),
+            MusicNet.PROV_APPLE, MusicNet.PROV_DEEZER, MusicNet.PROV_AUDIUS)
+        for (i in values.indices) pm.menu.add(0, i, i, labels[i])
+        pm.setOnMenuItemClickListener { mi ->
+            provider = values[mi.itemId]
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("provider", provider).apply()
+            refreshChips()
+            val q = searchBox?.text?.toString()?.trim() ?: ""
+            if (q.isEmpty()) {
+                if (mode == MusicNet.MODE_SONG) loadPopular()
+                else { items = emptyList(); albums = emptyList(); adapter?.notifyDataSetChanged(); setState(STATE_EMPTY) }
+            } else doSearch()
+            true
+        }
+        pm.show()
     }
 
     // ---------- pemuatan ----------
 
     private fun loadPopular() {
         setState(STATE_LOADING)
-        MusicNet.popular { res -> handle(res, popular = true) }
+        MusicNet.popular { res -> handlePopular(res) }
     }
 
     private fun doSearch() {
         val q = searchBox?.text?.toString()?.trim() ?: ""
         if (q.isEmpty()) return
+        if (mode == MusicNet.MODE_ALBUM && provider == MusicNet.PROV_AUDIUS) {
+            // jujur: Audius tidak menyediakan pencarian album → saran mode Lagu
+            items = emptyList(); albums = emptyList(); adapter?.notifyDataSetChanged()
+            sectionLabel?.setText(R.string.music_net_results_albums)
+            setState(STATE_EMPTY)
+            stateText?.setText(R.string.music_net_no_albums)
+            return
+        }
         setState(STATE_LOADING)
-        MusicNet.search(q) { res -> handle(res, popular = false) }
+        MusicNet.search(q, mode, provider) { res -> handleResult(res) }
     }
 
-    private fun handle(res: List<MusicTrack>?, popular: Boolean) {
+    private fun handlePopular(res: List<MusicTrack>?) {
         if (res == null) { setState(STATE_ERROR); return }
         if (res.isEmpty()) { setState(STATE_EMPTY); return }
         items = res
+        albums = emptyList()
         adapter?.notifyDataSetChanged()
-        sectionLabel?.setText(if (popular) R.string.music_net_popular else R.string.music_net_results)
+        sectionLabel?.setText(R.string.music_net_popular)
+        setState(STATE_LIST)
+    }
+
+    private fun handleResult(res: MusicNet.NetSearch) {
+        if (mode == MusicNet.MODE_ALBUM) {
+            albums = res.albums
+            items = emptyList()
+            adapter?.notifyDataSetChanged()
+            if (albums.isEmpty()) { setState(STATE_EMPTY); stateText?.setText(R.string.music_net_no_albums); return }
+            sectionLabel?.setText(R.string.music_net_results_albums)
+        } else {
+            items = res.tracks
+            albums = emptyList()
+            adapter?.notifyDataSetChanged()
+            if (items.isEmpty()) { setState(STATE_EMPTY); return }
+            sectionLabel?.setText(R.string.music_net_results)
+        }
         setState(STATE_LIST)
     }
 
@@ -118,12 +218,15 @@ class MusicNetActivity : AppCompatActivity() {
 
     // ---------- aksi ----------
 
-    /** Putar sekarang dengan antrean seluruh daftar → Now Playing (lirik/stop/skip lengkap). */
-    private fun playNow(t: MusicTrack) {
-        MusicPlayer.play(t, items)
-        Toast.makeText(this, getString(R.string.music_net_playing, t.title), Toast.LENGTH_SHORT).show()
+    /** Putar sekarang dengan antrean `queue` → Now Playing (lirik/stop/skip lengkap). */
+    private fun playFrom(t: MusicTrack, queue: List<MusicTrack>) {
+        MusicPlayer.play(t, queue)
+        val msgRes = if (t.netFull) R.string.music_net_playing_full else R.string.music_net_playing
+        Toast.makeText(this, getString(msgRes, t.title), Toast.LENGTH_SHORT).show()
         Ext.go(this, MusicNowPlayingActivity::class.java)
     }
+
+    private fun playNow(t: MusicTrack) = playFrom(t, items)
 
     private fun startDownload(t: MusicTrack) {
         Toast.makeText(this, getString(R.string.music_net_dl_start, t.title), Toast.LENGTH_SHORT).show()
@@ -132,7 +235,7 @@ class MusicNetActivity : AppCompatActivity() {
         }
     }
 
-    /** Sheet detail lagu internet (permintaan r1.8: "menu detail untuk yang internet"). */
+    /** Sheet detail lagu internet (r1.8) — tetap tersedia di mode Lagu. */
     private fun detailSheet(t: MusicTrack) {
         val d = BottomSheetDialog(this)
         val v = LayoutInflater.from(this).inflate(R.layout.sheet_music_net_detail, null, false)
@@ -160,22 +263,91 @@ class MusicNetActivity : AppCompatActivity() {
         d.show()
     }
 
+    /** Sheet album (r1.9): daftar lagu + Unduh Album + unduh per lagu. */
+    private fun albumSheet(a: MusicNet.NetAlbum) {
+        val d = BottomSheetDialog(this)
+        val v = LayoutInflater.from(this).inflate(R.layout.sheet_music_net_album, null, false)
+        MusicNet.artFromUrl(a.artUrl, v.findViewById(R.id.sheetAlbArt))
+        v.findViewById<TextView>(R.id.sheetAlbTitle).text = a.title
+        v.findViewById<TextView>(R.id.sheetAlbSub).text =
+            if (a.year.isBlank()) getString(R.string.music_net_album_sub_noyear, a.artist, a.trackCount)
+            else getString(R.string.music_net_album_sub, a.artist, a.trackCount, a.year)
+        val tvProgress = v.findViewById<TextView>(R.id.sheetAlbProgress)
+        val dlAll = v.findViewById<LinearLayout>(R.id.sheetAlbDownloadAll)
+        tvProgress.text = getString(R.string.music_net_album_loading)
+        val listRv = v.findViewById<RecyclerView>(R.id.sheetAlbRv)
+        listRv.layoutManager = LinearLayoutManager(this)
+        val sheetAdapter = SheetTrackAdapter()
+        listRv.adapter = sheetAdapter
+        MusicNet.albumTracks(a) { list ->
+            if (list == null) {
+                tvProgress.text = getString(R.string.music_net_error)
+                return@albumTracks
+            }
+            sheetAdapter.list = list
+            sheetAdapter.notifyDataSetChanged()
+            tvProgress.text = ""
+            dlAll.visibility = View.VISIBLE
+            dlAll.setOnClickListener {
+                startAlbumDownload(a, list, tvProgress)
+            }
+        }
+        d.setContentView(v)
+        d.show()
+    }
+
+    private fun startAlbumDownload(a: MusicNet.NetAlbum, tracks: List<MusicTrack>, tvProgress: TextView?) {
+        if (tracks.isEmpty()) return
+        Toast.makeText(this, getString(R.string.music_net_album_dl_progress, 0, tracks.size), Toast.LENGTH_SHORT).show()
+        MusicNet.downloadAlbum(this, tracks, a,
+            { done, total -> tvProgress?.text = getString(R.string.music_net_album_dl_progress, done, total) },
+            { _, msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() })
+    }
+
     private fun fmtDur(sec: Int): String =
         (sec / 60).toString() + ":" + String.format("%02d", sec % 60)
 
-    // ---------- adapter daftar ----------
+    // ---------- adapter daftar utama (2 mode: lagu & album) ----------
 
-    inner class NetAdapter : RecyclerView.Adapter<NetVH>() {
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NetVH =
-            NetVH(LayoutInflater.from(parent.context).inflate(R.layout.item_music_net, parent, false))
+    inner class NetAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            return if (viewType == 1) {
+                AlbumVH(LayoutInflater.from(parent.context).inflate(R.layout.item_music_net_album, parent, false))
+            } else {
+                NetVH(LayoutInflater.from(parent.context).inflate(R.layout.item_music_net, parent, false))
+            }
+        }
 
-        override fun getItemCount(): Int = items.size
+        override fun getItemViewType(position: Int): Int = if (mode == MusicNet.MODE_ALBUM) 1 else 0
 
-        override fun onBindViewHolder(h: NetVH, position: Int) {
-            val t = items[position]
+        override fun getItemCount(): Int = if (mode == MusicNet.MODE_ALBUM) albums.size else items.size
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (mode == MusicNet.MODE_ALBUM) {
+                val h = holder as AlbumVH
+                val a = albums[position]
+                MusicNet.artFromUrl(a.artUrl, h.art)
+                h.title.text = a.title
+                h.sub.text = if (a.year.isBlank())
+                    getString(R.string.music_net_album_sub_noyear, a.artist, a.trackCount)
+                else getString(R.string.music_net_album_sub, a.artist, a.trackCount, a.year)
+                h.row.setOnClickListener { albumSheet(a) }
+            } else {
+                val h = holder as NetVH
+                bindTrack(h, items[position])
+            }
+        }
+
+        /** Bind baris lagu + penanda sumber & "penuh" (r1.9). */
+        private fun bindTrack(h: NetVH, t: MusicTrack) {
             MusicNet.art(t, h.art)
             h.title.text = t.title
-            h.sub.text = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
+            var sub = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
+            if (!t.netProvider.isNullOrBlank()) {
+                sub += " · " + t.netProvider
+                if (t.netFull) sub += " (" + getString(R.string.music_net_full_badge) + ")"
+            }
+            h.sub.text = sub
             h.dur.text = fmtDur(t.durationSec)
             h.row.setOnClickListener { playNow(t) }
             h.dl.setOnClickListener { startDownload(t) }
@@ -191,5 +363,39 @@ class MusicNetActivity : AppCompatActivity() {
         val dl: ImageButton = v.findViewById(R.id.netDl)
         val more: ImageButton = v.findViewById(R.id.netMore)
         val row: View = v
+    }
+
+    inner class AlbumVH(v: View) : RecyclerView.ViewHolder(v) {
+        val art: ImageView = v.findViewById(R.id.netAlbArt)
+        val title: TextView = v.findViewById(R.id.netAlbTitle)
+        val sub: TextView = v.findViewById(R.id.netAlbSub)
+        val row: View = v
+    }
+
+    // ---------- adapter daftar lagu di sheet album ----------
+
+    inner class SheetTrackAdapter : RecyclerView.Adapter<NetVH>() {
+        var list: List<MusicTrack> = emptyList()
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): NetVH =
+            NetVH(LayoutInflater.from(parent.context).inflate(R.layout.item_music_net, parent, false))
+
+        override fun getItemCount(): Int = list.size
+
+        override fun onBindViewHolder(h: NetVH, position: Int) {
+            val t = list[position]
+            MusicNet.art(t, h.art)
+            h.title.text = t.title
+            var sub = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
+            if (!t.netProvider.isNullOrBlank()) {
+                sub += " · " + t.netProvider
+                if (t.netFull) sub += " (" + getString(R.string.music_net_full_badge) + ")"
+            }
+            h.sub.text = sub
+            h.dur.text = fmtDur(t.durationSec)
+            h.row.setOnClickListener { playFrom(t, list) }   // antrean = lagu album ini
+            h.dl.setOnClickListener { startDownload(t) }     // pilih unduh satu lagu saja
+            h.more.visibility = View.GONE                    // menu detail tidak diperlukan di sheet
+        }
     }
 }

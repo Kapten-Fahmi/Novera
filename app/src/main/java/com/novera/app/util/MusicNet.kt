@@ -23,15 +23,30 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import com.novera.app.R
+
 /**
- * MusicNet (r1.8) — "Musik Internet": cari & dengarkan lagu dari internet TANPA API KEY.
- *
- * Dua API publik gratis (jujur soal batasannya, tanpa kredensial):
- * - iTunes Search API: metadata + artwork + previewUrl — potongan RESMI 30 detik dari
- *   Apple untuk preview. Streaming & unduhan memakai preview ini (±500 KB/lagu, hemat kuota).
- * - LRCLIB (lrclib.net): lirik sinkron format LRC komunitas — langsung cocok dengan
- *   parser MusicLyrics, jadi bar dinamis & layar Lirik otomatis sinkron juga untuk
- *   lagu internet.
+ * MusicNet (r1.9) — "Musik Internet": cari, dengarkan & unduh lagu dari internet
+ * TANPA API KEY, multi-provider:
+ * - Apple iTunes Search API: metadata + artwork + previewUrl RESMI 30 detik.
+ * - Deezer public API: metadata + artwork + preview resmi 30 detik (CDN bisa diblok
+ *   sebagian operator — jika gagal, daftar Apple/Audius tetap tampil).
+ * - Audius (api.audius.co): streaming + unduhan lagu PENUH dari musisi independen,
+ *   gratis & legal (katalog resmi Audius; stream via redirect CDN kita ikuti sendiri
+ *   agar MediaPlayer/unduhan langsung memakai URL final).
+ * - LRCLIB (lrclib.net): lirik sinkron komunitas — r1.9 dicocokkan pakai album + durasi
+ *   lagu (kandidat terdekat ≤ 10 dtk) supaya lirik yang tampil PAS dengan lagunya.
+ * - Unduhan (r1.9) menyertakan gambar sampul (jpg) di folder yang sama; unduh album
+ *   masuk sub-folder Music/Novera/<Nama Album> dengan cover.jpg.
  *
  * Pola teknis (mengikuti MusicLyrics/MusicCover):
  * - Semua jaringan di background thread (executor tunggal + thread daemon untuk artwork);
@@ -46,7 +61,7 @@ object MusicNet {
 
     const val ID_PREFIX = "net:"
     const val FOLDER_NET = "net"
-    private const val UA = "Novera/1.8 (Android; music preview client)"
+    private const val UA = "Novera/1.9 (Android; multi-provider music client)"
 
     private val main = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
@@ -55,6 +70,27 @@ object MusicNet {
     private val lyricMem = HashMap<String, MusicLyrics.Doc?>()  // nilai boleh null: hasil negatif juga di-cache
 
     private val POPULAR_TERMS = arrayOf("top hits", "pop hits", "viral hits")
+
+    // r1.9: provider lagu internet + mode pencarian
+    const val PROV_APPLE = "Apple"
+    const val PROV_DEEZER = "Deezer"
+    const val PROV_AUDIUS = "Audius"
+    const val MODE_SONG = 0
+    const val MODE_ALBUM = 1
+
+    /** Album hasil pencarian internet (r1.9). */
+    data class NetAlbum(
+        val id: String,
+        val provider: String,
+        val title: String,
+        val artist: String,
+        val artUrl: String,
+        val trackCount: Int,
+        val year: String
+    )
+
+    /** Hasil pencarian gabungan multi-provider (r1.9). */
+    data class NetSearch(val tracks: List<MusicTrack>, val albums: List<NetAlbum>)
 
     private var appContext: Context? = null
 
@@ -65,16 +101,229 @@ object MusicNet {
 
     // ---------- pencarian & daftar populer ----------
 
-    /** Cari lagu di katalog iTunes (async). cb(List) di thread utama; null = jaringan gagal. */
-    fun search(q: String, cb: (List<MusicTrack>?) -> Unit) {
+    /** Pencarian multi-provider (r1.9): Apple + Deezer + Audius paralel lalu digabung.
+     *  mode: MODE_SONG / MODE_ALBUM; provider: "all" atau salah satu PROV_*.
+     *  cb(NetSearch) di thread utama; sumber yang gagal diabaikan (daftar tetap digabung). */
+    fun search(q: String, mode: Int, provider: String, cb: (NetSearch) -> Unit) {
         val term = q.trim()
-        if (term.isEmpty()) { main.post { cb(emptyList()) }; return }
+        if (term.isEmpty()) { main.post { cb(NetSearch(emptyList(), emptyList())) }; return }
         exec.execute {
-            val url = "https://itunes.apple.com/search?term=" +
-                URLEncoder.encode(term, "UTF-8") + "&entity=song&limit=30"
-            val out = parseTracks(httpGet(url))
-            main.post { cb(out) }
+            val tracks = Collections.synchronizedList(ArrayList<MusicTrack>())
+            val albums = Collections.synchronizedList(ArrayList<NetAlbum>())
+            val doApple = provider == "all" || provider == PROV_APPLE
+            val doDeezer = provider == "all" || provider == PROV_DEEZER
+            val doAudius = provider == "all" && mode == MODE_SONG || provider == PROV_AUDIUS && mode == MODE_SONG
+            val jobs = listOf(doApple, doDeezer, doAudius).count { it }
+            val latch = CountDownLatch(if (jobs == 0) 1 else jobs)
+            if (doApple) Thread {
+                try { appleSearch(term, mode, tracks, albums) } catch (t: Throwable) { } finally { latch.countDown() }
+            }.start()
+            if (doDeezer) Thread {
+                try { deezerSearch(term, mode, tracks, albums) } catch (t: Throwable) { } finally { latch.countDown() }
+            }.start()
+            if (doAudius) Thread {
+                try { tracks.addAll(audiusSearch(term)) } catch (t: Throwable) { } finally { latch.countDown() }
+            }.start()
+            latch.await(9, TimeUnit.SECONDS)
+            val tr = tracks.toList().distinctBy { (it.title + "|" + (it.netArtist ?: "")).lowercase() }
+            val al = albums.toList().distinctBy { (it.title + "|" + it.artist).lowercase() }
+            main.post { cb(NetSearch(tr, al)) }
         }
+    }
+
+    private fun appleSearch(term: String, mode: Int, tracks: MutableList<MusicTrack>, albums: MutableList<NetAlbum>) {
+        val enc = URLEncoder.encode(term, "UTF-8")
+        if (mode == MODE_SONG) {
+            parseTracks(httpGet("https://itunes.apple.com/search?term=$enc&entity=song&limit=25"))?.let { tracks.addAll(it) }
+        } else {
+            val raw = httpGet("https://itunes.apple.com/search?term=$enc&entity=album&limit=20") ?: return
+            val arr = JSONObject(raw).optJSONArray("results") ?: return
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                if (o.optString("wrapperType", "") != "collection") continue
+                val id = o.optInt("collectionId", 0)
+                if (id == 0) continue
+                albums.add(NetAlbum(
+                    id = "net:al:$id", provider = PROV_APPLE,
+                    title = o.optString("collectionName", "").ifBlank { "Tanpa judul" },
+                    artist = o.optString("artistName", "").ifBlank { "Artis tidak diketahui" },
+                    artUrl = o.optString("artworkUrl100", "").replace("100x100bb", "300x300bb"),
+                    trackCount = o.optInt("trackCount", 0),
+                    year = o.optString("releaseDate", "").take(4)
+                ))
+            }
+        }
+    }
+
+    private fun deezerSearch(term: String, mode: Int, tracks: MutableList<MusicTrack>, albums: MutableList<NetAlbum>) {
+        val enc = URLEncoder.encode(term, "UTF-8")
+        if (mode == MODE_SONG) {
+            val raw = httpGet("https://api.deezer.com/search?q=$enc&limit=25") ?: return
+            val arr = JSONObject(raw).optJSONArray("data") ?: return
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                dzTrackFrom(o, null)?.let { tracks.add(it) }
+            }
+        } else {
+            val raw = httpGet("https://api.deezer.com/search/album?q=$enc&limit=20") ?: return
+            val arr = JSONObject(raw).optJSONArray("data") ?: return
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optInt("id", 0)
+                if (id == 0) continue
+                val art = o.optString("cover_big", "").ifBlank { o.optString("cover_medium", "") }
+                val rel = o.optString("release_date", "")
+                val artist = o.optJSONObject("artist")?.optString("name", "") ?: ""
+                albums.add(NetAlbum(
+                    id = "net:dza:$id", provider = PROV_DEEZER,
+                    title = o.optString("title", "").ifBlank { "Tanpa judul" },
+                    artist = artist.ifBlank { "Artis tidak diketahui" },
+                    artUrl = art, trackCount = o.optInt("nb_tracks", 0),
+                    year = rel.take(4)
+                ))
+            }
+        }
+    }
+
+    /** Objek lagu Deezer → MusicTrack (preview resmi 30 dtk; durationSec = durasi penuh untuk lirik). */
+    private fun dzTrackFrom(o: JSONObject, albumTitle: String?): MusicTrack? {
+        val preview = o.optString("preview", "")
+        if (preview.isBlank()) return null
+        val alb = o.optJSONObject("album")
+        val art = (alb?.optString("cover_big", "") ?: "").ifBlank { alb?.optString("cover_medium", "") ?: "" }
+        val artist = o.optJSONObject("artist")?.optString("name", "") ?: ""
+        return MusicTrack(
+            id = ID_PREFIX + "dz:" + o.optInt("id", o.optString("title", "x").hashCode()),
+            title = o.optString("title", "Tanpa judul"),
+            artistId = "na:dz", albumId = "al:dz:" + (alb?.optInt("id", 0) ?: 0),
+            folderId = FOLDER_NET,
+            durationSec = o.optInt("duration", 30).coerceAtLeast(1),
+            tag = "Internet", addedOrder = 0, path = null,
+            streamUrl = preview,
+            netArtUrl = art.ifBlank { null },
+            netArtist = artist.ifBlank { "Artis tidak diketahui" },
+            netAlbum = albumTitle ?: (alb?.optString("title", "") ?: "").ifBlank { null } ?: "",
+            netProvider = PROV_DEEZER, netFull = false
+        )
+    }
+
+    /** Audius (r1.9): musisi independen — streaming & unduhan lagu PENUH, gratis & legal.
+     *  /v1/tracks/{id}/stream berupa redirect ke CDN; redirect diikuti sekali di sini
+     *  (paralel per lagu) supaya MediaPlayer/unduhan langsung memakai URL final. */
+    private fun audiusSearch(term: String): List<MusicTrack> {
+        val enc = URLEncoder.encode(term, "UTF-8")
+        val raw = httpGet("https://api.audius.co/v1/tracks/search?query=$enc&limit=15") ?: return emptyList()
+        val arr = JSONObject(raw).optJSONArray("data") ?: return emptyList()
+        val found = ArrayList<JSONObject>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optInt("duration", 0) <= 0) continue
+            found.add(o)
+        }
+        if (found.isEmpty()) return emptyList()
+        val resolved = arrayOfNulls<String>(found.size)
+        val latch = CountDownLatch(found.size)
+        for (i in found.indices) {
+            val base = "https://api.audius.co/v1/tracks/" + found[i].optString("id", "") + "/stream"
+            Thread {
+                resolved[i] = try { resolveStream(base) } catch (t: Throwable) { null }
+                latch.countDown()
+            }.start()
+        }
+        latch.await(7, TimeUnit.SECONDS)
+        val out = ArrayList<MusicTrack>()
+        for (i in found.indices) {
+            val o = found[i]
+            val url = resolved[i] ?: continue  // resolve gagal → lewati (jujur, tanpa URL mati)
+            val art = o.optJSONObject("artwork")
+            val art480 = art?.optString("480x480", "") ?: ""
+            val art150 = art?.optString("150x150", "") ?: ""
+            val user = o.optJSONObject("user")?.optString("name", "") ?: ""
+            out.add(MusicTrack(
+                id = ID_PREFIX + "au:" + o.optString("id", "x"),
+                title = o.optString("title", "Tanpa judul"),
+                artistId = "na:au", albumId = null, folderId = FOLDER_NET,
+                durationSec = o.optInt("duration", 30).coerceAtLeast(1),
+                tag = "Internet", addedOrder = 0, path = null,
+                streamUrl = url,
+                netArtUrl = art480.ifBlank { art150.ifBlank { null } },
+                netArtist = user.ifBlank { "Musisi Audius" },
+                netAlbum = o.optString("genre", "").ifBlank { "Musik Audius" },
+                netProvider = PROV_AUDIUS, netFull = true
+            ))
+        }
+        return out
+    }
+
+    /** Ikuti redirect HTTP (maks 5) sampai URL media final (r1.9, untuk Audius CDN). */
+    private fun resolveStream(urlStr: String): String? {
+        var cur = urlStr
+        repeat(5) {
+            var c: HttpURLConnection? = null
+            try {
+                c = URL(cur).openConnection() as HttpURLConnection
+                c.connectTimeout = 8000
+                c.readTimeout = 12000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty("User-Agent", UA)
+                val code = c.responseCode
+                if (code / 100 == 3) {
+                    val loc = c.getHeaderField("Location") ?: return null
+                    cur = if (loc.startsWith("http")) loc else URL(URL(cur), loc).toString()
+                } else if (code / 100 == 2) {
+                    return cur
+                } else {
+                    return null
+                }
+            } catch (t: Throwable) {
+                return null
+            } finally {
+                c?.disconnect()
+            }
+        }
+        return cur
+    }
+
+    /** Daftar lagu album internet (r1.9, async). cb(List?) di thread utama; null = gagal. */
+    fun albumTracks(a: NetAlbum, cb: (List<MusicTrack>?) -> Unit) {
+        exec.execute {
+            val out = try {
+                when (a.provider) {
+                    PROV_APPLE -> appleAlbumTracks(a)
+                    PROV_DEEZER -> deezerAlbumTracks(a)
+                    else -> emptyList<MusicTrack>()
+                }
+            } catch (t: Throwable) { null }
+            main.post { cb(out?.ifEmpty { null }) }
+        }
+    }
+
+    private fun appleAlbumTracks(a: NetAlbum): List<MusicTrack>? {
+        val id = a.id.removePrefix("net:al:")
+        return parseTracks(httpGet("https://itunes.apple.com/lookup?id=$id&entity=song&limit=100"))
+    }
+
+    private fun deezerAlbumTracks(a: NetAlbum): List<MusicTrack>? {
+        val id = a.id.removePrefix("net:dza:")
+        val raw = httpGet("https://api.deezer.com/album/$id") ?: return null
+        val j = JSONObject(raw)
+        val albumTitle = j.optString("title", a.title)
+        val albumArt = j.optString("cover_big", "").ifBlank { j.optString("cover_medium", "") }
+        val arr = j.optJSONObject("tracks")?.optJSONArray("data") ?: return null
+        val out = ArrayList<MusicTrack>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            var t = dzTrackFrom(o, albumTitle)
+            if (t == null) {
+                // daftar album kadang tanpa preview → ambil detail lagu per id
+                val tid = o.optInt("id", 0)
+                if (tid == 0) continue
+                val rawT = httpGet("https://api.deezer.com/track/$tid") ?: continue
+                t = try { dzTrackFrom(JSONObject(rawT), albumTitle) } catch (e: Throwable) { null } ?: continue
+            }
+            out.add(t.copy(netArtUrl = t.netArtUrl ?: albumArt.ifBlank { null }, netAlbum = albumTitle))
+        }
+        return out
     }
 
     /** Daftar lagu populer (async): chart RSS Apple → lookup preview; gagal → preset pencarian. */
@@ -167,14 +416,19 @@ object MusicNet {
         }
         val artistEnc = URLEncoder.encode(track.netArtist ?: "", "UTF-8")
         val titleEnc = URLEncoder.encode(track.title, "UTF-8")
-        val body = lyricsFromApi(artistEnc, titleEnc) ?: return null
+        val albumEnc = URLEncoder.encode(track.netAlbum ?: "", "UTF-8")
+        val body = lyricsFromApi(artistEnc, titleEnc, albumEnc, track.durationSec) ?: return null
         if (cache != null) try { cache.writeText(body) } catch (t: Throwable) { /* cache opsional */ }
         return try { MusicLyrics.parse(body) } catch (t: Throwable) { null }
     }
 
-    /** /api/get (exact) dulu, lalu /api/search — utamakan syncedLyrics, fallback plain. */
-    private fun lyricsFromApi(artistEnc: String, titleEnc: String): String? {
-        httpGet("https://lrclib.net/api/get?artist_name=$artistEnc&track_name=$titleEnc")?.let {
+    /** r1.9 "lirik pas": /api/get pakai album+durasi; /api/search memilih kandidat
+     *  berdurasi PALING DEKAT dengan lagu (utamakan synced) — bukan sekadar hasil pertama. */
+    private fun lyricsFromApi(artistEnc: String, titleEnc: String, albumEnc: String, durSec: Int): String? {
+        var getUrl = "https://lrclib.net/api/get?artist_name=$artistEnc&track_name=$titleEnc"
+        if (albumEnc.isNotBlank()) getUrl += "&album_name=$albumEnc"
+        if (durSec > 0) getUrl += "&duration=$durSec"
+        httpGet(getUrl)?.let {
             try {
                 val o = JSONObject(it)
                 val synced = o.optString("syncedLyrics", "")
@@ -187,15 +441,20 @@ object MusicNet {
             ?: return null
         return try {
             val a = JSONArray(arr)
-            var plainFallback: String? = null
+            var bestSynced: String? = null
+            var bestDelta = Int.MAX_VALUE
+            var bestPlain: String? = null
+            var bestPlainDelta = Int.MAX_VALUE
             for (i in 0 until a.length()) {
                 val o = a.optJSONObject(i) ?: continue
+                val delta = if (durSec > 0) Math.abs(o.optInt("duration", 0) - durSec) else 0
                 val synced = o.optString("syncedLyrics", "")
-                if (synced.isNotBlank()) return synced
                 val plain = o.optString("plainLyrics", "")
-                if (plainFallback == null && plain.isNotBlank()) plainFallback = plain
+                if (synced.isNotBlank() && delta < bestDelta) { bestSynced = synced; bestDelta = delta }
+                if (plain.isNotBlank() && delta < bestPlainDelta) { bestPlain = plain; bestPlainDelta = delta }
             }
-            plainFallback
+            // pilih synced terdekat (biasanya pas); kalau tidak ada sama sekali → plain terdekat
+            bestSynced ?: bestPlain
         } catch (t: Throwable) { null }
     }
 
@@ -216,9 +475,20 @@ object MusicNet {
         loadArt(url, cb)
     }
 
+    /** Cache artwork sinkron (r1.9) — dipakai MusicCover agar re-bind tidak kedip. */
+    fun cachedArt(t: MusicTrack?): Bitmap? {
+        val url = t?.netArtUrl ?: return null
+        return artMem.get(url)
+    }
+
     /** Langsung ke ImageView daftar (aman untuk item yang di-recycle — pakai tag URL). */
     fun art(t: MusicTrack?, iv: ImageView) {
-        val url = t?.netArtUrl
+        artFromUrl(t?.netArtUrl, iv)
+    }
+
+    /** Bind artwork langsung dari URL (r1.9: baris album internet) — pola tag yang sama.
+     *  Nama sengaja bukan `artUrl` agar tidak bertabrakan dengan property NetAlbum.artUrl. */
+    fun artFromUrl(url: String?, iv: ImageView) {
         if (url.isNullOrBlank()) { iv.setImageBitmap(null); return }
         iv.tag = url
         artMem.get(url)?.let { bm -> iv.setImageBitmap(bm); return }
@@ -235,42 +505,129 @@ object MusicNet {
         }.start()
     }
 
-    // ---------- unduh ----------
+    // ---------- unduh (r1.9: + gambar sampul, + unduh album) ----------
 
-    /** Unduh preview ke Music/Novera (masuk perpustakaan lokal). cb(ok, pesan) di thread utama. */
+    /** Unduh lagu internet ke Music/Novera + gambar sampul (masuk perpustakaan lokal).
+     *  cb(ok, pesan) di thread utama. */
     fun download(ctx: Context, t: MusicTrack, cb: (Boolean, String) -> Unit) {
         val app = ctx.applicationContext
         exec.execute {
-            val res = try { downloadNow(app, t) } catch (e: Throwable) { false to ("Gagal: " + (e.message ?: e.javaClass.simpleName)) }
-            main.post { cb(res.first, res.second) }
+            val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title)
+            val ok = try { downloadNow(app, t, null) } catch (e: Throwable) { false }
+            val msg = if (ok) "Tersimpan di Music/Novera: $fileName (+ sampul)"
+            else "Unduhan gagal — cek koneksi/kuota internet"
+            main.post { cb(ok, msg) }
         }
     }
 
-    private fun downloadNow(app: Context, t: MusicTrack): Pair<Boolean, String> {
-        val url = t.streamUrl ?: return false to "Lagu ini tidak punya URL unduhan"
-        val bytes = httpBytes(url) ?: return false to "Unduhan gagal — cek koneksi/kuota internet"
-        val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title) + ".m4a"
+    /** Unduh seluruh album (r1.9): berurutan + progres per lagu; semua berkas + cover.jpg
+     *  masuk sub-folder Music/Novera/<Nama Album>. onProgress(done,total) & cb(ok,pesan)
+     *  di thread utama; sheet boleh ditutup, unduhan tetap jalan. */
+    fun downloadAlbum(ctx: Context, tracks: List<MusicTrack>, album: NetAlbum,
+                      onProgress: (Int, Int) -> Unit, cb: (Boolean, String) -> Unit) {
+        val app = ctx.applicationContext
+        exec.execute {
+            val sub = sanitize(album.title.ifBlank { "Album" })
+            val total = tracks.size
+            var ok = 0
+            var coverDone = false
+            for ((idx, t) in tracks.withIndex()) {
+                try {
+                    if (!coverDone) {  // sampul album cukup sekali: cover.jpg di folder album
+                        bigArt(t)?.let { u -> if (saveCover(app, u, sub, "cover.jpg")) coverDone = true }
+                    }
+                    if (downloadNow(app, t, sub, false)) ok++
+                } catch (e: Throwable) { /* lanjut ke lagu berikutnya */ }
+                val done = idx + 1
+                main.post { onProgress(done, total) }
+            }
+            val msg = when {
+                ok == total -> app.getString(R.string.music_net_album_done_msg, sub)
+                ok > 0 -> app.getString(R.string.music_net_album_part_msg, ok, total, sub)
+                else -> app.getString(R.string.music_net_album_fail_msg, ok, total)
+            }
+            main.post { cb(ok > 0, msg) }
+        }
+    }
+
+    private fun downloadNow(app: Context, t: MusicTrack, subfolder: String?, writeCover: Boolean = true): Boolean {
+        val url = t.streamUrl ?: return false
+        val bytes = httpBytes(url) ?: return false
+        val isMp3 = t.netProvider == PROV_AUDIUS
+        val ext = if (isMp3) ".mp3" else ".m4a"
+        val mime = if (isMp3) "audio/mpeg" else "audio/mp4"
+        val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title) + ext
+        val sub = if (subfolder != null) "/" + subfolder else ""
+        val relPath = Environment.DIRECTORY_MUSIC + "/Novera" + sub
         if (Build.VERSION.SDK_INT >= 29) {
             val cv = ContentValues()
             cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            cv.put(MediaStore.MediaColumns.MIME_TYPE, "audio/mp4")
-            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Novera")
+            cv.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
             cv.put(MediaStore.MediaColumns.IS_PENDING, 1)
             val uri = app.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cv)
-                ?: return false to "Gagal membuat berkas di penyimpanan"
+                ?: return false
             app.contentResolver.openOutputStream(uri)?.use { os -> os.write(bytes) }
-                ?: return false to "Gagal menulis berkas"
+                ?: return false
             cv.clear()
             cv.put(MediaStore.MediaColumns.IS_PENDING, 0)
             app.contentResolver.update(uri, cv, null, null)
-            return true to "Tersimpan di Music/Novera: $fileName"
+        } else {
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Novera$sub")
+            if (!dir.exists()) dir.mkdirs()
+            val f = File(dir, fileName)
+            FileOutputStream(f).use { it.write(bytes) }
+            MediaScannerConnection.scanFile(app, arrayOf(f.absolutePath), arrayOf(mime), null)
         }
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Novera")
-        if (!dir.exists()) dir.mkdirs()
-        val f = File(dir, fileName)
-        FileOutputStream(f).use { it.write(bytes) }
-        MediaScannerConnection.scanFile(app, arrayOf(f.absolutePath), arrayOf("audio/mp4"), null)
-        return true to "Tersimpan: Music/Novera/$fileName"
+        if (writeCover) {
+            bigArt(t)?.let { u ->
+                val covName = if (subfolder != null) "cover" else fileName.removeSuffix(ext)
+                saveCover(app, u, subfolder, "$covName.jpg")
+            }
+        }
+        return true
+    }
+
+    /** URL artwork ukuran paling besar yang tersedia (r1.9, untuk berkas sampul). */
+    private fun bigArt(t: MusicTrack): String? {
+        val u = t.netArtUrl ?: return null
+        return when (t.netProvider) {
+            PROV_APPLE -> u.replace("300x300bb", "600x600bb")
+            PROV_DEEZER -> u.replace("cover_medium", "cover_xl").replace("cover_big", "cover_xl")
+            PROV_AUDIUS -> u.replace("150x150", "1000x1000").replace("480x480", "1000x1000")
+            else -> u
+        }.ifBlank { null }
+    }
+
+    /** Simpan gambar sampul (jpg) di folder lagu (r1.9). Return true bila berhasil. */
+    private fun saveCover(app: Context, url: String, subfolder: String?, fileName: String): Boolean {
+        val bytes = httpBytes(url) ?: return false
+        val sub = if (subfolder != null) "/" + subfolder else ""
+        val relPath = Environment.DIRECTORY_MUSIC + "/Novera" + sub
+        return try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val cv = ContentValues()
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
+                cv.put(MediaStore.MediaColumns.IS_PENDING, 1)
+                val uri = app.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv)
+                    ?: return false
+                app.contentResolver.openOutputStream(uri)?.use { os -> os.write(bytes) }
+                    ?: return false
+                cv.clear()
+                cv.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                app.contentResolver.update(uri, cv, null, null)
+                true
+            } else {
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Novera$sub")
+                if (!dir.exists()) dir.mkdirs()
+                val f = File(dir, fileName)
+                FileOutputStream(f).use { it.write(bytes) }
+                MediaScannerConnection.scanFile(app, arrayOf(f.absolutePath), arrayOf("image/jpeg"), null)
+                true
+            }
+        } catch (t: Throwable) { false }
     }
 
     // ---------- util ----------
@@ -307,7 +664,7 @@ object MusicNet {
         return try {
             c = URL(urlStr).openConnection() as HttpURLConnection
             c.connectTimeout = 10000
-            c.readTimeout = 30000
+            c.readTimeout = 60000  // r1.9: lagu penuh Audius bisa beberapa MB
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) null else c.inputStream.readBytes()
         } catch (t: Throwable) { null } finally {

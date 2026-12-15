@@ -39,6 +39,26 @@
             android:contentDescription="@string/music_net_btn_search"/>
     </LinearLayout>
 
+    <!-- r1.9: mode pencarian (Lagu/Album) + pilihan sumber (multi-provider) -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:layout_marginLeft="16dp" android:layout_marginRight="16dp" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/netModeSongs" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/music_net_mode_songs" android:textSize="12sp" android:textStyle="bold"
+            android:textColor="@color/text_primary" android:background="@drawable/bg_chip"
+            android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
+        <TextView android:id="@+id/netModeAlbums" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/music_net_mode_albums" android:textSize="12sp"
+            android:textColor="@color/text_secondary" android:background="@drawable/bg_chip"
+            android:layout_marginLeft="8dp"
+            android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+        <TextView android:id="@+id/netProviderChip" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/music_net_prov_all" android:textSize="12sp"
+            android:textColor="@color/text_secondary" android:background="@drawable/bg_chip"
+            android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
+    </LinearLayout>
+
     <ProgressBar android:id="@+id/netProgress" android:layout_width="28dp" android:layout_height="28dp"
         android:layout_gravity="center_horizontal" android:layout_marginTop="26dp"
         android:visibility="gone"/>

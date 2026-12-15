@@ -26,7 +26,9 @@ data class MusicTrack(
     val streamUrl: String? = null,     // r1.8: URL streaming internet (preview iTunes); null = lagu lokal
     val netArtUrl: String? = null,     // r1.8: URL artwork internet (300x300, cache MusicNet)
     val netArtist: String? = null,     // r1.8: nama artis internet (di luar MusicMockData.artists)
-    val netAlbum: String? = null       // r1.8: nama album internet
+    val netAlbum: String? = null,      // r1.8: nama album internet
+    val netProvider: String? = null,   // r1.9: sumber lagu internet ("Apple"/"Deezer"/"Audius")
+    val netFull: Boolean = false       // r1.9: true = streaming/unduhan lagu PENUH (Audius, legal)
 )
 
 data class MusicAlbum(val id: String, val name: String, val artistId: String, val year: String)
