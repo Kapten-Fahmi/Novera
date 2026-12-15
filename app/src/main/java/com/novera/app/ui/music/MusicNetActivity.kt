@@ -35,6 +35,9 @@ import com.novera.app.util.MusicPlayer
  *   pencarian ikut saat layar dibuka lagi.
  * - Lirik LRCLIB dicocokkan dengan durasi lagu (r1.9) agar tampil pas.
  * - Ketuk baris lagu → putar sekarang dengan antrean seluruh daftar → Now Playing.
+ * - r1.10 "versi penuh": lagu Apple/Deezer (preview 30 dtk) otomatis dicocokkan ke Audius
+ *   saat diputar/unduh — ketemu versi penuhnya → pakai itu; tidak → preview 30 dtk.
+ *   Baris bertanda "(preview 30 dtk)" / "(penuh)" supaya jelas sumber yang diputar.
  * - Empty/error state jujur: saran mengetik pencarian / tombol coba lagi (cek kuota).
  */
 class MusicNetActivity : AppCompatActivity() {
@@ -218,12 +221,33 @@ class MusicNetActivity : AppCompatActivity() {
 
     // ---------- aksi ----------
 
-    /** Putar sekarang dengan antrean `queue` → Now Playing (lirik/stop/skip lengkap). */
+    /** Putar sekarang dengan antrean `queue` → Now Playing (lirik/stop/skip lengkap).
+     *  r1.10: sebelum memutar, lagu dicocokkan dulu ke Audius untuk versi PENUH
+     *  (fallback preview 30 dtk); sisa antrean dinaikkan di latar belakang. */
     private fun playFrom(t: MusicTrack, queue: List<MusicTrack>) {
-        MusicPlayer.play(t, queue)
-        val msgRes = if (t.netFull) R.string.music_net_playing_full else R.string.music_net_playing
-        Toast.makeText(this, getString(msgRes, t.title), Toast.LENGTH_SHORT).show()
-        Ext.go(this, MusicNowPlayingActivity::class.java)
+        if (!t.netFull && t.streamUrl != null) {
+            Toast.makeText(this, getString(R.string.music_net_upgrading), Toast.LENGTH_SHORT).show()
+        }
+        MusicNet.withFullStream(t) { first ->
+            val q = queue.map { if (it.id == first.id) first else it }
+            MusicPlayer.play(first, q)
+            val msgRes = if (first.netFull) R.string.music_net_playing_full else R.string.music_net_playing
+            Toast.makeText(this, getString(msgRes, first.title), Toast.LENGTH_SHORT).show()
+            Ext.go(this, MusicNowPlayingActivity::class.java)
+            upgradeQueueInBackground(q, first)
+        }
+    }
+
+    /** r1.10: setelah lagu pertama jalan, sisa antrean ikut dicarikan versi penuh (latar
+     *  belakang) lalu antrean pemutar diganti — lagu berikutnya tak lagi "dipotong" 30 dtk. */
+    private fun upgradeQueueInBackground(q: List<MusicTrack>, first: MusicTrack) {
+        if (q.none { !it.netFull && it.streamUrl != null && it.id != first.id }) return
+        MusicNet.upgradeQueue(q) { up ->
+            // batal bila pengguna sudah memutar daftar/itu lagu lain (jangan timpa antrean baru)
+            if (MusicPlayer.current?.id == first.id && MusicPlayer.queue.size == q.size) {
+                MusicPlayer.queue = up
+            }
+        }
     }
 
     private fun playNow(t: MusicTrack) = playFrom(t, items)
@@ -247,15 +271,18 @@ class MusicNetActivity : AppCompatActivity() {
         v.findViewById<View>(R.id.sheetNetNext).setOnClickListener {
             d.dismiss()
             if (MusicPlayer.hasTrack) {
-                MusicPlayer.playNextInQueue(t)
-                Toast.makeText(this, getString(R.string.music_net_queued, t.title), Toast.LENGTH_SHORT).show()
+                // r1.10: versi penuh dulu, baru masuk antrean
+                MusicNet.withFullStream(t) { u ->
+                    MusicPlayer.playNextInQueue(u)
+                    Toast.makeText(this, getString(R.string.music_net_queued, u.title), Toast.LENGTH_SHORT).show()
+                }
             } else playNow(t)
         }
         v.findViewById<View>(R.id.sheetNetDownload).setOnClickListener { d.dismiss(); startDownload(t) }
         v.findViewById<View>(R.id.sheetNetLyrics).setOnClickListener {
             d.dismiss()
             if (MusicPlayer.current?.id != t.id) {
-                MusicPlayer.play(t, items)
+                MusicNet.withFullStream(t) { u -> MusicPlayer.play(u, items) }  // r1.10: versi penuh
             }
             Ext.go(this, MusicLyricsActivity::class.java)
         }
@@ -345,7 +372,8 @@ class MusicNetActivity : AppCompatActivity() {
             var sub = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
             if (!t.netProvider.isNullOrBlank()) {
                 sub += " · " + t.netProvider
-                if (t.netFull) sub += " (" + getString(R.string.music_net_full_badge) + ")"
+                sub += if (t.netFull) " (" + getString(R.string.music_net_full_badge) + ")"
+                else " (" + getString(R.string.music_net_preview_badge) + ")"
             }
             h.sub.text = sub
             h.dur.text = fmtDur(t.durationSec)
@@ -389,7 +417,8 @@ class MusicNetActivity : AppCompatActivity() {
             var sub = (t.netArtist ?: "") + " · " + (t.netAlbum ?: "")
             if (!t.netProvider.isNullOrBlank()) {
                 sub += " · " + t.netProvider
-                if (t.netFull) sub += " (" + getString(R.string.music_net_full_badge) + ")"
+                sub += if (t.netFull) " (" + getString(R.string.music_net_full_badge) + ")"
+                else " (" + getString(R.string.music_net_preview_badge) + ")"
             }
             h.sub.text = sub
             h.dur.text = fmtDur(t.durationSec)

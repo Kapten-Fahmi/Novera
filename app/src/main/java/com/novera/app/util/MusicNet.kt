@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
 import com.novera.app.R
 
 /**
- * MusicNet (r1.9) — "Musik Internet": cari, dengarkan & unduh lagu dari internet
+ * MusicNet (r1.10) — "Musik Internet": cari, dengarkan & unduh lagu dari internet
  * TANPA API KEY, multi-provider:
  * - Apple iTunes Search API: metadata + artwork + previewUrl RESMI 30 detik.
  * - Deezer public API: metadata + artwork + preview resmi 30 detik (CDN bisa diblok
@@ -36,6 +36,10 @@ import com.novera.app.R
  * - Audius (api.audius.co): streaming + unduhan lagu PENUH dari musisi independen,
  *   gratis & legal (katalog resmi Audius; stream via redirect CDN kita ikuti sendiri
  *   agar MediaPlayer/unduhan langsung memakai URL final).
+ * - r1.10 "versi penuh": lagu Apple/Deezer (preview 30 dtk) otomatis DICOCOKKAN ke
+ *   katalog Audius (judul+artis+durasi selisih kecil) saat diputar/diunduh — ketemu →
+ *   diputar/diunduh versi PENUH via Audius; tidak ketemu → preview resmi 30 dtk.
+ *   URL CDN Audius diikuti ulang tiap putar/unduh (tautan bisa kedaluwarsa).
  * - LRCLIB (lrclib.net): lirik sinkron komunitas — r1.9 dicocokkan pakai album + durasi
  *   lagu (kandidat terdekat ≤ 10 dtk) supaya lirik yang tampil PAS dengan lagunya.
  * - Unduhan (r1.9) menyertakan gambar sampul (jpg) di folder yang sama; unduh album
@@ -54,7 +58,7 @@ object MusicNet {
 
     const val ID_PREFIX = "net:"
     const val FOLDER_NET = "net"
-    private const val UA = "Novera/1.9 (Android; multi-provider music client)"
+    private const val UA = "Novera/1.10 (Android; multi-provider music client)"
 
     private val main = Handler(Looper.getMainLooper())
     private val exec = Executors.newSingleThreadExecutor()
@@ -63,6 +67,11 @@ object MusicNet {
     private val lyricMem = HashMap<String, MusicLyrics.Doc?>()  // nilai boleh null: hasil negatif juga di-cache
 
     private val POPULAR_TERMS = arrayOf("top hits", "pop hits", "viral hits")
+
+    private const val AUDIUS_API = "https://api.audius.co/v1"
+
+    // r1.10: memo hasil upgrade versi penuh per id lagu — hasil negatif juga di-cache (sekitar sesi)
+    private val fullMemo = HashMap<String, MusicTrack>()
 
     // r1.9: provider lagu internet + mode pencarian
     const val PROV_APPLE = "Apple"
@@ -277,6 +286,107 @@ object MusicNet {
         return cur
     }
 
+    // ---------- versi penuh via Audius (r1.10) ----------
+
+    /** Siapkan lagu untuk DIPUTAR (r1.10): preview Apple/Deezer dicocokkan ke Audius untuk
+     *  mendapat versi PENUH; lagu Audius URL CDN-nya diikuti ulang agar tetap segar.
+     *  cb(MusicTrack) di thread utama — selalu terpanggil (fallback = lagu asli). */
+    fun withFullStream(t: MusicTrack, cb: (MusicTrack) -> Unit) {
+        if (t.streamUrl == null) { main.post { cb(t) }; return }
+        if (t.netFull) {  // sudah penuh: cukup segarkan URL CDN (bisa kedaluwarsa)
+            exec.execute { val u = try { refreshAudius(t) } catch (x: Throwable) { t }; main.post { cb(u) } }
+            return
+        }
+        synchronized(lock) { fullMemo[t.id] }?.let { u -> main.post { cb(u) }; return }
+        exec.execute {
+            val u = fullSyncNow(t)
+            synchronized(lock) { fullMemo[t.id] = u }
+            main.post { cb(u) }
+        }
+    }
+
+    /** Tingkatkan seluruh antrean ke versi penuh di latar belakang (r1.10), urutan tetap.
+     *  cb(List) di thread utama; pemutar tinggal mengganti antrean — lagu berjalan tak disentuh. */
+    fun upgradeQueue(list: List<MusicTrack>, cb: (List<MusicTrack>) -> Unit) {
+        exec.execute {
+            val out = ArrayList<MusicTrack>(list.size)
+            for (t in list) {
+                val u = if (t.streamUrl == null || t.netFull) t
+                else synchronized(lock) { fullMemo[t.id] }
+                    ?: fullSyncNow(t).also { synchronized(lock) { fullMemo[t.id] = it } }
+                out.add(u)
+            }
+            main.post { cb(out) }
+        }
+    }
+
+    /** Versi sinkron utk unduhan (sudah di background thread) — gagal = lagu asli. */
+    private fun fullSyncNow(t: MusicTrack): MusicTrack = try { fullSync(t) } catch (x: Throwable) { t }
+
+    /** Segarkan URL CDN Audius (r1.10) — tautan ber-tanda tangan bisa kedaluwarsa. */
+    private fun refreshAudius(t: MusicTrack): MusicTrack {
+        val origin = t.netOriginId
+            ?: if (t.netProvider == PROV_AUDIUS) t.id.removePrefix(ID_PREFIX + "au:") else null
+        if (origin.isNullOrBlank()) return t
+        val fresh = resolveStream(AUDIUS_API + "/tracks/" + origin + "/stream") ?: return t
+        return t.copy(streamUrl = fresh)
+    }
+
+    /** Cari lagu yang sama di Audius (judul+artis mirip, durasi selisih kecil) → salinan
+     *  MusicTrack dengan stream penuh Audius. Tidak ketemu/yakin → lagu asli (preview). */
+    private fun fullSync(t: MusicTrack): MusicTrack {
+        val artist = t.netArtist?.takeIf {
+            it.isNotBlank() && it != "Artis tidak diketahui" && it != "Musisi Audius"
+        }
+        val q = ((artist?.plus(" ") ?: "") + t.title).trim()
+        if (q.isBlank()) return t
+        val raw = httpGet(AUDIUS_API + "/tracks/search?query=" +
+            URLEncoder.encode(q, "UTF-8") + "&limit=10") ?: return t
+        val arr = JSONObject(raw).optJSONArray("data") ?: return t
+        val nt = normText(t.title)
+        val na = normText(artist ?: "")
+        val tol = Math.max(8, t.durationSec * 3 / 100)  // durasi metadata resmi vs Audius
+        var best: JSONObject? = null
+        var bestScore = 0
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val dur = o.optInt("duration", 0)
+            if (dur <= 0 || Math.abs(dur - t.durationSec) > tol) continue
+            val st = titleScore(nt, normText(o.optString("title", "")))
+            if (st == 0) continue
+            val s = st + if (artistMatch(na, normText(o.optJSONObject("user")?.optString("name", "") ?: ""))) 1 else 0
+            if (s > bestScore) { bestScore = s; best = o }
+        }
+        val b = best ?: return t
+        if (bestScore < 2) return t  // butuh judul persis ATAU judul mirip + artis cocok
+        val id = b.optString("id", "")
+        if (id.isBlank()) return t
+        val stream = resolveStream(AUDIUS_API + "/tracks/" + id + "/stream") ?: return t
+        return t.copy(streamUrl = stream, netFull = true, netOriginId = id)
+    }
+
+    /** Skor kesamaan judul ternormalisasi: persis = 2, saling memuat = 1, lain = 0. */
+    private fun titleScore(a: String, b: String): Int = when {
+        a.isBlank() || b.isBlank() -> 0
+        a == b -> 2
+        a.contains(b) || b.contains(a) -> 1
+        else -> 0
+    }
+
+    /** Artis dianggap cocok bila sama, saling memuat, atau punya kata sama. */
+    private fun artistMatch(a: String, b: String): Boolean {
+        if (a.isBlank() || b.isBlank()) return false
+        if (a == b || a.contains(b) || b.contains(a)) return true
+        return a.split(" ").intersect(b.split(" ").toSet()).isNotEmpty()
+    }
+
+    /** Normalisasi teks pencocokan: huruf kecil, buang isi kurung & tanda baca (r1.10). */
+    private fun normText(s: String): String = s.lowercase()
+        .replace(Regex("\\([^)]*\\)|\\[[^]]*\\]"), " ")
+        .replace(Regex("[^a-z0-9 ]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
     /** Daftar lagu album internet (r1.9, async). cb(List?) di thread utama; null = gagal. */
     fun albumTracks(a: NetAlbum, cb: (List<MusicTrack>?) -> Unit) {
         exec.execute {
@@ -386,7 +496,8 @@ object MusicNet {
             streamUrl = url,
             netArtUrl = j.optString("artworkUrl100", "").replace("100x100bb", "300x300bb"),
             netArtist = j.optString("artistName", "Artis tidak diketahui"),
-            netAlbum = j.optString("collectionName", "")
+            netAlbum = j.optString("collectionName", ""),
+            netProvider = PROV_APPLE
         )
     }
 
@@ -501,13 +612,16 @@ object MusicNet {
     // ---------- unduh (r1.9: + gambar sampul, + unduh album) ----------
 
     /** Unduh lagu internet ke Music/Novera + gambar sampul (masuk perpustakaan lokal).
+     *  r1.10: versi PENUH otomatis (cocok Audius) — bila tidak ada, preview resmi.
      *  cb(ok, pesan) di thread utama. */
     fun download(ctx: Context, t: MusicTrack, cb: (Boolean, String) -> Unit) {
         val app = ctx.applicationContext
         exec.execute {
             val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title)
-            val ok = try { downloadNow(app, t, null) } catch (e: Throwable) { false }
-            val msg = if (ok) "Tersimpan di Music/Novera: $fileName (+ sampul)"
+            val full = fullSyncNow(t)  // r1.10: cari versi penuh (ketemu → Audius, tidak → preview)
+            val ok = try { downloadNow(app, full, null) } catch (e: Throwable) { false }
+            val suffix = if (full.netFull && !t.netFull) " — lagu penuh (Audius)" else ""
+            val msg = if (ok) "Tersimpan di Music/Novera: $fileName (+ sampul)$suffix"
             else "Unduhan gagal — cek koneksi/kuota internet"
             main.post { cb(ok, msg) }
         }
@@ -529,7 +643,8 @@ object MusicNet {
                     if (!coverDone) {  // sampul album cukup sekali: cover.jpg di folder album
                         bigArt(t)?.let { u -> if (saveCover(app, u, sub, "cover.jpg")) coverDone = true }
                     }
-                    if (downloadNow(app, t, sub, false)) ok++
+                    // r1.10: tiap lagu album dicari versi penuhnya (Audius) sebelum diunduh
+                    if (downloadNow(app, fullSyncNow(t), sub, false)) ok++
                 } catch (e: Throwable) { /* lanjut ke lagu berikutnya */ }
                 val done = idx + 1
                 main.post { onProgress(done, total) }
@@ -546,7 +661,8 @@ object MusicNet {
     private fun downloadNow(app: Context, t: MusicTrack, subfolder: String?, writeCover: Boolean = true): Boolean {
         val url = t.streamUrl ?: return false
         val bytes = httpBytes(url) ?: return false
-        val isMp3 = t.netProvider == PROV_AUDIUS
+        // r1.10: wadah sesuai byte nyata — Audius & Deezer = MP3, preview Apple = M4A
+        val isMp3 = t.netFull || t.netProvider == PROV_AUDIUS || t.netProvider == PROV_DEEZER
         val ext = if (isMp3) ".mp3" else ".m4a"
         val mime = if (isMp3) "audio/mpeg" else "audio/mp4"
         val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title) + ext

@@ -74,6 +74,23 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.10:** DUA KELUHAN PAKET r1.9. (1) "Putar cuma 30 detik" — akar: hasil
+"Semua sumber" didominasi Apple/Deezer yang resminya hanya preview 30 dtk (durasi
+di daftar = durasi penuh metadata, makanya terasa dipotong). Solusi: mesin "versi
+penuh" (MusicNet.withFullStream) — lagu preview dicocokkan ke katalog Audius
+(judul+artis ternormalisasi, durasi selisih ≤ max(8 dtk, 3%)), ketemu → diputar
+versi penuh via Audius; tidak → preview. Lagu Audius: URL CDN diikuti ulang tiap
+putar (refreshAudius, tautan ber-tanda-tangan bisa kedaluwarsa; id asal disimpan
+di MusicTrack.netOriginId baru). Sisa antrean ikut dinaikkan di latar belakang
+(upgradeQueue) dan antrean pemutar diganti bila lagu awal masih berjalan.
+(2) "Unduhan tidak tersimpan" — file SEBENARNYA tersimpan (Music/Novera, terlihat
+di tab Baru ditambahkan) tapi isinya preview 0:30; kini diunduh versi penuh bila
+ada, pesan sukses menyebut "lagu penuh (Audius)", dan wadah file benar (Deezer =
+.mp3 bukan .m4a; Apple = .m4a). UI jujur: baris preview bertanda "(preview 30 dtk)",
+baris penuh "(penuh)"; toast "Mencari versi penuh di Audius…". Versi: versionCode 3,
+versionName 0.9.2-demo. Checker: static_audit LULUS 0 blocker, member 0, unresolved
+baseline, import/JVM/resource LULUS.
+
 **Revisi r1.9:** MUSIK INTERNET GEMUK (5 permintaan pengguna). Multi-provider
 MusicNet (Apple + Deezer + Audius paralel; Audius = lagu PENUH gratis/legal,
 redirect CDN di-resolve dulu), mode pencarian Lagu/Album via chip + pilihan sumber

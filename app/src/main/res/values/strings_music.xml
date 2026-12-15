@@ -378,5 +378,7 @@
     <string name="music_net_no_albums">Album tidak tersedia untuk sumber ini — pakai mode Lagu atau sumber Apple/Deezer.</string>
     <string name="music_net_playing_full">%1$s — diputar (lagu penuh via Audius)</string>
     <string name="music_net_full_badge">penuh</string>
+    <string name="music_net_preview_badge">preview 30 dtk</string>
+    <string name="music_net_upgrading">Mencari versi penuh di Audius…</string>
     <string name="music_net_dl_cover_note">+ sampul</string>
 </resources>

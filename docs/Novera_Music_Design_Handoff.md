@@ -276,6 +276,36 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.10 — versi penuh otomatis via Audius + unduhan penuh + badge preview
+
+Dua keluhan paket r1.9: putar internet cuma 30 detik, dan unduhan "tidak tersimpan".
+Akar keduanya satu: sumber Apple/Deezer resminya hanya menyediakan preview 30 detik
+(`netFull = false` di `dzTrackFrom`/`netTrackFrom`), durasi di daftar adalah durasi
+penuh metadata — dan unduhan pun menyimpan file preview 0:30 ke Music/Novera (itu
+terlihat sebagai entri "· Novera 0:30" di perpustakaan, bukan hilang).
+
+Mekanisme (MusicNet): `withFullStream(t, cb)` — (a) lagu Audius: `refreshAudius()`
+mengikuti ulang redirect `/tracks/{id}/stream` tiap diputar/unduh agar URL CDN yang
+ber-tanda-tangan selalu segar (id asal baru disimpan di `MusicTrack.netOriginId`);
+(b) preview Apple/Deezer: `fullSync()` mencari `audius.co/v1/tracks/search?query=
+"artis judul"` (limit 10), menyaring kandidat dengan durasi selisih ≤ max(8 dtk, 3%),
+menskor judul ternormalisasi (`normText`: huruf kecil, buang isi kurung/tanda baca;
+`titleScore` persis=2, memuat=1) + kecocokan artis (`artistMatch`); diterima bila
+skor ≥ 2 (judul persis, ATAU judul mirip + artis cocok) → `copy(streamUrl = CDN,
+netFull = true, netOriginId = id)`. Hasil (termasuk negatif) di-memo per sesi
+(`fullMemo`) agar pencarian tak diulang antar putar. Fallback selalu lagu asli.
+
+Pemakaian (MusicNetActivity): `playFrom()` memanggil `withFullStream` sebelum
+`MusicPlayer.play` (toast "Mencari versi penuh di Audius…" untuk kandidat preview),
+lalu `upgradeQueueInBackground` menaikkan sisa antrean (`MusicNet.upgradeQueue`) dan
+mengganti `MusicPlayer.queue` hanya bila lagu awal masih berjalan dan antrean belum
+diganti pengguna; "Putar berikutnya" dan jalur Lirik juga lewat `withFullStream`.
+Unduhan: `download()` dan `downloadAlbum()` memakai `fullSyncNow` per lagu sehingga
+file yang tersimpan versi penuh bila ada; wadah byte benar (Audius/Deezer = .mp3,
+Apple = .m4a) dan pesan sukses menyebut "— lagu penuh (Audius)". UI: baris preview
+bertanda "(preview 30 dtk)" (Apple kini juga membawa `netProvider`), baris penuh
+"(penuh)". Versi: versionCode 3, versionName 0.9.2-demo.
+
 ### Revisi r1.9 — Musik Internet gemuk: multi-provider, lagu penuh, album, sampul, lirik pas, fix kedip
 Lima permintaan pengguna setelah r1.8 jalan di CI:
 (1) MULTI-PROVIDER + LAGU PENUH — MusicNet kini adapter tiga sumber digabung paralel
