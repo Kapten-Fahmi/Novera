@@ -12,9 +12,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
+    <!-- M1/C: Auto Backup OS DIMATIKAN secara sadar. Naskah adalah data privat;
+         backup/restore akan dibangun eksplisit dan terverifikasi di milestone Backup. -->
     <application
         android:name=".NoveraApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"

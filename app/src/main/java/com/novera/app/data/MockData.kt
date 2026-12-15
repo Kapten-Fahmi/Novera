@@ -211,7 +211,8 @@ class World {
     fun looseChapters(vid: String) = chapters.filter { it.volId == vid && it.arcId == null && it.kind == ChKind.BAB }.sortedBy { it.no ?: 0 }
     fun prologOf(seid: String) = chapters.find { it.seasonId == seid && it.kind == ChKind.PROLOG }
     fun epilogOf(seid: String) = chapters.find { it.seasonId == seid && it.kind == ChKind.EPILOG }
-    fun rosterOf(vid: String) = volChars
+    /** Roster hanya milik Volume yang diminta (bukan seluruh world). */
+    fun rosterOf(vid: String) = volChars.filter { it.volId == vid }
     fun docsOf(sid: String) = chapters.filter { volume(it.volId)?.seriesId == sid }
     fun wordsOf(sid: String) = docsOf(sid).sumOf { it.words }
     fun doneOf(sid: String) = docsOf(sid).count { it.status == "selesai" }
@@ -221,6 +222,17 @@ class World {
     fun nextNo(vid: String): Int = (chaptersOfVol(vid).filter { it.kind == ChKind.BAB }.maxOfOrNull { it.no ?: 0 } ?: 0) + 1
     fun recentChapters(sid: String): List<Chapter> = docsOf(sid).filter { it.words > 0 && it.kind == ChKind.BAB }
         .sortedByDescending { it.updated }.take(3)
+
+    /**
+     * Bab untuk kartu "Lanjutkan menulis" milik Series ini saja.
+     * Null bila Series belum punya Bab — pemanggil wajib menampilkan empty state, bukan memaksa `first()`.
+     */
+    fun continueChapter(sid: String): Chapter? {
+        recentChapters(sid).firstOrNull()?.let { return it }
+        return docsOf(sid)
+            .filter { it.kind == ChKind.BAB }
+            .minWithOrNull(compareBy<Chapter> { it.no ?: Int.MAX_VALUE }.thenBy { it.created })
+    }
     fun wordSummary(sid: String): String {
         val w = wordsOf(sid); return if (w >= 1000) String.format(java.util.Locale.ROOT, "%.1f ribu", w / 1000.0) else w.toString()
     }

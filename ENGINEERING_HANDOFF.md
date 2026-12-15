@@ -1,15 +1,53 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **11 Desember 2026 — Milestone 0, revisi 5 (setelah CI run #4 dan uji perangkat #2)**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **15 Desember 2026 — Milestone 1 (Data Foundation), branch `engineering/data-foundation-music-hardening`**.
 
 ## 1. Status milestone
 
 | M | Nama | Status |
 |---|---|---|
-| 0 | Repository audit & baseline build | **Revisi 5.** CI run #4: build + 3 tes unit + lint (0 error) **BERHASIL**; APK terpasang. Uji perangkat #2: Beranda, Series Overview/Structure **tampil** (perbaikan crash r4 terbukti); **Library crash saat dipakai** + UI detail World tidak sesuai desain → diperbaiki di revisi 5 (bagian 3C). Menunggu CI run #5 dan uji ulang di perangkat |
-| 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai — tidak dimulai sebelum M0 lolos uji perangkat |
+| 0 | Repository audit & baseline build | **Selesai diaudit ulang** pada HEAD `df0e04b` (M0 revisi 16, 53 activity, 83 file Kotlin main). Laporan: `docs/AUDIT_BASELINE.md`. Build lokal tidak dapat dijalankan (tanpa Android SDK/wrapper); CI tetap validator. |
+| 1 | Data foundation (Room, repository, UUID, Season/Arc, Music user data, DataStore) | **Implementasi selesai di branch**; menunggu CI nyata setelah push. Skema v1, 18 tabel, repository/DAO, UUID, fallback Beranda aman, `allowBackup=false`, tes JVM + Room/DataStore. Lihat bagian 1A. |
 | 2–9 | Auth, CRUD, Editor, Karakter/World/Notes, File, Backup, Import/Export, QA | Belum dimulai |
+
+## 1A. Milestone 1 — Data Foundation (branch `engineering/data-foundation-music-hardening`)
+
+**Tujuan:** fondasi persistensi offline-first tanpa mengubah UI/desain, FAB, atau layar Music.
+
+### Yang ditambahkan
+
+- **Room 2.6.1 via KSP `1.9.24-1.0.20`** (cocok dengan Kotlin 1.9.24) + `exportSchema = true` ke `app/schemas`.
+- **Schema v1, 18 tabel:**
+  - Novel: `series`, `volume`, `season`, `arc`, `chapter` (dengan `contentFormatVersion`), `characters`, `character_appearance`, `volume_roster`, `world_entry`, `timeline_event`, `note`, `cross_reference`.
+  - Music user-data: `music_playlist`, `music_playlist_track`, `music_favorite`, `music_recent`, `music_queue_state`, `music_queue_item`.
+- **DAO + repository:** `SeriesDao`, `StructureDao`, `CharacterDao`, `WorldDao`, `NoteDao`, `CrossRefDao`, `MusicDao`; `NovelRepository`/`RoomNovelRepository`, `MusicUserDataRepository`/`RoomMusicUserDataRepository`.
+- **DataStore Preferences:** `MusicSettingsRepository` untuk seluruh `pref*` + `excludedFolders` + last/default writing IDs. Nilai divalidasi (`repeatMode` 0..2, sesi 1..240).
+- **Manual DI:** `AppContainer` lazy; `NoveraApp` hanya membuat container, tidak membuka DB di startup.
+- **Perbaikan bug:** `MockData.rosterOf(vid)` memfilter `volId`; `HomeFragment` memakai `World.continueChapter(sid)` yang null-safe dan tidak lagi `first()`/`!!`.
+
+### Data safety
+
+- `android:allowBackup="false"` — Auto Backup OS mati untuk melindungi naskah.
+- Tidak ada `fallbackToDestructiveMigration*`; dijaga `tools/check_room_safety.py` dan langkah **blocking** di CI.
+- `tools/check_ui_contract.py` (blocking) menjaga FAB/BottomSheet inline `MainActivity`, 20 layar Music, dan batas M1: UI belum mengimpor repository Room/DataStore.
+- UUID produksi lewat `Ids.newId()`; tidak ada ID berbasis jumlah baris di repository.
+- Hapus Season/Arc memakai `SET_NULL` (Chapter tetap ada); hapus roster tidak menghapus Character global; Notes bertahan saat Series dihapus (`seriesId` null).
+- `ownerId = "local"` sejak v1 untuk M2 tanpa migrasi ulang.
+
+### Tes
+
+- JVM: `StringListCodecTest` (5), `MusicSettingsTest` (3), `WorldLogicTest` (5), `IdsTest` (3).
+- Room in-memory (Robolectric, ikut `testDebugUnitTest` CI): `NoveraDatabaseTest` (8), `MusicUserDataRepositoryTest` (4).
+- DataStore (Robolectric): `MusicSettingsRepositoryTest` (3).
+- Instrumentasi lama `LibraryFlowTest` (4) tetap dikompilasi; eksekusi lewat workflow emulator manual.
+
+### Batas yang disengaja
+
+- UI lama **belum** di-wire ke repository; wiring Series/Volume/Chapter/Character/World/Notes adalah M3+.
+- Layar Music **belum** di-wire ke DataStore/Room; wiring adalah M3-Music sesuai keputusan owner.
+- Belum ada auto-seed demo ke database produksi. `MockData` tetap demo/preview.
+- Build lokal tidak dijalankan (tidak ada Android SDK/wrapper); hasil nyata akan dicatat dari CI setelah push.
 
 ## 2. Riwayat CI
 
@@ -159,7 +197,7 @@ Batas: tidak memeriksa tipe/overload/nullability penuh, API Android/Material, ma
 | model | `Arc.seasonId` non-null padahal `Volume.useSeason` opsional | Milestone 1 |
 
 Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas editor) → token (M3/M4); ±198 `android:text` literal →
-`strings.xml`; `android:allowBackup="true"` → putuskan di M7; `NoteEditActivity` tidak menyimpan ulang status pin (demo) → M5;
+`strings.xml`; ~~`android:allowBackup="true"` → putuskan di M7~~ **diputuskan di M1: `false`**; `NoteEditActivity` tidak menyimpan ulang status pin (demo) → M5;
 `android:min` pada SeekBar butuh API 26 (minSdk 24) → lint warning.
 
 ## 8. Keputusan arsitektur (M0)
@@ -169,7 +207,7 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
   `android-ci.yml` memakai `./gradlew` bila lengkap, selain itu Gradle 8.7 dari `setup-gradle` dengan peringatan.
 - **CI:** preflight informatif → JDK 17 → SDK platform 34 → `clean testDebugUnitTest assembleDebug --continue` → unggah APK (selalu) → `lintDebug` → unggah log (selalu).
 - **Tidak diubah:** `applicationId`, `compileSdk/targetSdk 34`, `minSdk 24`, `versionCode 1`, `versionName 0.9.0-demo`, AGP 8.5.2, Gradle 8.7, Kotlin 1.9.24, Material 1.12.0.
-- **Dependensi:** tanpa dependensi runtime baru; `testImplementation junit:junit:4.13.2`.
+- **Dependensi (diperbarui M1):** Room 2.6.1 (runtime/ktx/compiler via KSP `1.9.24-1.0.20`), DataStore Preferences 1.1.1; tes JVM memakai `org.robolectric:robolectric:4.12.2` + `androidx.test:core:1.5.0`; `androidTest` memakai `androidx.room:room-testing:2.6.1`.
 
 ## 9. Tindakan manual pemilik proyek
 
@@ -183,12 +221,12 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 
 | Bagian | Isi |
 |---|---|
-| Kotlin (main) | 50 file, ±5.5 rb baris |
-| Resource | 55 layout · 120 drawable · 1 menu · 2 mipmap · 2 color selector · values (6) + values-night (2) + values-v28 (1) |
-| Manifest | 33 `<activity>`, 0 permission; hanya `SplashActivity` exported |
-| Tes | JVM: `ExtTest` (3) + `LibraryLogicTest` (5) · Instrumentasi: `LibraryFlowTest` (4, belum dijalankan) |
-| Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · (test) junit 4.13.2 · (androidTest) ext:junit 1.1.5, espresso-core 3.5.1 |
-| Versi | versionCode 2 · versionName 0.9.1-demo · keystore debug tetap (`app/debug.keystore`) |
+| Kotlin (main) | **104 file, 14.802 baris** (M1 menambah 21 file data layer) |
+| Resource | **98 layout** · **145 drawable** · 1 menu · 1 mipmap · values (6) + values-night (2) + values-v28 (1) |
+| Manifest | **53 `<activity>`**, 4 permission; hanya `SplashActivity` exported; `allowBackup="false"` |
+| Tes | JVM: **51 tes** (Ext 3, LibraryLogic 5, MusicLogic 12, World 5, Codec 5, MusicSettings 3, Ids 3, Room 8, Music user-data 4, DataStore 3) · Instrumentasi: `LibraryFlowTest` (4, belum dijalankan) |
+| Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · **Room 2.6.1** · **DataStore Preferences 1.1.1** · KSP `1.9.24-1.0.20` · (test) junit 4.13.2, Robolectric 4.12.2, androidx.test:core 1.5.0 · (androidTest) ext:junit 1.1.5, espresso-core 3.5.1, room-testing 2.6.1 |
+| Versi | versionCode 4 · versionName 0.9.3-demo · keystore debug tetap (`app/debug.keystore`) |
 
 ## 11. Aturan penulisan Kotlin (pelajaran dari error CI nyata — wajib untuk milestone berikutnya)
 
