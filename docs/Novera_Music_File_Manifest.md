@@ -74,6 +74,27 @@ ENGINEERING_HANDOFF.md, workflow CI.
 
 ## E. Pemeriksaan yang dijalankan
 
+**Revisi r1.11:** TIGA KELUHAN LANJUTAN r1.10. (1) "Masih 30 detik" — uji live
+api.audius.co dari sandbox: katalog Audius PUNYA banyak funk Brazil, tetapi judulnya
+berantakan ("01 - DEBOXE ELETROFUNK - RITMADA SIGILOSA - DJ L30 SC") sehingga matcher
+r1.10 yang butuh judul persis/saling-memuat hampir selalu gagal. Matcher baru
+(audiusMatch, 2 tahap + httpGetFast 6/8 dtk): SEMUA kata judul (≥3 huruf, ternormal-
+isasi) wajib ada sebagai substring di judul kandidat, durasi wajib dekat (tol =
+max(8 dtk, 3%); tahap-2 judul saja dengan tol lebih longgar + artis wajib terlihat);
+dipilih delta durasi terkecil. (2) "Cover & lirik gak ikut terunduh" — dua akar:
+(a) sampul sidecar ditulis ke Music/Novera via MediaStore.Images → ditolak API 29+
+(RELATIVE_PATH hanya Pictures/DCIM) → gagal SENYAP; kini Pictures/Novera; (b) kini
+file unduhan BER-DIRI-SENDIRI: tag ID3v2.3 (TIT2/TPE1/TALB UTF-16 + APIC jpeg +
+USLT lirik LRCLIB sinkron) ditempel di depan MP3 (ID3 lama dilepas) — layout
+divalidasi ffprobe offline (scripts/test_id3_layout.py: title/artist/album/
+lyrics/attached-pic terbaca) dan cocok dengan parser readId3Uslt MusicLyrics
+(skor teks ber-timestamp = lirik sinkron hidup untuk lagu lokal); metadata
+perpustakaan juga diisi langsung (TITLE/ARTIST/ALBUM) → "Artis tidak diketahui" hilang.
+(3) Pertanyaan API key: dijawab di chat — key berbayar TIDAK membuka lagu penuh
+Apple/Deezer (itu lisensi label); sumber penuh tanpa key = Audius (dipakai) —
+archive.org dicoba tapi tak terjangkau dari sandbox (tidak dikirim buta),
+Jamendo/FMA butuh key gratis. Versi: versionCode 4, versionName 0.9.3-demo.
+
 **Revisi r1.10:** DUA KELUHAN PAKET r1.9. (1) "Putar cuma 30 detik" — akar: hasil
 "Semua sumber" didominasi Apple/Deezer yang resminya hanya preview 30 dtk (durasi
 di daftar = durasi penuh metadata, makanya terasa dipotong). Solusi: mesin "versi

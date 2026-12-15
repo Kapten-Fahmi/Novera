@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit
 import com.novera.app.R
 
 /**
- * MusicNet (r1.10) — "Musik Internet": cari, dengarkan & unduh lagu dari internet
+ * MusicNet (r1.11) — "Musik Internet": cari, dengarkan & unduh lagu dari internet
  * TANPA API KEY, multi-provider:
  * - Apple iTunes Search API: metadata + artwork + previewUrl RESMI 30 detik.
  * - Deezer public API: metadata + artwork + preview resmi 30 detik (CDN bisa diblok
@@ -36,14 +36,19 @@ import com.novera.app.R
  * - Audius (api.audius.co): streaming + unduhan lagu PENUH dari musisi independen,
  *   gratis & legal (katalog resmi Audius; stream via redirect CDN kita ikuti sendiri
  *   agar MediaPlayer/unduhan langsung memakai URL final).
- * - r1.10 "versi penuh": lagu Apple/Deezer (preview 30 dtk) otomatis DICOCOKKAN ke
- *   katalog Audius (judul+artis+durasi selisih kecil) saat diputar/diunduh — ketemu →
- *   diputar/diunduh versi PENUH via Audius; tidak ketemu → preview resmi 30 dtk.
+ * - r1.10-11 "versi penuh": lagu Apple/Deezer (preview 30 dtk) otomatis DICOCOKKAN ke
+ *   katalog Audius saat diputar/diunduh — r1.11 pencocokan berbasis KATA judul (judul
+ *   Audius sering "01 - ARTIS - JUDUL - DJ"), 2 tahap (artis+judul → judul saja),
+ *   durasi wajib dekat; ketemu → versi PENUH; tidak → preview resmi 30 dtk.
  *   URL CDN Audius diikuti ulang tiap putar/unduh (tautan bisa kedaluwarsa).
- * - LRCLIB (lrclib.net): lirik sinkron komunitas — r1.9 dicocokkan pakai album + durasi
+ * - r1.11 unduhan ber-diri-sendiri: tag ID3v2.3 (judul/artis/album + sampul APIC +
+ *   lirik USLT dari LRCLIB) ditempel ke MP3 — cover & lirik IKUT di dalam file
+ *   (terbaca pemutar lain & layar Lirik aplikasi via parser USLT MusicLyrics),
+ *   metadata perpustakaan juga diisi langsung (TITLE/ARTIST/ALBUM MediaStore).
+ * - LRCLIB (lrclib.net): lirik sinkron komunitas — dicocokkan pakai album + durasi
  *   lagu (kandidat terdekat ≤ 10 dtk) supaya lirik yang tampil PAS dengan lagunya.
- * - Unduhan (r1.9) menyertakan gambar sampul (jpg) di folder yang sama; unduh album
- *   masuk sub-folder Music/Novera/<Nama Album> dengan cover.jpg.
+ * - Sampul (r1.11) sidecar di Pictures/Novera (Music/Novera ditolak MediaStore.Images
+ *   di API 29+ — sebelumnya gagal senyap); unduh album masuk Music/Novera/<Album>.
  *
  * Pola teknis (mengikuti MusicLyrics/MusicCover):
  * - Semua jaringan di background thread (executor tunggal + thread daemon untuk artwork);
@@ -332,45 +337,50 @@ object MusicNet {
         return t.copy(streamUrl = fresh)
     }
 
-    /** Cari lagu yang sama di Audius (judul+artis mirip, durasi selisih kecil) → salinan
-     *  MusicTrack dengan stream penuh Audius. Tidak ketemu/yakin → lagu asli (preview). */
+    /** Cari lagu yang sama di Audius → salinan MusicTrack dengan stream penuh.
+     *  2 tahap (r1.11): "artis judul" lalu "judul" saja — judul di Audius sering berantakan
+     *  ("01 - ARTIS - JUDUL - DJ"), jadi kecocokan pakai KATA judul (substring), bukan
+     *  judul persis; durasi wajib dekat (slowed/remix beda durasi → tak tertukar). */
     private fun fullSync(t: MusicTrack): MusicTrack {
+        val nt = normText(t.title)
+        if (nt.isBlank()) return t
         val artist = t.netArtist?.takeIf {
             it.isNotBlank() && it != "Artis tidak diketahui" && it != "Musisi Audius"
         }
-        val q = ((artist?.plus(" ") ?: "") + t.title).trim()
-        if (q.isBlank()) return t
-        val raw = httpGet(AUDIUS_API + "/tracks/search?query=" +
-            URLEncoder.encode(q, "UTF-8") + "&limit=10") ?: return t
-        val arr = JSONObject(raw).optJSONArray("data") ?: return t
-        val nt = normText(t.title)
-        val na = normText(artist ?: "")
-        val tol = Math.max(8, t.durationSec * 3 / 100)  // durasi metadata resmi vs Audius
-        var best: JSONObject? = null
-        var bestScore = 0
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val dur = o.optInt("duration", 0)
-            if (dur <= 0 || Math.abs(dur - t.durationSec) > tol) continue
-            val st = titleScore(nt, normText(o.optString("title", "")))
-            if (st == 0) continue
-            val s = st + if (artistMatch(na, normText(o.optJSONObject("user")?.optString("name", "") ?: ""))) 1 else 0
-            if (s > bestScore) { bestScore = s; best = o }
-        }
-        val b = best ?: return t
-        if (bestScore < 2) return t  // butuh judul persis ATAU judul mirip + artis cocok
-        val id = b.optString("id", "")
-        if (id.isBlank()) return t
+        val tol = Math.max(8, t.durationSec * 3 / 100)
+        val hit = audiusMatch((artist?.plus(" ") ?: "") + t.title, nt, artist, t.durationSec, tol, false)
+            ?: audiusMatch(t.title, nt, artist, t.durationSec, Math.max(tol * 2, 15), true)
+        val id = hit ?: return t
         val stream = resolveStream(AUDIUS_API + "/tracks/" + id + "/stream") ?: return t
         return t.copy(streamUrl = stream, netFull = true, netOriginId = id)
     }
 
-    /** Skor kesamaan judul ternormalisasi: persis = 2, saling memuat = 1, lain = 0. */
-    private fun titleScore(a: String, b: String): Int = when {
-        a.isBlank() || b.isBlank() -> 0
-        a == b -> 2
-        a.contains(b) || b.contains(a) -> 1
-        else -> 0
+    /** Kandidat Audius terbaik (id track) bila SEMUA kata judul ada di judul kandidat
+     *  dan durasi selisih ≤ tol. needArtist: artis wajib terlihat (tahap tanpa artis). */
+    private fun audiusMatch(q: String, nt: String, artist: String?, durSec: Int,
+                            tol: Int, needArtist: Boolean): String? {
+        val raw = httpGetFast(AUDIUS_API + "/tracks/search?query=" +
+            URLEncoder.encode(q, "UTF-8") + "&limit=12") ?: return null
+        val arr = JSONObject(raw).optJSONArray("data") ?: return null
+        val toks = nt.split(" ").filter { it.length >= 3 }  // kata penting (buang kata 1-2 huruf)
+        if (toks.isEmpty()) return null
+        val na = normText(artist ?: "")
+        var bestId: String? = null
+        var bestDelta = Int.MAX_VALUE
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val dur = o.optInt("duration", 0)
+            if (dur <= 0 || Math.abs(dur - durSec) > tol) continue
+            val ct = normText(o.optString("title", ""))
+            if (toks.any { !ct.contains(it) }) continue  // semua kata judul wajib ada
+            val cn = normText(o.optJSONObject("user")?.optString("name", "") ?: "")
+            val artistOk = !needArtist || na.isBlank() || artistMatch(na, cn) ||
+                artistMatch(na, ct) || na.split(" ").any { it.length >= 3 && ct.contains(it) }
+            if (!artistOk) continue
+            val delta = Math.abs(dur - durSec)
+            if (delta < bestDelta) { bestDelta = delta; bestId = o.optString("id", "") }
+        }
+        return bestId?.takeIf { it.isNotBlank() }
     }
 
     /** Artis dianggap cocok bila sama, saling memuat, atau punya kata sama. */
@@ -620,8 +630,10 @@ object MusicNet {
             val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title)
             val full = fullSyncNow(t)  // r1.10: cari versi penuh (ketemu → Audius, tidak → preview)
             val ok = try { downloadNow(app, full, null) } catch (e: Throwable) { false }
+            val mp3 = full.netFull || full.netProvider == PROV_AUDIUS || full.netProvider == PROV_DEEZER
+            val extra = if (mp3) " (+ sampul & lirik)" else " (+ sampul)"  // r1.11: menempel di ID3
             val suffix = if (full.netFull && !t.netFull) " — lagu penuh (Audius)" else ""
-            val msg = if (ok) "Tersimpan di Music/Novera: $fileName (+ sampul)$suffix"
+            val msg = if (ok) "Tersimpan di Music/Novera: $fileName$extra$suffix"
             else "Unduhan gagal — cek koneksi/kuota internet"
             main.post { cb(ok, msg) }
         }
@@ -660,10 +672,13 @@ object MusicNet {
 
     private fun downloadNow(app: Context, t: MusicTrack, subfolder: String?, writeCover: Boolean = true): Boolean {
         val url = t.streamUrl ?: return false
-        val bytes = httpBytes(url) ?: return false
+        val raw = httpBytes(url) ?: return false
         // r1.10: wadah sesuai byte nyata — Audius & Deezer = MP3, preview Apple = M4A
         val isMp3 = t.netFull || t.netProvider == PROV_AUDIUS || t.netProvider == PROV_DEEZER
         val ext = if (isMp3) ".mp3" else ".m4a"
+        // r1.11: file ber-diri-sendiri — judul/artis/album + sampul APIC + lirik USLT
+        // menempel di tag ID3 → sampul & lirik IKUT di dalam file, artis tak lagi "tidak diketahui"
+        val bytes = if (isMp3) withId3(raw, id3Tag(t, coverBytes(t), lyricsText(t))) else raw
         val mime = if (isMp3) "audio/mpeg" else "audio/mp4"
         val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title) + ext
         val sub = if (subfolder != null) "/" + subfolder else ""
@@ -673,6 +688,9 @@ object MusicNet {
             cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
             cv.put(MediaStore.MediaColumns.MIME_TYPE, mime)
             cv.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
+            cv.put(MediaStore.Audio.Media.TITLE, t.title)  // r1.11: metadata perpustakaan instan
+            cv.put(MediaStore.Audio.Media.ARTIST, t.netArtist ?: "Internet")
+            cv.put(MediaStore.Audio.Media.ALBUM, t.netAlbum?.takeIf { it.isNotBlank() } ?: "Novera")
             cv.put(MediaStore.MediaColumns.IS_PENDING, 1)
             val uri = app.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cv)
                 ?: return false
@@ -708,11 +726,14 @@ object MusicNet {
         }.ifBlank { null }
     }
 
-    /** Simpan gambar sampul (jpg) di folder lagu (r1.9). Return true bila berhasil. */
+    /** Simpan gambar sampul (jpg) — r1.11: di Pictures/Novera (bukan Music/) karena
+     *  MediaStore.Images menolak RELATIVE_PATH di luar Pictures/DCIM di API 29+;
+     *  sebelumnya sampul gagal SENYAP inilah sebabnya "gambar cover gak ikut".
+     *  Return true bila berhasil. */
     private fun saveCover(app: Context, url: String, subfolder: String?, fileName: String): Boolean {
         val bytes = httpBytes(url) ?: return false
         val sub = if (subfolder != null) "/" + subfolder else ""
-        val relPath = Environment.DIRECTORY_MUSIC + "/Novera" + sub
+        val relPath = Environment.DIRECTORY_PICTURES + "/Novera" + sub
         return try {
             if (Build.VERSION.SDK_INT >= 29) {
                 val cv = ContentValues()
@@ -729,7 +750,7 @@ object MusicNet {
                 app.contentResolver.update(uri, cv, null, null)
                 true
             } else {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Novera$sub")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Novera$sub")
                 if (!dir.exists()) dir.mkdirs()
                 val f = File(dir, fileName)
                 FileOutputStream(f).use { it.write(bytes) }
@@ -739,6 +760,82 @@ object MusicNet {
         } catch (t: Throwable) { false }
     }
 
+    // ---------- tag ID3 (r1.11: sampul & lirik ikut di dalam file) ----------
+
+    /** Susun tag ID3v2.3 lengkap: judul/artis/album (UTF-16), sampul APIC (jpeg),
+     *  lirik USLT — layout tervalidasi ffprobe (title/artist/album/lyrics/attached pic). */
+    private fun id3Tag(t: MusicTrack, coverJpeg: ByteArray?, lyrics: String?): ByteArray {
+        var all = ByteArray(0)
+        id3Text("TIT2", t.title)?.let { all += it }
+        id3Text("TPE1", t.netArtist ?: "Internet")?.let { all += it }
+        id3Text("TALB", t.netAlbum?.takeIf { it.isNotBlank() } ?: "Novera")?.let { all += it }
+        if (coverJpeg != null && coverJpeg.isNotEmpty()) {
+            val body = byteArrayOf(0x00) + "image/jpeg".toByteArray(Charsets.ISO_8859_1) +
+                byteArrayOf(0x00, 0x03, 0x00) + coverJpeg
+            all += id3Frame("APIC", body)
+        }
+        if (!lyrics.isNullOrBlank()) {
+            val body = byteArrayOf(0x01) + "eng".toByteArray(Charsets.ISO_8859_1) + id3Utf16("") + id3Utf16(lyrics)
+            all += id3Frame("USLT", body)
+        }
+        val head = ByteArray(10)
+        head[0] = 0x49; head[1] = 0x44; head[2] = 0x33  // "ID3"
+        head[3] = 0x03; head[4] = 0x03; head[5] = 0x00  // v2.3, tanpa flag
+        id3Synchsafe(head, 6, all.size)
+        return head + all
+    }
+
+    private fun id3Text(id: String, v: String): ByteArray? {
+        if (v.isBlank()) return null
+        return id3Frame(id, byteArrayOf(0x01) + id3Utf16(v))
+    }
+
+    private fun id3Frame(id: String, body: ByteArray): ByteArray {
+        val h = ByteArray(10)
+        val idb = id.toByteArray(Charsets.ISO_8859_1)
+        h[0] = idb[0]; h[1] = idb[1]; h[2] = idb[2]; h[3] = idb[3]
+        h[4] = (body.size ushr 24).toByte(); h[5] = (body.size ushr 16).toByte()
+        h[6] = (body.size ushr 8).toByte(); h[7] = body.size.toByte()
+        h[8] = 0x00; h[9] = 0x00
+        return h + body
+    }
+
+    /** Teks enc=0x01: BOM + UTF-16LE + terminator — format sama dgn parser MusicLyrics. */
+    private fun id3Utf16(s: String): ByteArray =
+        byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + s.toByteArray(Charsets.UTF_16LE) + byteArrayOf(0, 0)
+
+    private fun id3Synchsafe(out: ByteArray, off: Int, v: Int) {
+        out[off] = ((v shr 21) and 0x7F).toByte(); out[off + 1] = ((v shr 14) and 0x7F).toByte()
+        out[off + 2] = ((v shr 7) and 0x7F).toByte(); out[off + 3] = (v and 0x7F).toByte()
+    }
+
+    /** Sisipkan tag di depan; ID3v2 lama dilepas (ukuran synchsafe di header). */
+    private fun withId3(mp3: ByteArray, tag: ByteArray?): ByteArray {
+        if (tag == null) return mp3
+        var rest = mp3
+        if (mp3.size > 10 && mp3[0] == 0x49.toByte() && mp3[1] == 0x44.toByte() && mp3[2] == 0x33.toByte()) {
+            val sz = ((mp3[6].toInt() and 0x7F) shl 21) or ((mp3[7].toInt() and 0x7F) shl 14) or
+                ((mp3[8].toInt() and 0x7F) shl 7) or (mp3[9].toInt() and 0x7F)
+            var total = 10 + sz
+            if (mp3[5].toInt() and 0x10 != 0) total += 10  // footer v2.4
+            if (total in 10 until mp3.size) rest = mp3.copyOfRange(total, mp3.size)
+        }
+        return tag + rest
+    }
+
+    /** Byte sampul ukuran besar utk APIC (jpg dari semua provider). */
+    private fun coverBytes(t: MusicTrack): ByteArray? = bigArt(t)?.let { httpBytes(it) }
+
+    /** Lirik utk ditempel ke file (r1.11) — LRCLIB sinkron bila ada; gagal = null. */
+    private fun lyricsText(t: MusicTrack): String? = try {
+        lyricsFromApi(
+            URLEncoder.encode(t.netArtist ?: "", "UTF-8"),
+            URLEncoder.encode(t.title, "UTF-8"),
+            URLEncoder.encode(t.netAlbum ?: "", "UTF-8"),
+            t.durationSec
+        )
+    } catch (x: Throwable) { null }
+
     // ---------- util ----------
 
     private fun httpGet(urlStr: String): String? {
@@ -747,6 +844,22 @@ object MusicNet {
             c = URL(urlStr).openConnection() as HttpURLConnection
             c.connectTimeout = 10000
             c.readTimeout = 15000
+            c.setRequestProperty("User-Agent", UA)
+            if (c.responseCode / 100 != 2) null
+            else c.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
+        } catch (t: Throwable) { null } finally {
+            c?.disconnect()
+        }
+    }
+
+    /** httpGet cepat utk pencocokan versi penuh (r1.11) — pengguna tak menunggu lama
+     *  antara tap dan putar; gagal cepat → fallback preview tanpa drama. */
+    private fun httpGetFast(urlStr: String): String? {
+        var c: HttpURLConnection? = null
+        return try {
+            c = URL(urlStr).openConnection() as HttpURLConnection
+            c.connectTimeout = 6000
+            c.readTimeout = 8000
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) null
             else c.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }

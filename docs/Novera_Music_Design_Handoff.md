@@ -276,6 +276,33 @@ simulasi (EQ/pitch no-op jujur). CI: setup-java v4→v5 di 3 workflow (checkout@
 catatan Node 20 / "Gradle Wrapper belum lengkap" adalah warning informatif — workflow
 Generate Gradle Wrapper tetap tersedia untuk menstabilkan wrapper).
 
+### Revisi r1.11 — matcher Audius berbasis kata + unduhan ber-diri-sendiri (ID3: sampul & lirik)
+
+Tiga keluhan lanjutan r1.10. (1) Masih 30 detik: uji live `api.audius.co/v1/tracks/
+search?query=FUNK SIGILO` dari sandbox menunjukkan katalog Audius memang gemuk (genre
+"Funk" langsung muncul) tetapi judul Audius berantakan ("01 - DEBOXE ELETROFUNK -
+RITMADA SIGILOSA - DJ L30 SC") — matcher r1.10 (judul persis/saling-memuat) tak mungkin
+menemukannya. `fullSync` baru: `audiusMatch(q, nt, artist, durSec, tol, needArtist)` —
+kandidat diterima bila SEMUA kata judul ternormalisasi (≥3 huruf; `normText` membuang
+isi kurung/tanda baca) muncul sebagai SUBSTRING di judul kandidat, durasi selisih ≤
+max(8 dtk, 3%), delta terkecil yang menang; dua tahap — (1) query "artis judul" tol
+ketat tanpa syarat artis, (2) query "judul" saja tol max(2×, 15 dtk) dengan artis
+wajib terlihat (nama user Audius / di dalam judul); `httpGetFast` (6/8 dtk) supaya
+fallback preview tidak membuat pengguna menunggu lama. (2) Cover & lirik tidak ikut:
+sampul sidecar sebelumnya ke Music/Novera via MediaStore.Images — API 29+ menolak
+RELATIVE_PATH di luar Pictures/DCIM (gagal senyap) → kini Pictures/Novera. Tambahan
+utama: unduhan MP3 kini BER-DIRI-SENDIRI — `id3Tag()` menyusun ID3v2.3 (TIT2/TPE1/
+TALB enc 0x01 UTF-16LE+BOM; APIC enc 0x00 mime image/jpeg type 3; USLT "eng" berisi
+LRC LRCLIB — parser `readId3Uslt` MusicLyrics memilih teks ber-timestamp sehingga
+lirik sinkron hidup untuk lagu lokal) dan `withId3()` menyisipkan di depan sambil
+melepas ID3 lama; layout DIVALIDASI offline `scripts/test_id3_layout.py` + ffprobe
+(title/artist/album/lyrics/attached-pic terbaca semua) sebelum transkripsi ke Kotlin.
+Kolom MediaStore TITLE/ARTIST/ALBUM juga diisi saat insert → perpustakaan tak lagi
+"Artis tidak diketahui". (3) API key: key berbayar TIDAK membuka lagu penuh Apple/
+Deezer (perlu lisensi label); sumber penuh tanpa key tetap Audius; archive.org tak
+terjangkau dari sandbox (tidak dikirim tanpa verifikasi); Jamendo/FMA butuh key gratis.
+Versi: versionCode 4, versionName 0.9.3-demo.
+
 ### Revisi r1.10 — versi penuh otomatis via Audius + unduhan penuh + badge preview
 
 Dua keluhan paket r1.9: putar internet cuma 30 detik, dan unduhan "tidak tersimpan".
