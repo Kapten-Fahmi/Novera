@@ -349,7 +349,7 @@
     <string name="music_net_cd_art">Sampul lagu</string>
     <string name="music_net_cd_download">Unduh lagu ini</string>
     <string name="music_net_cd_more">Menu lagu ini</string>
-    <string name="music_net_playing">%1$s — diputar (preview 30 detik)</string>
+    <string name="music_net_playing">%1$s — diputar (preview 30 detik; versi penuh tidak tersedia)</string>
     <string name="music_net_queued">Disisipkan berikutnya: %1$s</string>
     <string name="music_net_dl_start">Mengunduh %1$s…</string>
     <string name="music_net_detail_sub">%1$s · %2$s · durasi lagu %3$s</string>
