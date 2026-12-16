@@ -29,3 +29,4 @@ secrets.properties
 # Python (tools/)
 __pycache__/
 *.pyc
+app/src/main/res/raw/novera_splash.mp4
