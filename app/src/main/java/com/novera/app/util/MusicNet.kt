@@ -46,6 +46,10 @@ import com.novera.app.R
  *   lirik USLT dari LRCLIB) ditempel ke MP3 — cover & lirik IKUT di dalam file
  *   (terbaca pemutar lain & layar Lirik aplikasi via parser USLT MusicLyrics),
  *   metadata perpustakaan juga diisi langsung (TITLE/ARTIST/ALBUM MediaStore).
+ * - r1.12 FIX: fungsi tag r1.11 ternyata MATI (tidak pernah dipanggil di jalur
+ *   unduhan) — inilah sebabnya cover & lirik tidak ikut. Sekarang MP3 versi penuh
+ *   diunduh ke RAM (batas 48 MB), diberi tag ID3 (APIC + USLT), lalu disimpan;
+ *   gagal apa pun → fallback streaming polos.
  * - LRCLIB (lrclib.net): lirik sinkron komunitas — dicocokkan pakai album + durasi
  *   lagu (kandidat terdekat ≤ 10 dtk) supaya lirik yang tampil PAS dengan lagunya.
  * - Sampul (r1.11) sidecar di Pictures/Novera (Music/Novera ditolak MediaStore.Images
@@ -698,6 +702,8 @@ object MusicNet {
     /**
      * Unduh SATU lagu (M4). Byte DIALIRKAN ke MediaStore/folder — tidak ada file penuh di RAM.
      * Bila gagal/batal, baris `IS_PENDING` + file sementara dibersihkan di `MusicDownloads`.
+     * r1.12: MP3 versi penuh diberi tag ID3v2.3 di depan — sampul APIC + lirik USLT
+     * (LRCLIB) masuk KE DALAM file, sehingga cover & lirik ikut ke pemutar mana pun.
      */
     private fun downloadNow(app: Context, t: MusicTrack, subfolder: String?, writeCover: Boolean = true): Boolean {
         val url = t.streamUrl ?: return false
@@ -707,18 +713,18 @@ object MusicNet {
         val mime = if (isMp3) "audio/mpeg" else "audio/mp4"
         val fileName = sanitize((t.netArtist ?: "Internet") + " - " + t.title) + ext
         val relPath = Environment.DIRECTORY_MUSIC + "/Novera" + (if (subfolder != null) "/" + subfolder else "")
-        val saved = MusicDownloads.saveStream(
-            app = app,
-            url = url,
-            displayName = fileName,
-            mime = mime,
-            relativeDir = relPath,
-            meta = mapOf(
-                MediaStore.Audio.Media.TITLE to t.title,
-                MediaStore.Audio.Media.ARTIST to (t.netArtist ?: "Internet"),
-                MediaStore.Audio.Media.ALBUM to (t.netAlbum?.takeIf { it.isNotBlank() } ?: "Novera")
-            )
-        ) ?: return false
+        val meta = mapOf(
+            MediaStore.Audio.Media.TITLE to t.title,
+            MediaStore.Audio.Media.ARTIST to (t.netArtist ?: "Internet"),
+            MediaStore.Audio.Media.ALBUM to (t.netAlbum?.takeIf { it.isNotBlank() } ?: "Novera")
+        )
+        // r1.12: jalur bertag dulu; gagal apa pun (fetch audio/sampul >batas) →
+        // fallback streaming polos — unduhan tetap berhasil tanpa tag.
+        val tagged = if (isMp3) downloadTaggedMp3(app, t, fileName, relPath, meta) else null
+        val saved = tagged
+            ?: MusicDownloads.saveStream(app = app, url = url, displayName = fileName,
+                mime = mime, relativeDir = relPath, meta = meta)
+            ?: return false
 
         // Masuk koleksi aktif langsung lewat Content URI — pengguna tidak perlu pindai manual.
         MusicLibraryIndex.addDownloaded(
@@ -737,6 +743,29 @@ object MusicNet {
             }
         }
         return true
+    }
+
+    /**
+     * Unduh MP3 + tag ID3v2.3 di depan (r1.12 — sebelumnya fungsi tag ada tapi
+     * TIDAK PERNAH dipanggil, inilah sebabnya cover & lirik tidak ikut terunduh).
+     * Audio dibatasi [MAX_AUDIO_BYTES] karena masuk RAM; melebihi batas / gagal fetch
+     * → null, pemanggil jatuh ke jalur streaming tanpa tag.
+     */
+    private fun downloadTaggedMp3(
+        app: Context, t: MusicTrack, fileName: String, relPath: String,
+        meta: Map<String, String>
+    ): MusicDownloads.Saved? {
+        val audio = httpAudio(t.streamUrl ?: return null) ?: return null
+        val tag = try { id3Tag(t, coverBytes(t), lyricsText(t)) } catch (x: Exception) { null }
+        val bytes = if (tag != null) withId3(audio, tag) else audio
+        return MusicDownloads.saveBytes(
+            app = app,
+            bytes = bytes,
+            displayName = fileName,
+            mime = "audio/mpeg",
+            relativeDir = relPath,
+            meta = meta
+        )
     }
 
     /**
@@ -856,8 +885,8 @@ object MusicNet {
         return tag + rest
     }
 
-    /** Byte sampul ukuran besar utk APIC (jpg dari semua provider). */
-    private fun coverBytes(t: MusicTrack): ByteArray? = bigArt(t)?.let { httpBytes(it) }
+    /** Byte sampul ukuran besar utk APIC (jpg dari semua provider) — batas RAM image. */
+    private fun coverBytes(t: MusicTrack): ByteArray? = bigArt(t)?.let { httpBytes(it, MAX_IMAGE_BYTES) }
 
     /** Lirik utk ditempel ke file (r1.11) — LRCLIB sinkron bila ada; gagal = null. */
     private fun lyricsText(t: MusicTrack): String? = try {
@@ -942,7 +971,7 @@ object MusicNet {
         }
     }
 
-    private fun httpBytes(urlStr: String): ByteArray? {
+    private fun httpBytes(urlStr: String, cap: Int = MAX_STREAM_BYTES): ByteArray? {
         var c: HttpURLConnection? = null
         return try {
             c = httpsConnection(urlStr) ?: return null
@@ -950,7 +979,23 @@ object MusicNet {
             c.readTimeout = 60000  // r1.9: lagu penuh Audius bisa beberapa MB
             c.setRequestProperty("User-Agent", UA)
             if (c.responseCode / 100 != 2) return null
-            readLimited(c.inputStream, MAX_STREAM_BYTES)
+            readLimited(c.inputStream, cap)
+        } catch (t: Exception) { null } finally {
+            c?.disconnect()
+        }
+    }
+
+    /** Audio utk penaggingan ID3 (r1.12) — batas RAM lebih kecil dari [MAX_STREAM_BYTES];
+     *  redirect CDN Audius diikuti otomatis (default HttpURLConnection). */
+    private fun httpAudio(urlStr: String): ByteArray? {
+        var c: HttpURLConnection? = null
+        return try {
+            c = httpsConnection(urlStr) ?: return null
+            c.connectTimeout = 10000
+            c.readTimeout = 60000
+            c.setRequestProperty("User-Agent", UA)
+            if (c.responseCode / 100 != 2) return null
+            readLimited(c.inputStream, MAX_AUDIO_BYTES)
         } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
@@ -970,4 +1015,7 @@ object MusicNet {
     private const val MAX_TEXT_BYTES = 2 * 1024 * 1024
     private const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
     private const val MAX_STREAM_BYTES = 200 * 1024 * 1024
+    // r1.12: audio yang masuk RAM utk penaggingan ID3 — lagu normal 3-10 MB; >48 MB
+    // (bitrate ekstrem/lagu sangat panjang) jatuh ke jalur streaming tanpa tag.
+    private const val MAX_AUDIO_BYTES = 48 * 1024 * 1024
 }
