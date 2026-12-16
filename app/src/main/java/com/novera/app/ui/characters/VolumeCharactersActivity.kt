@@ -12,6 +12,7 @@ import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.RosterAdapter
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** CHARACTERS IN THIS VOLUME — pilih karakter dari Library global; hapus dari roster ≠ hapus profil. */
 class VolumeCharactersActivity : AppCompatActivity() {
@@ -22,7 +23,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_volume_characters)
-        vid = intent.getStringExtra("vid") ?: "v1"
+        vid = intent.safeId("vid", "v1")
         val v = world.volume(vid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }

@@ -14,6 +14,7 @@ import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** J+K. PLAYLIST DETAIL — hero, Play/Acak/Tambah, keluarkan lagu (file asli aman), hapus playlist. */
 class MusicPlaylistDetailActivity : AppCompatActivity() {
@@ -24,7 +25,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_playlist_detail)
-        pid = intent.getStringExtra("pid") ?: "mpl1"
+        pid = intent.safeId("pid", "mpl1")
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnAddTracks).setOnClickListener {
             Ext.go(this, MusicPickerActivity::class.java, "mode" to MusicPickerActivity.MODE_PICK_FOR_PLAYLIST, "pid" to pid)

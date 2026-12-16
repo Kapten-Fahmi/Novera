@@ -786,6 +786,8 @@ for p in kt_files:
 # ------------------------------------------ 13/14. style & atribut XML ala AAPT2
 ANDROID_ATTR_OK = set("""
 allowBackup angle background centerColor checked clickable clipToPadding color colorBackground configChanges
+// audit pra-rilis: backup ketat + hanya HTTPS
+dataExtractionRules fullBackupContent usesCleartextTraffic networkSecurityConfig
 contentDescription dashGap dashWidth drawable drawableEnd drawablePadding drawableStart drawableTint elevation
 ellipsize endColor exported fillColor fillViewport focusable fontFamily foreground gravity height hint icon id
 imeOptions inputType insetBottom insetTop label layout_gravity layout_height layout_margin layout_marginBottom

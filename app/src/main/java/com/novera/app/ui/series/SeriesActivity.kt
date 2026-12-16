@@ -27,6 +27,8 @@ import com.novera.app.ui.world.WorldListActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
+import com.novera.app.util.safeText
 
 /**
  * SERIES DETAIL — tab internal: Overview, Structure, Characters, World, Timeline, Notes.
@@ -41,7 +43,7 @@ class SeriesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_series)
-        sid = intent.getStringExtra("sid") ?: "s1"
+        sid = intent.safeId("sid", "s1")
         val series = world.seriesById(sid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
@@ -74,7 +76,7 @@ class SeriesActivity : AppCompatActivity() {
         bindTimeline()
         bindNotes()
 
-        val initial = intent.getStringExtra("tab") ?: "overview"
+        val initial = intent.safeText("tab", "overview")
         tabsBar.selectTab(tabsBar.getTabAt(tabs.indexOf(initial)))
     }
 

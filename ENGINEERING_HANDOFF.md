@@ -437,3 +437,82 @@ AndroidX SplashScreen, dan induk `Theme.SplashScreen`; `unresolved_scan` mengena
 Belum diverifikasi: tampilan splash dan loader di perangkat/emulator (VM ini tidak punya
 perangkat). Animasi hanya diperiksa lewat build + lint, bukan dengan mata. Lihat
 `docs/TEST_PLAN.md` untuk langkah uji manual.
+
+---
+
+## 16. Gelombang 5 — sinkronisasi Media3, gestur refresh, dan audit keamanan pra-rilis
+
+### 16.1 Bug perangkat: notifikasi Media3 tidak menyinkronkan UI
+**Gejala (dilaporkan dari HP):** tombol Next/Previous di Notifikasi Media, Lock Screen, atau
+headset Bluetooth memindahkan lagu di `ExoPlayer`, tetapi Now Playing / Mini Player / Dynamic Bar
+tetap menampilkan lagu lama.
+
+**Akar masalah:** `MusicPlayer` hanya menyinkronkan `isPlaying` dan posisi. Indeks antrean tidak
+pernah mengikuti `MediaItem` aktif. Dua penyebab tambahan:
+1. `MusicSession.setQueue()` memakai **nomor urut** antrean sebagai indeks awal, padahal
+   `MusicMediaItems.of()` melewati lagu tanpa sumber audio → indeks bergeser.
+2. `STATE_ENDED` memanggil `MusicPlayer.onCompleted()` → `step(+1)` **lagi**, padahal playlist
+   ExoPlayer sudah memindahkan lagu sendiri → lagu bisa tampak loncat.
+
+**Perbaikan:**
+- `util/MusicSyncLogic.kt` (baru): logika murni `resolve(queueIds, currentIndex, activeMediaId,
+  isPlaying, playWhenReady)` → indeks baru, posisi 0 saat lagu berganti, status putar, dan
+  penanda `trackChanged`.
+- `util/MusicSession.kt`: `Player.Listener` tetap mendengar `onMediaItemTransition`,
+  `onIsPlayingChanged`, `onPlaybackStateChanged`; ditambah `currentMediaId()` dan
+  `playWhenReady()`. `setQueue(tracks, trackId, positionMs)` mencari indeks lewat `mediaId`.
+- `util/MusicPlayer.kt`: `syncFromSession()` memakai `MusicSyncLogic` → `index`, trek aktif,
+  `positionSec`, `playing` ikut sesi, riwayat & riwayat-terakhir diperbarui, lalu `broadcast()`
+  (main thread). `onSessionEnded()` **tidak** memajukan indeks saat `MediaController` tersambung.
+  `repeat` juga diteruskan ke sesi setiap kali diubah.
+- `util/MusicMediaItems.kt`: `setMediaId(track.id)` sebagai kunci stabil (aman untuk Shuffle),
+  `metadataOf()` selalu mengisi `title`, `artist` (cadangan "Artis tidak diketahui"),
+  `albumTitle` (cadangan "Novera"), dan `artworkUri` bila lagu internet punya sampul.
+
+### 16.2 Pull-to-refresh: gestur tidak bentrok + tanpa loader ganda
+- `util/PullRefreshLogic.kt` (baru): `PullRefreshState` — ambang aktif 92%, progres 0..1,
+  pergeseran konten diredam 0,28, `release()`/`reset()`/`finish()`.
+- `ui/widget/InfinityRefreshLayout.kt` ditulis ulang:
+  - `NestedScrollingParent3`: jarak tarik dibaca dari `onNestedScroll` **dy yang tidak terpakai
+    RecyclerView** → gulir normal tidak dicuri;
+  - hanya `TYPE_TOUCH` (fling tidak memicu tarikan);
+  - tarikan hanya dimulai bila konten `canScrollVertically(-1) == false`;
+  - `ACTION_UP` mereset jarak; muat ulang hanya bila ambang tercapai.
+- `States.loading(ctx, label, showLoader)` — `LibraryFragment` memakai `showLoader = false`
+  saat overlay ∞ tampil, sehingga satu keadaan hanya menampilkan SATU loader.
+- `NoveraInfinityLoaderView`: jalur diubah dari lemniskat Bernoulli (gepeng karena pembagi
+  `1+sin²t`) ke **lemniskat Gerono** `x = cx + ampX·cos t`, `y = cy + ampY·sin t·cos t` dengan
+  `ampX = 0,42·w` dan `ampY = min(0,42·w, 0,84·h)` → lebar 2·ampX, tinggi ampY, simetris
+  kiri-kanan dan atas-bawah.
+
+### 16.3 Audit keamanan pra-rilis
+| Area | Sebelum | Sesudah |
+|---|---|---|
+| Backup | `allowBackup="false"` saja | + `fullBackupContent="false"`, `dataExtractionRules` mengecualikan semua domain cloud-backup & device-transfer |
+| Jaringan | HTTPS hanya di kode | + `usesCleartextTraffic="false"` + `networkSecurityConfig` (cleartext ditolak platform); semua koneksi `MusicNet` lewat `httpsConnection()` yang menolak skema non-HTTPS |
+| Batas respons | tidak ada | metadata 2 MB, gambar 8 MB, audio 200 MB; unduhan berhenti di 200 MB |
+| Path traversal | `sanitize()` hanya buang pemisah | + buang `..`, buang karakter kontrol, buang titik di awal; `MusicDownloads.sanitizeFileName` sama |
+| Extras Intent | `getStringExtra` mentah | `IntentExtras.safeId/safeIdOrNull/safeText` di 20 Activity (batas panjang + whitelist karakter) |
+| Komponen | semua `exported="false"` kecuali Splash | tetap; diverifikasi ulang |
+| Kredensial / Logcat | tidak ada | tetap; satu-satunya tulis berkas adalah `CrashReporter` (file privat, hanya build debug, tanpa jaringan) |
+
+### 16.4 Tes baru
+- `app/src/test/java/com/novera/app/util/PullRefreshStateTest.kt`: 11 tes ambang, progres,
+  reset, pembatalan, dan penolakan tarikan saat memuat.
+- `app/src/test/java/com/novera/app/util/MusicSyncTest.kt`: 7 tes transisi dari luar UI.
+- `app/src/test/java/com/novera/app/media/MusicNotificationSyncTest.kt`: 5 tes `mediaId` stabil,
+  metadata notifikasi, dan resolusi indeks saat transisi eksternal.
+
+### Verifikasi gelombang 5
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **125 tes, 0 gagal, 0 error** (102 lama + 23 baru) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, APK 14.449.810 byte |
+| `:app:lintDebug` | 0 error, 1144 warning |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+
+Belum diverifikasi: perilaku di perangkat/emulator. Bug notifikasi Media3 tidak dapat
+direproduksi di VM ini (tidak ada ExoPlayer yang berjalan di luar unit test), jadi yang
+terbukti baru: build, 125 tes, lint, dan audit statis. Langkah uji manual ada di
+`docs/TEST_PLAN.md` — Next/Previous dari notifikasi, lock screen, dan headset; tarik
+untuk memuat ulang Library saat daftar di puncak dan saat sudah digulir.

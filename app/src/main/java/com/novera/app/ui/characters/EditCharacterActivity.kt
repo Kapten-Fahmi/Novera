@@ -9,6 +9,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.novera.app.R
 import com.novera.app.data.NovelStore
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
+import com.novera.app.util.safeId
 
 /** EDIT CHARACTER — form terstruktur per bagian (spesifikasi §Q); profil dasar dipakai lintas Volume. */
 class EditCharacterActivity : AppCompatActivity() {
@@ -20,8 +22,8 @@ class EditCharacterActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_edit_character)
-        chid = intent.getStringExtra("chid")
-        sid = intent.getStringExtra("sid") ?: "s1"
+        chid = intent.safeIdOrNull("chid")
+        sid = intent.safeId("sid", "s1")
 
         val spRole = findViewById<Spinner>(R.id.spRole)
         val spStatus = findViewById<Spinner>(R.id.spStatus)

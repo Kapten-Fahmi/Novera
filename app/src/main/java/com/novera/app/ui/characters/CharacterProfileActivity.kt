@@ -11,6 +11,7 @@ import com.novera.app.R
 import com.novera.app.data.NovelStore
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.safeId
 
 /**
  * CHARACTER PROFILE — profil utama + versi penampilan per Volume.
@@ -24,7 +25,7 @@ class CharacterProfileActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_character_profile)
-        chid = intent.getStringExtra("chid") ?: "k1"
+        chid = intent.safeId("chid", "k1")
         val c = world.character(chid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }

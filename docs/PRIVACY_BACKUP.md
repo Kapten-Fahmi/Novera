@@ -48,3 +48,37 @@ dialog demo. Login nyata (dan penyimpanan token yang aman) belum ada.
 Hanya versi penuh yang sah (mis. Audius) yang bisa diunduh. Preview 30 detik/stream
 ditolak di UI dan di lapisan jaringan. File ditulis lewat MediaStore (`IS_PENDING`),
 dan baris pending dihapus bila gagal.
+
+## Audit keamanan pra-rilis (gelombang 5)
+
+### Backup & transfer data
+
+| Konfigurasi | Nilai | Arti |
+|---|---|---|
+| `android:allowBackup` | `false` | tidak ada backup otomatis |
+| `android:fullBackupContent` | `false` | aturan backup lama dimatikan total |
+| `android:dataExtractionRules` | `@xml/data_extraction_rules` | API 31+: cloud-backup **dan** device-transfer mengecualikan semua domain (root, file, database, sharedpref, external) |
+| `android:debuggable` | tidak ada di manifest | build rilis `isDebuggable = false` |
+| `android:usesCleartextTraffic` | `false` | HTTP polos ditolak |
+| `android:networkSecurityConfig` | `@xml/network_security_config` | `cleartextTrafficPermitted="false"` |
+
+Akibatnya: naskah, catatan, database Room, dan preferensi tidak bisa keluar lewat backup OS,
+`adb backup`, atau pemindahan perangkat. Backup eksplisit (SAF) belum dibangun.
+
+### Komponen & Intent
+- Hanya `SplashActivity` (`MAIN`/`LAUNCHER`) yang `exported="true"`.
+- Semua Activity lain, `NoveraMediaService`, dan tidak ada receiver/provider: `exported="false"`.
+- Extras dibaca lewat `util/IntentExtras.kt`: `safeIdOrNull()` (≤ 64 karakter, hanya huruf/angka
+  `_ . : -`), `safeId()` (dengan cadangan), `safeText()` (≤ 160 karakter, tanpa karakter kontrol).
+  Jadi extras aneh tidak bisa memicu `NullPointerException` atau dipakai sebagai nama file.
+
+### File, URI, dan jaringan
+- Sumber audio hanya `content://` (MediaStore), `file://` di folder aplikasi dari pemindaian, atau
+  `https://` untuk lagu internet.
+- `MusicNet`: semua koneksi lewat `httpsConnection()` — skema selain HTTPS ditolak sebelum
+  jaringan disentuh. Batas ukuran: teks 2 MB, gambar 8 MB, audio 200 MB.
+- `MusicDownloads`: hanya HTTPS; nama file disanitasi (pemisah path, `..`, karakter kontrol,
+  titik di awal) dan isi unduhan dibatasi 200 MB.
+- Tidak ada API key/token di kode. Tidak ada logging ke Logcat; satu-satunya penulisan berkas
+  diagnostik adalah `CrashReporter` ke `filesDir/last_crash.txt` (hanya build debug, tidak
+  dikirim ke jaringan).

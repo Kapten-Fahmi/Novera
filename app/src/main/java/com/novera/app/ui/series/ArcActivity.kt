@@ -17,6 +17,7 @@ import com.novera.app.ui.editor.EditorActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** ARC DETAIL — field detail Arc, karakter & lokasi terlibat, daftar Bab, tambah Bab (ada/baru). */
 class ArcActivity : AppCompatActivity() {
@@ -27,7 +28,7 @@ class ArcActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_arc)
-        aid = intent.getStringExtra("aid") ?: "a1"
+        aid = intent.safeId("aid", "a1")
         val a = world.arc(aid) ?: run { finish(); return }
         val se = world.season(a.seasonId)
         val v = se?.let { world.volume(it.volId) } ?: a.volumeId?.let { world.volume(it) }

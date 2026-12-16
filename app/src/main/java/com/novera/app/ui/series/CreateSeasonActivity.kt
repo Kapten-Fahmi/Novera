@@ -8,6 +8,7 @@ import com.novera.app.R
 import com.novera.app.data.NovelStore
 import com.novera.app.data.Season
 import com.novera.app.util.Ext
+import com.novera.app.util.safeId
 
 /** CREATE SEASON — Season opsional di dalam Volume. */
 class CreateSeasonActivity : AppCompatActivity() {
@@ -18,7 +19,7 @@ class CreateSeasonActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_create_season)
-        vid = intent.getStringExtra("vid") ?: "v1"
+        vid = intent.safeId("vid", "v1")
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         val etNo = findViewById<EditText>(R.id.etNo)
         val etTitle = findViewById<EditText>(R.id.etTitle)

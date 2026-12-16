@@ -16,10 +16,17 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <!-- M1/C: Auto Backup OS DIMATIKAN secara sadar. Naskah adalah data privat;
-         backup/restore akan dibangun eksplisit dan terverifikasi di milestone Backup. -->
+         backup/restore akan dibangun eksplisit dan terverifikasi di milestone Backup.
+         Audit pra-rilis: allowBackup=false + fullBackupContent=false + dataExtractionRules
+         yang mengecualikan SEMUA domain (cloud backup DAN device transfer).
+         Jaringan: hanya HTTPS (usesCleartextTraffic=false + networkSecurityConfig). -->
     <application
         android:name=".NoveraApp"
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

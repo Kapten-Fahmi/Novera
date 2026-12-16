@@ -15,6 +15,7 @@ import com.novera.app.ui.editor.EditorActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** SEASON DETAIL — Prolog, Arc, Bab tanpa Arc, Epilog. Arc = pengelompokan Bab, bukan dokumen. */
 class SeasonActivity : AppCompatActivity() {
@@ -25,7 +26,7 @@ class SeasonActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_season)
-        seid = intent.getStringExtra("seid") ?: "sn1"
+        seid = intent.safeId("seid", "sn1")
         val se = world.season(seid) ?: run { finish(); return }
         val v = world.volume(se.volId)!!
 

@@ -14,6 +14,7 @@ import com.novera.app.util.DetailSheet
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeText
 
 /** Daftar + detail entri worldbuilding (form tambah/edit, relasi antar entri, gambar opsional placeholder). */
 class WorldListActivity : AppCompatActivity() {
@@ -24,7 +25,7 @@ class WorldListActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_world_list)
-        cat = intent.getStringExtra("cat") ?: "Lokasi"
+        cat = intent.safeText("cat", "Lokasi")
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnSearch).setOnClickListener { Ext.go(this, com.novera.app.ui.discover.SearchActivity::class.java) }
         findViewById<TextView>(R.id.tvCat).text = cat

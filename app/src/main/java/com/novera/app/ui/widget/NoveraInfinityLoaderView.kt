@@ -117,7 +117,13 @@ class NoveraInfinityLoaderView @JvmOverloads constructor(
         buildPath(w.toFloat(), h.toFloat())
     }
 
-    /** Lemniskat Bernoulli: x = rx·cos t / (1+sin²t), y = ry·sin t·cos t / (1+sin²t). */
+    /**
+     * Lemniskat Gerono yang SIMETRIS: x = cx + ampX·cos t, y = cy + ampY·sin t·cos t.
+     *
+     * - Lebar = 2·ampX (dipusatkan), tinggi puncak-ke-puncak = ampY.
+     * - ampY dibatasi 0,5·lebar dan 0,84·tinggi view → bentuk ∞ selalu rapi di tengah,
+     *   tidak gepeng/terpotong, dan kedua cuping kiri-kanan sama besar.
+     */
     private fun buildPath(w: Float, h: Float) {
         path.reset()
         if (w <= 0f || h <= 0f) {
@@ -126,14 +132,13 @@ class NoveraInfinityLoaderView @JvmOverloads constructor(
         }
         val cx = w / 2f
         val cy = h / 2f
-        val rx = w * 0.44f
-        val ry = min(h * 0.44f, w * 0.30f)
+        val ampX = w * 0.42f
+        val ampY = min(w * 0.42f, h * 0.84f)
         val steps = 240
         for (i in 0..steps) {
             val t = i * TAU / steps
-            val den = 1f + sin(t) * sin(t)
-            val x = cx + rx * cos(t) / den
-            val y = cy + ry * sin(t) * cos(t) / den
+            val x = cx + ampX * cos(t)
+            val y = cy + ampY * sin(t) * cos(t)
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         path.close()

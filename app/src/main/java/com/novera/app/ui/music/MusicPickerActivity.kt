@@ -13,6 +13,8 @@ import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
+import com.novera.app.util.safeText
+import com.novera.app.util.safeIdOrNull
 
 /**
  * P. SELECT TRACK / SELECT PLAYLIST — satu layar picker dengan mode:
@@ -44,10 +46,10 @@ class MusicPickerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_picker)
-        mode = intent.getStringExtra("mode") ?: MODE_ADD_TO_PLAYLIST
-        pid = intent.getStringExtra("pid")
-        aid = intent.getStringExtra("aid")
-        tid = intent.getStringExtra("tid")
+        mode = intent.safeText("mode", MODE_ADD_TO_PLAYLIST)
+        pid = intent.safeIdOrNull("pid")
+        aid = intent.safeIdOrNull("aid")
+        tid = intent.safeIdOrNull("tid")
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         render()
     }

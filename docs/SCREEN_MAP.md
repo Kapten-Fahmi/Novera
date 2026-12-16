@@ -79,3 +79,13 @@ Tidak ada layar baru. Perubahan perilaku:
 - **Semua keadaan loading** (`States.loading`), **Music Hub scan sheet**, dan **Music Internet**:
   spinner lingkaran diganti loader ∞. Indikator progres karya/target/lagu tidak berubah.
 - **Ikon peluncur**: memakai master artwork resmi dari `assets_source/novera_official_logo.png`.
+
+## Gelombang 5 (sinkronisasi & keamanan)
+
+Tidak ada layar baru. Perubahan perilaku:
+
+- **Notifikasi Media / Lock Screen / headset**: Next dan Previous kini ikut mengubah Now Playing,
+  Mini Player, dan Dynamic Bar (indeks antrean dicocokkan lewat `mediaId`).
+- **LibraryFragment**: tarikan hanya aktif saat daftar berada di puncak; gulir RecyclerView tidak
+  terambil alih. Saat memuat ulang hanya ada SATU loader ∞ (overlay tengah layar).
+- **Loader ∞**: bentuk delapan kini simetris (lebar 2×0,42 sisi, tinggi 0,5×lebar).

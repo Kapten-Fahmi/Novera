@@ -17,6 +17,7 @@ import com.novera.app.data.NovelStore
 import com.novera.app.data.Series
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
 
 /** CREATE / EDIT SERIES — wizard form; input tidak hilang saat kembali (nilai disimpan saat mengetik). */
 class CreateSeriesActivity : AppCompatActivity() {
@@ -28,7 +29,7 @@ class CreateSeriesActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_create_series)
-        editId = intent.getStringExtra("editId")
+        editId = intent.safeIdOrNull("editId")
 
         val etTitle = findViewById<EditText>(R.id.etTitle)
         val etDesc = findViewById<EditText>(R.id.etDesc)

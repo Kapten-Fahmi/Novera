@@ -9,6 +9,7 @@ import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicPlaylist
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
 
 /** J. CREATE / EDIT PLAYLIST — nama wajib, deskripsi opsional, cover gaya (unggah nyata menyusul). */
 class MusicPlaylistEditActivity : AppCompatActivity() {
@@ -19,7 +20,7 @@ class MusicPlaylistEditActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_playlist_edit)
-        pid = intent.getStringExtra("pid")
+        pid = intent.safeIdOrNull("pid")
         val etName = findViewById<EditText>(R.id.etName)
         val etDesc = findViewById<EditText>(R.id.etDesc)
         val tvTitle = findViewById<TextView>(R.id.tvTitle)

@@ -58,17 +58,23 @@ object States {
         return box
     }
 
-    fun loading(ctx: Context, label: String? = null): View {
+    /**
+     * Keadaan memuat. [showLoader] = false dipakai bila layar sudah menampilkan overlay
+     * loader ∞ global (mis. pull-to-refresh) — supaya tidak ada DUA loader sekaligus.
+     */
+    fun loading(ctx: Context, label: String? = null, showLoader: Boolean = true): View {
         val d = ctx.resources.displayMetrics.density
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding((24 * d).toInt(), (70 * d).toInt(), (24 * d).toInt(), (70 * d).toInt())
         }
-        // Loader tunggal Novera (∞) — bukan spinner lingkaran standar.
-        val loader = NoveraInfinityLoaderView(ctx)
-        box.addView(loader, LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt()).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        box.addView(descView(ctx, label ?: ctx.getString(R.string.loading_default)))
+        if (showLoader) {
+            // Loader tunggal Novera (∞) — bukan spinner lingkaran standar.
+            val loader = NoveraInfinityLoaderView(ctx)
+            box.addView(loader, LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt()).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            box.addView(descView(ctx, label ?: ctx.getString(R.string.loading_default)))
+        }
         return box
     }
 

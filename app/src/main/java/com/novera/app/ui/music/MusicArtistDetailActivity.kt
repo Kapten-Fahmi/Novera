@@ -14,6 +14,7 @@ import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** F. ARTIST DETAIL — hero artis, Play/Acak, daftar album + lagu, overflow. */
 class MusicArtistDetailActivity : AppCompatActivity() {
@@ -23,7 +24,7 @@ class MusicArtistDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_artist_detail)
-        arid = intent.getStringExtra("arid") ?: "mar1"
+        arid = intent.safeId("arid", "mar1")
         val artist = MusicMockData.artist(arid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }

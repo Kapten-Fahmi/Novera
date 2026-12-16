@@ -10,6 +10,7 @@ import com.novera.app.data.NovelStore
 import com.novera.app.data.Note
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
 
 /** EDITOR CATATAN — judul, isi, pin, relasi ke Series/Bab/Karakter/World (demo). */
 class NoteEditActivity : AppCompatActivity() {
@@ -20,7 +21,7 @@ class NoteEditActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_note_edit)
-        nid = intent.getStringExtra("nid")
+        nid = intent.safeIdOrNull("nid")
         val etTitle = findViewById<android.widget.EditText>(R.id.etTitle)
         val etBody = findViewById<android.widget.EditText>(R.id.etBody)
         val tvRel = findViewById<TextView>(R.id.tvRel)

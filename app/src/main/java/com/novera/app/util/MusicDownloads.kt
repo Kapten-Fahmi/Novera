@@ -78,11 +78,11 @@ object MusicDownloads {
         relativeDir: String,
         meta: Map<String, String> = emptyMap(),
         sink: Sink = AndroidSink(app),
-        openConnection: (String) -> HttpURLConnection = ::openHttp
+        openConnection: (String) -> HttpURLConnection? = ::openHttp
     ): Saved? {
         val safeName = sanitizeFileName(displayName)
         if (Build.VERSION.SDK_INT >= 29) {
-            val connection = openConnection(url)
+            val connection = openConnection(url) ?: return null
             val uri = sink.begin(safeName, mime, relativeDir, meta) ?: run {
                 connection.disconnect(); return null
             }
@@ -109,7 +109,7 @@ object MusicDownloads {
         val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), relativeDir)
         if (!dir.exists() && !dir.mkdirs()) return null
         val file = File(dir, safeName)
-        val connection = openConnection(url)
+        val connection = openConnection(url) ?: return null
         var completed = false
         try {
             connection.inputStream.use { input ->
@@ -131,12 +131,17 @@ object MusicDownloads {
             context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-    /** Sanitasi nama berkas: buang pemisah path dan karakter kontrol. */
+    /**
+     * Sanitasi nama berkas: buang pemisah path, urutan `..` (path traversal), dan
+     * karakter kontrol. Nama tidak boleh diawali titik agar tidak jadi berkas tersembunyi.
+     */
     fun sanitizeFileName(raw: String): String {
         val cleaned = raw
             .replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_")
+            .replace("..", "_")
             .replace(Regex("\\s+"), " ")
             .trim()
+            .trimStart('.')
             .trimEnd('.')
         val base = cleaned.ifBlank { "Novera" }
         return if (base.length > 120) base.substring(0, 120) else base
@@ -144,18 +149,31 @@ object MusicDownloads {
 
     private fun copyStream(input: InputStream, output: OutputStream) {
         val buffer = ByteArray(64 * 1024)
+        var total = 0L
         while (true) {
             val read = input.read(buffer)
             if (read <= 0) break
+            total += read
+            // Batas ukuran (audit keamanan): unduhan tak dikenal tidak boleh mengisi disk.
+            if (total > MAX_DOWNLOAD_BYTES) throw IOException("Unduhan melebihi batas ukuran")
             output.write(buffer, 0, read)
         }
         output.flush()
     }
 
-    private fun openHttp(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000
-            readTimeout = 30_000
-            instanceFollowRedirects = true
-        }
+    /** Hanya HTTPS. Skema lain ditolak sebelum koneksi dibuka. */
+    private fun openHttp(url: String): HttpURLConnection? {
+        val parsed = try { URL(url) } catch (t: Exception) { return null }
+        if (!parsed.protocol.equals("https", ignoreCase = true)) return null
+        return try {
+            (parsed.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 30_000
+                instanceFollowRedirects = true
+            }
+        } catch (t: Exception) { null }
+    }
+
+    /** Batas ukuran satu unduhan (200 MB). */
+    private const val MAX_DOWNLOAD_BYTES = 200L * 1024L * 1024L
 }

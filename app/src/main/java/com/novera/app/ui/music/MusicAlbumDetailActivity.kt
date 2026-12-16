@@ -15,6 +15,7 @@ import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
 import com.novera.app.util.dp
+import com.novera.app.util.safeId
 
 /**
  * D. ALBUM DETAIL — hero artwork, Play All / Acak, daftar track, overflow album.
@@ -27,7 +28,7 @@ class MusicAlbumDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_album_detail)
-        aid = intent.getStringExtra("aid") ?: "mal1"
+        aid = intent.safeId("aid", "mal1")
         val album = MusicMockData.album(aid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }

@@ -67,14 +67,26 @@ object MusicSession {
         }, ContextCompat.getMainExecutor(app))
     }
 
-    /** Ganti antrean dan mulai dari [index] pada posisi [positionMs]. */
-    fun setQueue(tracks: List<MusicTrack>, index: Int, positionMs: Long = 0L) {
+    /**
+     * Ganti antrean dan mulai dari trek [trackId] pada posisi [positionMs].
+     *
+     * Indeks awal dicari lewat `mediaId`, BUKAN nomor urut: lagu tanpa sumber audio
+     * dilewati saat konversi `MediaItem`, jadi nomor urut antrean bisa bergeser.
+     */
+    fun setQueue(tracks: List<MusicTrack>, trackId: String?, positionMs: Long = 0L) {
         val c = controller ?: return
         val items = MusicMediaItems.of(tracks)
         if (items.isEmpty()) return
-        val start = index.coerceIn(0, items.size - 1)
+        val found = if (trackId == null) -1 else items.indexOfFirst { it.mediaId == trackId }
+        val start = if (found >= 0) found else 0
         c.setMediaItems(items, start, positionMs)
     }
+
+    /** `mediaId` lagu yang sedang aktif di ExoPlayer (null = belum ada). */
+    fun currentMediaId(): String? = controller?.currentMediaItem?.mediaId
+
+    /** Niat memutar menurut sesi; tetap true selama buffering setelah transisi lagu. */
+    fun playWhenReady(): Boolean = controller?.playWhenReady == true
 
     fun play() { controller?.play() }
 

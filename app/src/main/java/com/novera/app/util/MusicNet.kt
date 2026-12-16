@@ -15,8 +15,10 @@ import android.widget.ImageView
 import com.novera.app.data.MusicTrack
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -869,15 +871,41 @@ object MusicNet {
 
     // ---------- util ----------
 
+    /**
+     * Koneksi jaringan yang AMAN (audit pra-rilis):
+     * - hanya `https://` — permintaan `http://`/skema lain ditolak sebelum menyentuh jaringan;
+     * - redirect diikuti ulang secara eksplisit oleh [resolveStream] (maks 5), tidak implisit.
+     */
+    private fun httpsConnection(urlStr: String): HttpURLConnection? {
+        val url = try { URL(urlStr) } catch (t: Exception) { return null }
+        if (!url.protocol.equals("https", ignoreCase = true)) return null
+        return try { url.openConnection() as HttpURLConnection } catch (t: Exception) { null }
+    }
+
+    /** Baca balasan dengan BATAS BYTE; `null` bila melewati batas (respons jahat/rusak). */
+    private fun readLimited(input: InputStream, maxBytes: Int): ByteArray? {
+        val out = ByteArrayOutputStream(16 * 1024)
+        val buffer = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
+
     private fun httpGet(urlStr: String): String? {
         var c: HttpURLConnection? = null
         return try {
-            c = URL(urlStr).openConnection() as HttpURLConnection
+            c = httpsConnection(urlStr) ?: return null
             c.connectTimeout = 10000
             c.readTimeout = 15000
             c.setRequestProperty("User-Agent", UA)
-            if (c.responseCode / 100 != 2) null
-            else c.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
+            if (c.responseCode / 100 != 2) return null
+            readLimited(c.inputStream, MAX_TEXT_BYTES)?.toString(Charsets.UTF_8)
         } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
@@ -888,12 +916,12 @@ object MusicNet {
     private fun httpGetFast(urlStr: String): String? {
         var c: HttpURLConnection? = null
         return try {
-            c = URL(urlStr).openConnection() as HttpURLConnection
+            c = httpsConnection(urlStr) ?: return null
             c.connectTimeout = 6000
             c.readTimeout = 8000
             c.setRequestProperty("User-Agent", UA)
-            if (c.responseCode / 100 != 2) null
-            else c.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
+            if (c.responseCode / 100 != 2) return null
+            readLimited(c.inputStream, MAX_TEXT_BYTES)?.toString(Charsets.UTF_8)
         } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
@@ -902,11 +930,13 @@ object MusicNet {
     private fun httpBitmap(urlStr: String): Bitmap? {
         var c: HttpURLConnection? = null
         return try {
-            c = URL(urlStr).openConnection() as HttpURLConnection
+            c = httpsConnection(urlStr) ?: return null
             c.connectTimeout = 10000
             c.readTimeout = 15000
             c.setRequestProperty("User-Agent", UA)
-            if (c.responseCode / 100 != 2) null else BitmapFactory.decodeStream(c.inputStream)
+            if (c.responseCode / 100 != 2) return null
+            val bytes = readLimited(c.inputStream, MAX_IMAGE_BYTES) ?: return null
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
@@ -915,15 +945,29 @@ object MusicNet {
     private fun httpBytes(urlStr: String): ByteArray? {
         var c: HttpURLConnection? = null
         return try {
-            c = URL(urlStr).openConnection() as HttpURLConnection
+            c = httpsConnection(urlStr) ?: return null
             c.connectTimeout = 10000
             c.readTimeout = 60000  // r1.9: lagu penuh Audius bisa beberapa MB
             c.setRequestProperty("User-Agent", UA)
-            if (c.responseCode / 100 != 2) null else c.inputStream.readBytes()
+            if (c.responseCode / 100 != 2) return null
+            readLimited(c.inputStream, MAX_STREAM_BYTES)
         } catch (t: Exception) { null } finally {
             c?.disconnect()
         }
     }
 
-    private fun sanitize(s: String) = s.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80)
+    /** Nama file/folder aman: tanpa pemisah path, tanpa `..`, tanpa karakter kontrol. */
+    private fun sanitize(s: String) = s
+        .replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        .replace("..", "_")
+        .replace(Regex("[\\u0000-\\u001F]"), "_")
+        .trim()
+        .trimStart('.')
+        .take(80)
+        .ifBlank { "Novera" }
+
+    // Batas respons jaringan (audit keamanan): metadata 2 MB, gambar 8 MB, audio 200 MB.
+    private const val MAX_TEXT_BYTES = 2 * 1024 * 1024
+    private const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
+    private const val MAX_STREAM_BYTES = 200 * 1024 * 1024
 }

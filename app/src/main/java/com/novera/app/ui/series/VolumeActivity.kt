@@ -20,6 +20,7 @@ import com.novera.app.ui.timeline.TimelineActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** VOLUME OVERVIEW — cover 2:3, sinopsis, progres, Season (opsional), roster karakter, tautan cepat. */
 class VolumeActivity : AppCompatActivity() {
@@ -30,7 +31,7 @@ class VolumeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_volume)
-        vid = intent.getStringExtra("vid") ?: "v1"
+        vid = intent.safeId("vid", "v1")
         val v = world.volume(vid) ?: run { finish(); return }
         val sr = world.seriesById(v.seriesId)!!
 

@@ -13,6 +13,8 @@ import com.novera.app.data.NovelStore
 import com.novera.app.data.Volume
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
+import com.novera.app.util.safeId
 
 /** CREATE / EDIT VOLUME — cover 2:3, validasi judul, konfirmasi keluar bila ada perubahan (simulasi). */
 class CreateVolumeActivity : AppCompatActivity() {
@@ -26,8 +28,8 @@ class CreateVolumeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_create_volume)
-        editId = intent.getStringExtra("editId")
-        sid = intent.getStringExtra("sid") ?: "s1"
+        editId = intent.safeIdOrNull("editId")
+        sid = intent.safeId("sid", "s1")
 
         val etNo = findViewById<EditText>(R.id.etNo)
         val etTitle = findViewById<EditText>(R.id.etTitle)

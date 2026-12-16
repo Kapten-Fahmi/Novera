@@ -152,7 +152,12 @@ class LibraryFragment : Fragment() {
 
         when (state) {
             LibraryLogic.UiState.ERROR -> showState(States.error(ctx) { Flags.failLoad = false; render() })
-            LibraryLogic.UiState.LOADING -> { showState(States.loading(ctx)); scheduleLoad() }
+            // Saat pull-to-refresh: overlay ∞ sudah tampil di tengah layar → jangan
+            // menambah loader kedua di dalam wadah keadaan.
+            LibraryLogic.UiState.LOADING -> {
+                showState(States.loading(ctx, showLoader = refresh?.isRefreshing != true))
+                scheduleLoad()
+            }
             LibraryLogic.UiState.EMPTY -> showState(States.empty(ctx, R.drawable.ic_book_open, "Belum ada karya",
                 "Semua Series yang kamu buat akan tampil di sini sebagai koleksi pribadimu.",
                 getString(R.string.btn_buat_series)) { Ext.go(ctx, CreateSeriesActivity::class.java) })

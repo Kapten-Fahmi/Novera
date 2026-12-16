@@ -13,6 +13,8 @@ import com.novera.app.data.Chapter
 import com.novera.app.data.NovelStore
 import com.novera.app.ui.editor.EditorActivity
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
+import com.novera.app.util.safeId
 
 /** CREATE / EDIT CHAPTER — setelah dibuat langsung diarahkan ke editor (alur: buat → menulis). */
 class CreateChapterActivity : AppCompatActivity() {
@@ -25,9 +27,9 @@ class CreateChapterActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_create_chapter)
-        editId = intent.getStringExtra("editId")
-        vid = intent.getStringExtra("vid") ?: "v1"
-        kind = when (intent.getStringExtra("kind")) { "prolog" -> ChKind.PROLOG; "epilog" -> ChKind.EPILOG; else -> ChKind.BAB }
+        editId = intent.safeIdOrNull("editId")
+        vid = intent.safeId("vid", "v1")
+        kind = when (intent.safeIdOrNull("kind")) { "prolog" -> ChKind.PROLOG; "epilog" -> ChKind.EPILOG; else -> ChKind.BAB }
 
         val etNo = findViewById<EditText>(R.id.etNo)
         val etTitle = findViewById<EditText>(R.id.etTitle)

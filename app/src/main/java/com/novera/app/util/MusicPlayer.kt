@@ -105,6 +105,8 @@ object MusicPlayer {
         set(value) {
             field = value
             MusicPrefs.setRepeatMode(value.ordinal)
+            // Antrean ExoPlayer memutar sendiri: mode ulang harus ikut sesi, bukan hanya UI.
+            if (MusicSession.connected) MusicSession.setRepeatMode(value.ordinal)
         }
 
     val current: MusicTrack? get() = queue.getOrNull(index)
@@ -128,7 +130,7 @@ object MusicPlayer {
         audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         // M6: sambungkan MediaController ke NoveraMediaService (engine utama).
         MusicSession.connect(ctx)
-        MusicSession.onEnded = { handler.post { onCompleted() } }
+        MusicSession.onEnded = { handler.post { onSessionEnded() } }
         MusicSession.onStateChanged = { handler.post { syncFromSession() } }
         // M3: preferensi persisten menjadi nilai awal pemutar.
         shuffleOn = MusicPrefs.shuffleDefault
@@ -373,17 +375,76 @@ object MusicPlayer {
         MusicUserStore.recordRecent(t)
     }
 
-    /** Samakan state tampilan dengan MediaSession (dipanggil di main thread). */
+    /**
+     * Samakan state tampilan dengan MediaSession (dipanggil di main thread).
+     *
+     * Ini sumber kebenaran untuk perubahan lagu dari LUAR UI: tombol Next/Previous di
+     * notifikasi media, lock screen, atau headset Bluetooth — dan juga transisi otomatis
+     * saat lagu habis. Pencocokan memakai `mediaId` stabil, jadi mode Shuffle tetap akurat.
+     */
     private fun syncFromSession() {
         if (!MusicSession.connected) return
-        val wasPlaying = playing
-        playing = MusicSession.isPlaying()
-        val c = current
-        if (c != null && realTrack(c)) positionSec = (MusicSession.positionMs() / 1000L).toInt()
-        if (wasPlaying != playing) {
-            if (playing) startTicker() else stopTicker()
-            broadcast()
+        if (queue.isEmpty()) {
+            if (playing) { playing = false; stopTicker(); broadcast() }
+            return
         }
+        val wasPlaying = playing
+        val result = MusicSyncLogic.resolve(
+            queueIds = queue.map { it.id },
+            currentIndex = index,
+            activeMediaId = MusicSession.currentMediaId(),
+            sessionIsPlaying = MusicSession.isPlaying(),
+            playWhenReady = MusicSession.playWhenReady()
+        )
+        if (result.trackChanged) {
+            if (index >= 0) {
+                history.addLast(index)
+                if (history.size > 50) history.removeFirst()
+            }
+            index = result.index
+            orderPos = order.indexOf(index).coerceAtLeast(0)
+            lastError = null
+            current?.let { rememberRecent(it) }
+        } else if (result.index >= 0 && result.index != index) {
+            index = result.index
+            orderPos = order.indexOf(index).coerceAtLeast(0)
+        }
+        result.positionSec?.let { sec -> positionSec = sec; resetAnchor(sec * 1000L) }
+        val c = current
+        if (c != null && realTrack(c) && result.positionSec == null) {
+            positionSec = (MusicSession.positionMs() / 1000L).toInt()
+        }
+        playing = visiblePlaying(result.playing, wasPlaying)
+        if (result.trackChanged || wasPlaying != playing) {
+            if (playing) startTicker() else stopTicker()
+        }
+        broadcast()
+    }
+
+    /**
+     * ExoPlayer melaporkan `isPlaying = false` sesaat saat buffering setelah pindah lagu.
+     * Bila sebelumnya memutar dan sesi masih ingin memutar, tampilan tetap "memutar"
+     * supaya Mini Player tidak berkedip jeda.
+     */
+    private fun visiblePlaying(sessionPlaying: Boolean, wasPlaying: Boolean): Boolean {
+        if (sessionPlaying) return true
+        if (wasPlaying && MusicSession.playWhenReady()) return true
+        return false
+    }
+
+    /**
+     * Antrean sesi selesai (STATE_ENDED).
+     *
+     * Bila MediaController tersambung, ExoPlayer sudah memindahkan lagu sendiri lewat
+     * playlist-nya, jadi di sini TIDAK boleh memajukan indeks lagi (dulu inilah yang
+     * membuat lagu tampil loncat/salah). Perilaku lama tetap dipakai saat engine
+     * cadangan (MediaPlayer) yang aktif.
+     */
+    private fun onSessionEnded() {
+        if (!MusicSession.connected) { onCompleted(); return }
+        playing = false
+        stopTicker()
+        broadcast()
     }
 
     /** Bangun ulang permutasi Fisher-Yates saat antrean/mode berubah. */
@@ -450,7 +511,7 @@ object MusicPlayer {
         // M6: ExoPlayer di service adalah engine utama; MediaPlayer hanya cadangan
         // sebelum koneksi MediaController siap.
         if (MusicSession.connected) {
-            MusicSession.setQueue(queue, index, 0L)
+            MusicSession.setQueue(queue, t?.id, 0L)
             MusicSession.setRepeatMode(repeat.ordinal)
             MusicSession.play()
             return

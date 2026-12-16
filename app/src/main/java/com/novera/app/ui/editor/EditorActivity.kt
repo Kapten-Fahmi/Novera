@@ -32,6 +32,7 @@ import com.novera.app.util.Ext
 import com.novera.app.util.StoryAutosave
 import com.novera.app.util.chapterLabel
 import kotlinx.coroutines.launch
+import com.novera.app.util.safeId
 
 /**
  * NOVEL EDITOR — layar inti. Tenang, luas, fokus menulis.
@@ -52,7 +53,7 @@ class EditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_editor)
-        cid = intent.getStringExtra("cid") ?: ""
+        cid = intent.safeId("cid", "")
         val ch = world.chapter(cid) ?: run { finish(); return }
         autosave = StoryAutosave()
         val vol = world.volume(ch.volId)
