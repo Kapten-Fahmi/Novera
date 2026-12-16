@@ -59,21 +59,13 @@ def art(size: int, master: Image.Image, pad: float) -> Image.Image:
 
 
 def legacy(size: int, master: Image.Image, round_icon: bool) -> Image.Image:
-    """Ikon legacy: latar navy penuh + artwork, mask lingkaran/persegi membulat."""
-    base = Image.new("RGBA", (size, size), NAVY + (255,))
-    # gradasi vertikal halus agar tidak terlihat datar
-    grad = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(grad)
-    for y in range(size):
-        k = y / max(1, size - 1)
-        col = (int(10 + 6 * k), int(36 + 18 * k), int(99 + 40 * k), 255)
-        gd.line([(0, y), (size, y)], fill=col)
-    base.alpha_composite(grad)
+    """Ikon legacy: artwork penuh (full-bleed) + mask lingkaran / persegi membulat.
 
-    inner = int(round(size * 0.70)) if round_icon else int(round(size * 0.88))
-    scaled = master.resize((inner, inner), Image.LANCZOS)
-    off = (size - inner) // 2
-    base.alpha_composite(scaled, (off, off))
+    Artwork sudah punya latar navy sendiri; mask lebih ketat dari sudut artwork,
+    sehingga hasilnya bersih tanpa bingkai persegi di dalam ikon bulat.
+    """
+    base = Image.new("RGBA", (size, size), NAVY + (255,))
+    base.alpha_composite(master.resize((size, size), Image.LANCZOS))
 
     mask = Image.new("L", (size, size), 0)
     md = ImageDraw.Draw(mask)
