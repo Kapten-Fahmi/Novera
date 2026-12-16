@@ -6,7 +6,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ActivityAdapter
 import com.novera.app.util.Ext
 import com.novera.app.util.States
@@ -18,7 +18,7 @@ class NotificationsActivity : SimpleSettingsActivity() {
     private lateinit var listBox: LinearLayout
 
     override fun build(content: android.widget.LinearLayout) {
-        val world = MockData.world
+        val world = NovelStore
         label(content, "AKTIVITAS TERBARU")
         content.addView(TextView(this).apply {
             text = "Tandai semua dibaca"; textSize = 12.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -38,7 +38,7 @@ class NotificationsActivity : SimpleSettingsActivity() {
     }
 
     private fun renderList() {
-        val world = MockData.world
+        val world = NovelStore
         listBox.removeAllViews()
         if (world.activity.isEmpty()) {
             listBox.addView(States.empty(this, R.drawable.ic_bell, "Tidak ada aktivitas",

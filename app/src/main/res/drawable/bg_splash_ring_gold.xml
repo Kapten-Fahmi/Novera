@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cincin aura emas di belakang emblem. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <stroke android:width="1.5dp" android:color="#D9F5C767"/>
+    <solid android:color="@android:color/transparent"/>
+</shape>

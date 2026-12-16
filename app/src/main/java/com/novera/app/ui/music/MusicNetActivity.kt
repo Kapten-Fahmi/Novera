@@ -10,7 +10,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
-import android.widget.ProgressBar
+import com.novera.app.ui.widget.NoveraInfinityLoaderView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -63,7 +63,7 @@ class MusicNetActivity : AppCompatActivity() {
     private var stateIcon: ImageView? = null
     private var stateText: TextView? = null
     private var stateRetry: TextView? = null
-    private var progress: ProgressBar? = null
+    private var progress: NoveraInfinityLoaderView? = null
     private var rv: RecyclerView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -278,7 +278,17 @@ class MusicNetActivity : AppCompatActivity() {
                 }
             } else playNow(t)
         }
-        v.findViewById<View>(R.id.sheetNetDownload).setOnClickListener { d.dismiss(); startDownload(t) }
+        val dl = v.findViewById<View>(R.id.sheetNetDownload)
+        val canDownload = MusicNet.isDownloadable(t)
+        dl.isEnabled = canDownload
+        dl.alpha = if (canDownload) 1f else 0.35f
+        val dlNote = v.findViewById<TextView>(R.id.sheetNetDlNote)
+        dlNote?.text = getString(if (canDownload) R.string.music_net_dl_ready else R.string.music_net_dl_disabled)
+        dlNote?.visibility = View.VISIBLE
+        dl.setOnClickListener {
+            if (canDownload) { d.dismiss(); startDownload(t) }
+            else Toast.makeText(this, getString(R.string.music_net_dl_disabled), Toast.LENGTH_LONG).show()
+        }
         v.findViewById<View>(R.id.sheetNetLyrics).setOnClickListener {
             d.dismiss()
             if (MusicPlayer.current?.id != t.id) {
@@ -378,7 +388,18 @@ class MusicNetActivity : AppCompatActivity() {
             h.sub.text = sub
             h.dur.text = fmtDur(t.durationSec)
             h.row.setOnClickListener { playNow(t) }
-            h.dl.setOnClickListener { startDownload(t) }
+            // M4: hanya versi penuh yang sah boleh diunduh. Preview 30 dtk/stream:
+            // tombol dinonaktifkan DAN alasannya ditampilkan (bukan gagal diam-diam).
+            val canDownload = MusicNet.isDownloadable(t)
+            h.dl.isEnabled = canDownload
+            h.dl.alpha = if (canDownload) 1f else 0.35f
+            h.dl.contentDescription = this@MusicNetActivity.getString(
+                if (canDownload) R.string.music_net_download else R.string.music_net_dl_disabled)
+            h.dl.setOnClickListener {
+                if (canDownload) startDownload(t)
+                else Toast.makeText(this@MusicNetActivity,
+                    getString(R.string.music_net_dl_disabled), Toast.LENGTH_LONG).show()
+            }
             h.more.setOnClickListener { detailSheet(t) }
         }
     }

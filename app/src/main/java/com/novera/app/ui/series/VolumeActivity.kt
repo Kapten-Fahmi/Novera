@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ChapterAdapter
 import com.novera.app.ui.adapters.SeasonAdapter
 import com.novera.app.ui.characters.VolumeCharactersActivity
@@ -20,17 +20,18 @@ import com.novera.app.ui.timeline.TimelineActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** VOLUME OVERVIEW — cover 2:3, sinopsis, progres, Season (opsional), roster karakter, tautan cepat. */
 class VolumeActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var vid = "v1"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_volume)
-        vid = intent.getStringExtra("vid") ?: "v1"
+        vid = intent.safeId("vid", "v1")
         val v = world.volume(vid) ?: run { finish(); return }
         val sr = world.seriesById(v.seriesId)!!
 
@@ -90,6 +91,7 @@ class VolumeActivity : AppCompatActivity() {
                     setTextColor(getColor(R.color.text_primary)); textSize = 13.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setOnClickListener {
                         v.useSeason = false
+                        world.update(v)
                         Ext.demoToast(this@VolumeActivity, "Volume kini tanpa Season — Bab langsung")
                         renderSeasons(v)
                     }
@@ -114,6 +116,7 @@ class VolumeActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.btnSeasonAction).text = "Gunakan Season"
             findViewById<View>(R.id.btnSeasonAction).setOnClickListener {
                 v.useSeason = true
+                world.update(v)
                 Ext.demoToast(this, "Mode Season diaktifkan")
                 renderSeasons(v)
             }
@@ -159,12 +162,16 @@ class VolumeActivity : AppCompatActivity() {
             Ext.go(this, CreateVolumeActivity::class.java, "vid" to vid, "editId" to vid); true
         }
         pm.menu.add(if (vol.useSeason) "Tulis tanpa Season" else "Gunakan Season").setOnMenuItemClickListener {
-            vol.useSeason = !vol.useSeason; renderSeasons(vol); true
+            vol.useSeason = !vol.useSeason
+            world.update(vol)
+            renderSeasons(vol); true
         }
         pm.menu.add("Hapus Volume…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Volume?",
                 "Volume \u201c${vol.title}\u201d beserta Season, Arc, dan Bab di dalamnya akan dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
-                Ext.demoToast(this, "Hapus — data demo tidak benar-benar dihapus"); finish()
+                world.deleteVolume(vid)
+                Ext.demoToast(this, "Volume dihapus dari perangkat")
+                finish()
             }; true
         }
         pm.show()

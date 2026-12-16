@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Audit keamanan pra-rilis: SELURUH trafik wajib HTTPS/TLS.
+    HTTP polos ditolak di lapisan platform, bukan hanya di kode jaringan aplikasi.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

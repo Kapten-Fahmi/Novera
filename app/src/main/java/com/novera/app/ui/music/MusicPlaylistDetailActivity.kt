@@ -14,6 +14,7 @@ import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** J+K. PLAYLIST DETAIL — hero, Play/Acak/Tambah, keluarkan lagu (file asli aman), hapus playlist. */
 class MusicPlaylistDetailActivity : AppCompatActivity() {
@@ -24,7 +25,7 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_playlist_detail)
-        pid = intent.getStringExtra("pid") ?: "mpl1"
+        pid = intent.safeId("pid", "mpl1")
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnAddTracks).setOnClickListener {
             Ext.go(this, MusicPickerActivity::class.java, "mode" to MusicPickerActivity.MODE_PICK_FOR_PLAYLIST, "pid" to pid)
@@ -80,9 +81,10 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             .setMessage(getString(R.string.music_pl_delete_body, pl.name))
             .setNegativeButton(R.string.music_act_cancel, null)
             .setPositiveButton(R.string.music_act_delete) { _, _ ->
-                MusicMockData.playlists.remove(pl)
+                // M5: hapus playlist di Room; lagu asli tidak disentuh.
+                com.novera.app.util.MusicUserStore.deletePlaylist(pl.id)
                 if (MusicMockData.lastWritingPlaylistId == pid) MusicMockData.lastWritingPlaylistId = null
-                Ext.demoToast(this, getString(R.string.music_act_delete) + " (demo)")
+                Ext.demoToast(this, getString(R.string.music_pl_deleted))
                 finish()
             }
             .show()
@@ -148,8 +150,9 @@ class MusicPlaylistDetailActivity : AppCompatActivity() {
             .setMessage(getString(R.string.music_pl_remove_track_body, t.title))
             .setNegativeButton(R.string.music_act_cancel, null)
             .setPositiveButton(R.string.music_act_delete) { _, _ ->
-                MusicMockData.playlist(pid)?.trackIds?.remove(t.id)
-                Ext.demoToast(this, getString(R.string.music_act_remove_queue) + " (demo)")
+                // M5: hanya tautan playlist yang dihapus (file tetap di perangkat).
+                com.novera.app.util.MusicUserStore.removeTrack(pid, t.id)
+                Ext.demoToast(this, getString(R.string.music_pl_track_removed))
                 render()
             }
             .show()

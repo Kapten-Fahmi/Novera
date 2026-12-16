@@ -13,6 +13,8 @@ import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
+import com.novera.app.util.safeText
+import com.novera.app.util.safeIdOrNull
 
 /**
  * P. SELECT TRACK / SELECT PLAYLIST — satu layar picker dengan mode:
@@ -44,10 +46,10 @@ class MusicPickerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_picker)
-        mode = intent.getStringExtra("mode") ?: MODE_ADD_TO_PLAYLIST
-        pid = intent.getStringExtra("pid")
-        aid = intent.getStringExtra("aid")
-        tid = intent.getStringExtra("tid")
+        mode = intent.safeText("mode", MODE_ADD_TO_PLAYLIST)
+        pid = intent.safeIdOrNull("pid")
+        aid = intent.safeIdOrNull("aid")
+        tid = intent.safeIdOrNull("tid")
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         render()
     }
@@ -75,7 +77,7 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.layoutManager = LinearLayoutManager(this)
                 rv.adapter = TrackAdapter(list,
                     onOpen = { t ->
-                        pid?.let { p -> MusicMockData.playlist(p)?.trackIds?.add(t.id) }
+                        pid?.let { p -> com.novera.app.util.MusicUserStore.addTracks(p, listOf(t)) }
                         Ext.demoToast(this, getString(R.string.music_pl_added_toast, t.title))
                         finish()
                     })
@@ -90,7 +92,7 @@ class MusicPickerActivity : AppCompatActivity() {
                 rv.adapter = PlaylistAdapter(playlists, showMore = false,
                     onOpen = { pl ->
                         val tracks = aid?.let { MusicMockData.tracksOfAlbum(it) } ?: emptyList()
-                        tracks.forEach { t -> pl.trackIds.add(t.id) }
+                        com.novera.app.util.MusicUserStore.addTracks(pl.id, tracks)
                         Ext.demoToast(this, getString(R.string.music_pl_added_toast, pl.name))
                         finish()
                     },

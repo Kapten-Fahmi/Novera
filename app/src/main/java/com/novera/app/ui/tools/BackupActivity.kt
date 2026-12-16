@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.novera.app.R
 import com.novera.app.data.BackupState
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.BackupAdapter
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext

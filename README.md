@@ -2,10 +2,16 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Status: Milestone 0, revisi 5. CI run #4: build, 3 tes unit, dan lint (0 error) BERHASIL; Beranda dan Series tampil di perangkat. Crash Library + UI detail World diperbaiki di revisi 5. Menunggu CI run #5 dan uji ulang di perangkat.**
-Aplikasi masih **prototype UI dengan data mock in-memory**. Database, login, backup Google Drive,
-import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Milestone 1–9
-(lihat [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md)). Tidak ada fitur yang diklaim berfungsi sebelum diuji.
+**Status: Gelombang 3 (M5 + M6 + M7) selesai di branch `engineering/data-foundation-music-hardening`.**
+Layar novel memakai Room (`NovelStore`, autosave editor), preferensi Music persisten (DataStore),
+playlist/favorit/riwayat Music tersimpan di Room, pemutaran memakai **AndroidX Media3**
+(`NoveraMediaService` + ExoPlayer), cache artwork berbasis byte, dan parser lirik M4A streaming.
+Angka aktual: **117 berkas Kotlin (17.052 baris), 19 berkas tes (102 tes), 98 layout, 53 activity
+(20 layar Music), 1 MediaSessionService.** Build, tes JVM, dan lint terverifikasi di VM;
+uji perangkat belum dijalankan — lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
+Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
+[`docs/TEST_PLAN.md`](docs/TEST_PLAN.md), [`docs/PRIVACY_BACKUP.md`](docs/PRIVACY_BACKUP.md),
+[`docs/MUSIC_RELIABILITY.md`](docs/MUSIC_RELIABILITY.md), [`ENGINEERING_HANDOFF.md`](ENGINEERING_HANDOFF.md).
 
 ## Status ringkas
 
@@ -21,9 +27,9 @@ import/export, dan editor yang menyimpan permanen dikerjakan bertahap pada Miles
 | Lint (revisi 4: 5 error; run #4) | **0 error, 751 warning** (tidak ada yang menyebabkan crash; triase di handoff) |
 | Pelapor crash debug (dialog "Salin" saat aplikasi dibuka setelah crash) | Ditambahkan (khusus build debug) |
 | Bug runtime `ivPin` (editor catatan crash) | Diperbaiki |
-| CI GitHub Actions (build + unit test + lint + APK) | Run #1 gagal (resource linking), #2 gagal (compileDebugKotlin), **#3 build sukses** (lint gagal → diperbaiki); #4 belum dijalankan |
+| CI GitHub Actions (build + unit test + lint + APK) | M0 run #4 sukses penuh (riwayat); **M1 menunggu run pada branch `engineering/...`** setelah push |
 | Gradle Wrapper resmi | Dibuat lewat workflow sekali jalan (lihat di bawah); JAR belum ada di repo |
-| Room/database, Auth, Drive, Import/Export, editor permanen | **Belum** — Milestone 1–8 |
+| Room schema v1 + DAO/repository + DataStore Music + tes | **Ada (M1)**; wiring UI/layar Music, Auth, Drive, Import/Export, editor permanen belum — milestone berikutnya |
 
 ## Cara build
 
@@ -50,6 +56,8 @@ lewat `-Pandroid.aapt2FromMavenOverride=<path>` dan SDK Android sendiri. Jalur i
 python3 tools/static_audit.py .      # resource, atribut/enum/induk style ala AAPT2, import, id, tipe view, argumen
 python3 tools/member_scan.py .       # anggota yang tidak ada pada model data (mis. Series.opened)
 python3 tools/unresolved_scan.py .   # parameter konstruktor yang dipakai di metode, variabel tak dideklarasikan
+python3 tools/check_room_safety.py . # BLOCKING: no destructive migration, exportSchema, allowBackup=false
+python3 tools/check_ui_contract.py . # BLOCKING: FAB inline R6, 20 layar Music, batas wiring UI M1
 ```
 Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. Setiap alat terbukti menangkap kesalahan
 nyata pada ZIP M0 lama. **Bukan pengganti build Gradle** (tidak memeriksa tipe/overload/nullability secara penuh).
@@ -66,24 +74,29 @@ nyata pada ZIP M0 lama. **Bukan pengganti build Gradle** (tidak memeriksa tipe/o
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml    # 33 <activity>, tanpa permission
-│       │   ├── java/com/novera/app/   # 47 file Kotlin (~5,3 rb baris)
-│       │   │   ├── NoveraApp.kt       # tema DayNight (default gelap), SharedPreferences
-│       │   │   ├── data/              # Models.kt, MockData.kt (in-memory, demo)
-│       │   │   ├── util/              # Ext, States, Dialogs, CoverArt
+│       │   ├── AndroidManifest.xml    # 53 <activity>, 4 permission, allowBackup=false
+│       │   ├── java/com/novera/app/   # 104 file Kotlin (14.802 baris)
+│       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy
+│       │   │   ├── data/              # Models/MockData demo
+│       │   │   │   ├── db/             # Room v1: entity, DAO, relation, migrations
+│       │   │   │   ├── prefs/          # MusicSettingsRepository (DataStore)
+│       │   │   │   ├── repository/     # Novel + Music user-data repository
+│       │   │   │   └── di/             # AppContainer
+│       │   │   ├── util/              # Ext, States, Dialogs, CoverArt, Music*
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main,
-│       │   │                          # notes, series, settings, timeline, tools, world
-│       │   └── res/                   # 54 layout, 120 drawable (77 ikon + 43 latar/bentuk),
-│       │                              # menu, mipmap, color, values, values-night
-│       └── test/java/com/novera/app/util/ExtTest.kt   # unit test smoke
-├── docs/                              # PDF handoff desain, master prompt, SCREEN_MAP.md (peta layar)
+│       │   │                          # notes, series, settings, timeline, tools, world, music
+│       │   └── res/                   # 98 layout, 145 drawable, menu, mipmap, color,
+│       │                              # values, values-night, values-v28
+│       ├── test/                      # 10 file tes JVM (51 tes; Room/DataStore via Robolectric)
+│       └── androidTest/               # LibraryFlowTest (Espresso, manual)
+├── docs/                              # PDF handoff, master prompt, SCREEN_MAP, DATA_MODEL, AUDIT_BASELINE
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
-├── tools/                             # static_audit.py, member_scan.py, unresolved_scan.py (preflight)
+├── tools/                             # static_audit, member_scan, unresolved_scan, check_room_safety, check_ui_contract
 ├── build.gradle.kts  settings.gradle.kts  gradle.properties
 └── ENGINEERING_HANDOFF.md  README.md  .gitignore
 ```
 
-Komponen: **33 Activity** terdaftar di Manifest + **4 Fragment** (Home, Library, Planning, Settings)
+Komponen: **53 Activity** terdaftar di Manifest + **4 Fragment** (Home, Library, Planning, Settings)
 + 1 base class abstrak (`SimpleSettingsActivity`, induk 6 layar pengaturan).
 
 ## Dokumen acuan

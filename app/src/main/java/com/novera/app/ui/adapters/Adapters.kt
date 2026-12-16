@@ -70,7 +70,7 @@ class SeriesAdapter(
         val ctx = h.itemView.context
         h.cover.variant = s.cover; h.cover.title = s.title
         h.title.text = s.title
-        val world = com.novera.app.data.MockData.world
+        val world = com.novera.app.data.NovelStore
         val meta = "${world.volOf(s.id).size} Volume · ${world.docsOf(s.id).size} dokumen"
         if (mode == MODE_GRID && h.itemView.findViewById<TextView>(R.id.tvGenre) != null) {
             h.itemView.findViewById<TextView>(R.id.tvGenre).text = s.genre.take(2).joinToString(" · ")
@@ -111,7 +111,7 @@ class VolumeAdapter(private val items: List<Volume>, private val onClick: (Strin
     override fun onCreateViewHolder(p: ViewGroup, vt: Int) = VH(LayoutInflater.from(p.context).inflate(R.layout.item_volume, p, false))
     override fun getItemCount() = items.size
     override fun onBindViewHolder(h: VH, pos: Int) {
-        val v = items[pos]; val w = com.novera.app.data.MockData.world
+        val v = items[pos]; val w = com.novera.app.data.NovelStore
         h.cover.variant = v.cover; h.cover.title = ""
         h.title.text = "Volume ${v.no.toString().padStart(2, '0')} — ${v.title}"
         val chs = w.chaptersOfVol(v.id)
@@ -131,7 +131,7 @@ class SeasonAdapter(private val items: List<Season>, private val onClick: (Strin
     override fun onCreateViewHolder(p: ViewGroup, vt: Int) = VH(LayoutInflater.from(p.context).inflate(R.layout.item_season_card, p, false))
     override fun getItemCount() = items.size
     override fun onBindViewHolder(h: VH, pos: Int) {
-        val s = items[pos]; val w = com.novera.app.data.MockData.world
+        val s = items[pos]; val w = com.novera.app.data.NovelStore
         h.title.text = "Season ${s.no.toString().padStart(2, '0')} — ${s.title}"
         val nArcs = w.arcsOf(s.id).size
         val nBab = w.arcsOf(s.id).sumOf { w.chaptersOfArc(it.id).size } + w.looseChapters(s.volId).size
@@ -153,7 +153,7 @@ class ArcAdapter(private val items: List<Arc>, private val onClick: (String) -> 
     override fun onBindViewHolder(h: VH, pos: Int) {
         val a = items[pos]
         h.title.text = "Arc ${a.no.toString().padStart(2, '0')} — ${a.title}"
-        h.meta.text = "${com.novera.app.data.MockData.world.chaptersOfArc(a.id).size} Bab · ${a.period.ifBlank { "periode belum diatur" }}"
+        h.meta.text = "${com.novera.app.data.NovelStore.chaptersOfArc(a.id).size} Bab · ${a.period.ifBlank { "periode belum diatur" }}"
         Ext.setBadge(h.badge, a.status)
         h.itemView.setOnClickListener { onClick(a.id) }
     }
@@ -205,7 +205,7 @@ class CharacterGridAdapter(private val items: List<Character>, private val onCli
 
 /** Roster "Karakter di Volume Ini". */
 class RosterAdapter(
-    private val world: com.novera.app.data.World,
+    private val world: com.novera.app.data.NovelStore,
     private val items: List<VolumeChar>,
     private val onRemove: (String) -> Unit
 ) : RecyclerView.Adapter<RosterAdapter.VH>() {

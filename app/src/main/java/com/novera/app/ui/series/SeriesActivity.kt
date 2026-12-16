@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ActivityAdapter
 import com.novera.app.ui.adapters.CharacterGridAdapter
 import com.novera.app.ui.adapters.NoteAdapter
@@ -27,6 +27,8 @@ import com.novera.app.ui.world.WorldListActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
+import com.novera.app.util.safeText
 
 /**
  * SERIES DETAIL — tab internal: Overview, Structure, Characters, World, Timeline, Notes.
@@ -34,14 +36,14 @@ import com.novera.app.util.States
  */
 class SeriesActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var sid = "s1"
     private val tabs = listOf("overview", "structure", "characters", "world", "timeline", "notes")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_series)
-        sid = intent.getStringExtra("sid") ?: "s1"
+        sid = intent.safeId("sid", "s1")
         val series = world.seriesById(sid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
@@ -74,7 +76,7 @@ class SeriesActivity : AppCompatActivity() {
         bindTimeline()
         bindNotes()
 
-        val initial = intent.getStringExtra("tab") ?: "overview"
+        val initial = intent.safeText("tab", "overview")
         tabsBar.selectTab(tabsBar.getTabAt(tabs.indexOf(initial)))
     }
 
@@ -88,7 +90,9 @@ class SeriesActivity : AppCompatActivity() {
         pm.menu.add("Hapus…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Series?",
                 "Seluruh Volume, Season, Arc, Bab, dan dokumen di dalam \u201c$title\u201d akan ikut dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.") {
-                Ext.demoToast(this, "Hapus — data demo tidak benar-benar dihapus"); finish()
+                world.deleteSeries(sid)
+                Ext.demoToast(this, "Series dihapus dari perangkat")
+                finish()
             }; true
         }
         pm.show()

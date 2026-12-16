@@ -10,9 +10,8 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.ChKind
 import com.novera.app.data.Flags
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.SeriesAdapter
 import com.novera.app.ui.discover.SearchActivity
 import com.novera.app.ui.editor.EditorActivity
@@ -28,7 +27,7 @@ import com.novera.app.util.chapterLabel
 /** HOME — sapaan, pencarian global, lanjutkan menulis, proyek terbaru, ringkasan, pintasan, status jujur. */
 class HomeFragment : Fragment() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_home, c, false)
@@ -67,32 +66,50 @@ class HomeFragment : Fragment() {
         content.visibility = View.VISIBLE
         stateBox.removeAllViews()
 
-        // Lanjutkan menulis — bab terakhir yang berisi naskah
-        val ch = world.recentChapters(series.first().id).firstOrNull()
-            ?: world.chapters.first { it.kind == ChKind.BAB }
-        val vol = world.volume(ch.volId)!!
-        val sr = world.seriesById(vol.seriesId)!!
-        v.findViewById<com.novera.app.util.CoverArt>(R.id.coverContinue).apply {
-            variant = sr.cover; title = vol.title
-        }
-        v.findViewById<TextView>(R.id.tvContinueSeries).text =
-            "${sr.title.uppercase()} · VOLUME ${vol.no.toString().padStart(2, '0')}"
-        v.findViewById<TextView>(R.id.tvContinueChapter).text =
-            "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
-        v.findViewById<TextView>(R.id.tvContinueMeta).text =
-            "${Ext.fmt(ch.words)} kata · ${Ext.statusLabel(ch.status)}"
-        v.findViewById<android.widget.ProgressBar>(R.id.pbContinue).progress =
-            (ch.words * 100 / 2500).coerceAtMost(100)
-        v.findViewById<View>(R.id.cardContinue).setOnClickListener {
-            Ext.go(requireContext(), EditorActivity::class.java, "cid" to ch.id)
-        }
-        v.findViewById<View>(R.id.btnContinue).setOnClickListener {
-            Ext.go(requireContext(), EditorActivity::class.java, "cid" to ch.id)
+        // Lanjutkan menulis — hanya Bab milik Series ini; tidak ada `first()`/`!!` yang bisa crash.
+        val sid = series.first().id
+        val ch = world.continueChapter(sid)
+        val vol = ch?.let { world.volume(it.volId) }
+        val sr = vol?.let { world.seriesById(it.seriesId) }
+        val cover = v.findViewById<com.novera.app.util.CoverArt>(R.id.coverContinue)
+        val tvSeries = v.findViewById<TextView>(R.id.tvContinueSeries)
+        val tvChapter = v.findViewById<TextView>(R.id.tvContinueChapter)
+        val tvMeta = v.findViewById<TextView>(R.id.tvContinueMeta)
+        val btnContinue = v.findViewById<TextView>(R.id.btnContinue)
+        val progress = v.findViewById<android.widget.ProgressBar>(R.id.pbContinue)
+        val cardContinue = v.findViewById<View>(R.id.cardContinue)
+        if (ch != null && vol != null && sr != null) {
+            cover.apply { variant = sr.cover; title = vol.title }
+            tvSeries.text = "${sr.title.uppercase()} · VOLUME ${vol.no.toString().padStart(2, '0')}"
+            tvChapter.text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
+            tvMeta.text = "${Ext.fmt(ch.words)} kata · ${Ext.statusLabel(ch.status)}"
+            progress.progress = (ch.words * 100 / 2500).coerceAtMost(100)
+            btnContinue.text = "Lanjut menulis"
+            cardContinue.setOnClickListener {
+                Ext.go(requireContext(), EditorActivity::class.java, "cid" to ch.id)
+            }
+            btnContinue.setOnClickListener {
+                Ext.go(requireContext(), EditorActivity::class.java, "cid" to ch.id)
+            }
+        } else {
+            // Data valid tetapi belum ada Bab: tampilkan keadaan jujur, bukan crash.
+            cover.apply { variant = series.first().cover; title = series.first().title }
+            tvSeries.text = series.first().title.uppercase()
+            tvChapter.text = "Belum ada Bab"
+            tvMeta.text = "Tambahkan Bab pertama untuk mulai menulis"
+            progress.progress = 0
+            btnContinue.text = "Buka Series"
+            cardContinue.setOnClickListener {
+                Ext.go(requireContext(), SeriesActivity::class.java, "sid" to sid, "tab" to "structure")
+            }
+            btnContinue.setOnClickListener {
+                Ext.go(requireContext(), SeriesActivity::class.java, "sid" to sid, "tab" to "structure")
+            }
         }
 
         v.findViewById<TextView>(R.id.statSeries).text = Ext.fmt(series.size)
-        v.findViewById<TextView>(R.id.statDocs).text = Ext.fmt(world.docsOf(series.first().id).size)
-        v.findViewById<TextView>(R.id.statWords).text = world.wordSummary(series.first().id)
+        v.findViewById<TextView>(R.id.statDocs).text = Ext.fmt(world.docsOf(sid).size)
+        v.findViewById<TextView>(R.id.statWords).text = world.wordSummary(sid)
 
         val rv = v.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.rvRecent)
         rv.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)

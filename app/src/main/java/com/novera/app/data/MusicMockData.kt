@@ -22,7 +22,8 @@ data class MusicTrack(
     var favorite: Boolean = false,
     val missingMeta: Boolean = false, // judul berasal dari nama file, artis tidak diketahui
     val unsupported: Boolean = false, // format tidak didapat diputar (keadaan demo)
-    val path: String? = null,          // r1.5: lokasi file asli (MediaStore DATA); null = konten demo
+    val path: String? = null,          // r1.5: lokasi file asli (MediaStore DATA, cadangan saja)
+    val contentUri: String? = null,    // M3: content://media/external/audio/media/<id> — jalur utama playback lokal
     val streamUrl: String? = null,     // r1.8: URL streaming internet (preview iTunes); null = lagu lokal
     val netArtUrl: String? = null,     // r1.8: URL artwork internet (300x300, cache MusicNet)
     val netArtist: String? = null,     // r1.8: nama artis internet (di luar MusicMockData.artists)
@@ -64,10 +65,18 @@ object MusicMockData {
     // Urutan terakhir diputar (paling atas = terbaru). Tidak ada angka palsu bila kosong.
     val recentOrder = mutableListOf<String>()
 
-    // Konteks Writing Ambience terakhir
-    var lastWritingTrackId: String? = null
-    var lastWritingPlaylistId: String? = null
-    var defaultWritingPlaylistId: String? = null
+    // Konteks Writing Ambience terakhir (persisten lewat DataStore)
+    var lastWritingTrackId: String?
+        get() = com.novera.app.util.MusicPrefs.lastWritingTrackId
+        set(value) = com.novera.app.util.MusicPrefs.setLastWritingTrack(value)
+
+    var lastWritingPlaylistId: String?
+        get() = com.novera.app.util.MusicPrefs.lastWritingPlaylistId
+        set(value) = com.novera.app.util.MusicPrefs.setLastWritingPlaylist(value)
+
+    var defaultWritingPlaylistId: String?
+        get() = com.novera.app.util.MusicPrefs.defaultWritingPlaylistId
+        set(value) = com.novera.app.util.MusicPrefs.setDefaultWritingPlaylist(value)
 
     init { loadDemoData() }
 
@@ -120,22 +129,65 @@ object MusicMockData {
         defaultWritingPlaylistId = "mpl1"
     }
 
-    // Preferensi Music Settings (in-memory prototype)
-    var prefResume = true
-    var prefAutoplay = false          // default OFF
-    var prefShuffleDefault = false
-    var prefRepeatIdx = 0             // 0=Mati, 1=Ulangi semua, 2=Ulangi satu
-    var prefRememberQueue = true
-    var prefStopOnExit = false        // default OFF: background playback tetap mungkin
-    var prefMediaNotification = true
-    var prefLockScreen = true
-    var prefHeadset = true
-    var prefRestoreWriting = true
-    var prefStopMusicOnSessionEnd = false
+    // ---------- Preferensi Music Settings (M3: persisten lewat DataStore) ----------
+    // Semua properti di bawah adalah tampilan dari `MusicPrefs` (MusicSettingsRepository).
+    // Menulis properti = menulis DataStore; nilai bertahan setelah force-stop/restart.
+    var prefResume: Boolean
+        get() = com.novera.app.util.MusicPrefs.resume
+        set(value) = com.novera.app.util.MusicPrefs.setResume(value)
+
+    var prefAutoplay: Boolean
+        get() = com.novera.app.util.MusicPrefs.autoplay
+        set(value) = com.novera.app.util.MusicPrefs.setAutoplay(value)
+
+    var prefShuffleDefault: Boolean
+        get() = com.novera.app.util.MusicPrefs.shuffleDefault
+        set(value) = com.novera.app.util.MusicPrefs.setShuffleDefault(value)
+
+    var prefRepeatIdx: Int
+        get() = com.novera.app.util.MusicPrefs.repeatMode
+        set(value) = com.novera.app.util.MusicPrefs.setRepeatMode(value)
+
+    var prefRememberQueue: Boolean
+        get() = com.novera.app.util.MusicPrefs.rememberQueue
+        set(value) = com.novera.app.util.MusicPrefs.setRememberQueue(value)
+
+    var prefStopOnExit: Boolean
+        get() = com.novera.app.util.MusicPrefs.stopOnExit
+        set(value) = com.novera.app.util.MusicPrefs.setStopOnExit(value)
+
+    var prefMediaNotification: Boolean
+        get() = com.novera.app.util.MusicPrefs.mediaNotification
+        set(value) = com.novera.app.util.MusicPrefs.setMediaNotification(value)
+
+    var prefLockScreen: Boolean
+        get() = com.novera.app.util.MusicPrefs.lockScreen
+        set(value) = com.novera.app.util.MusicPrefs.setLockScreen(value)
+
+    var prefHeadset: Boolean
+        get() = com.novera.app.util.MusicPrefs.headset
+        set(value) = com.novera.app.util.MusicPrefs.setHeadset(value)
+
+    var prefRestoreWriting: Boolean
+        get() = com.novera.app.util.MusicPrefs.restoreWriting
+        set(value) = com.novera.app.util.MusicPrefs.setRestoreWriting(value)
+
+    var prefStopMusicOnSessionEnd: Boolean
+        get() = com.novera.app.util.MusicPrefs.stopMusicOnSessionEnd
+        set(value) = com.novera.app.util.MusicPrefs.setStopMusicOnSessionEnd(value)
+
     // Bar dinamis & lirik berjalan (overlay atas-tengah) — r1.6
-    var prefDynamicBar = false
-    var prefWritingSessionMin = 25
-    val excludedFolders = mutableListOf<String>() // demo: kosong
+    var prefDynamicBar: Boolean
+        get() = com.novera.app.util.MusicPrefs.dynamicBar
+        set(value) = com.novera.app.util.MusicPrefs.setDynamicBar(value)
+
+    var prefWritingSessionMin: Int
+        get() = com.novera.app.util.MusicPrefs.writingSessionMinutes
+        set(value) = com.novera.app.util.MusicPrefs.setWritingSessionMinutes(value)
+
+    val excludedFolders: List<String> get() = com.novera.app.util.MusicPrefs.excludedFolders
+
+    fun addExcludedFolder(path: String) = com.novera.app.util.MusicPrefs.addExcludedFolder(path)
 
     // ---------- helpers ----------
     fun track(id: String): MusicTrack? = tracks.find { it.id == id }

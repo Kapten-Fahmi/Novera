@@ -9,6 +9,7 @@ import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicPlaylist
 import com.novera.app.util.Ext
+import com.novera.app.util.safeIdOrNull
 
 /** J. CREATE / EDIT PLAYLIST — nama wajib, deskripsi opsional, cover gaya (unggah nyata menyusul). */
 class MusicPlaylistEditActivity : AppCompatActivity() {
@@ -19,7 +20,7 @@ class MusicPlaylistEditActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_playlist_edit)
-        pid = intent.getStringExtra("pid")
+        pid = intent.safeIdOrNull("pid")
         val etName = findViewById<EditText>(R.id.etName)
         val etDesc = findViewById<EditText>(R.id.etDesc)
         val tvTitle = findViewById<TextView>(R.id.tvTitle)
@@ -51,13 +52,14 @@ class MusicPlaylistEditActivity : AppCompatActivity() {
             if (pid != null) {
                 MusicMockData.playlist(pid!!)?.let { pl ->
                     pl.name = name; pl.desc = desc
+                    // M5: perubahan nama/deskripsi ditulis ke Room.
+                    com.novera.app.util.MusicUserStore.updatePlaylist(pl)
                 }
-                Ext.demoToast(this, getString(R.string.music_act_save) + " (demo)")
+                Ext.demoToast(this, getString(R.string.music_pl_saved))
             } else {
-                val id = MusicMockData.nextPlaylistId()
-                MusicMockData.playlists.add(MusicPlaylist(id, name, desc,
-                    getString(R.string.music_pl_updated_today), mutableListOf()))
-                Ext.demoToast(this, getString(R.string.music_pl_create) + " (demo)")
+                com.novera.app.util.MusicUserStore.createPlaylist(
+                    name, desc, getString(R.string.music_pl_updated_today))
+                Ext.demoToast(this, getString(R.string.music_pl_created))
             }
             finish()
         }

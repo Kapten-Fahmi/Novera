@@ -10,31 +10,34 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.ChapterAdapter
 import com.novera.app.ui.characters.CharacterProfileActivity
 import com.novera.app.ui.editor.EditorActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** ARC DETAIL — field detail Arc, karakter & lokasi terlibat, daftar Bab, tambah Bab (ada/baru). */
 class ArcActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var aid = "a1"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_arc)
-        aid = intent.getStringExtra("aid") ?: "a1"
+        aid = intent.safeId("aid", "a1")
         val a = world.arc(aid) ?: run { finish(); return }
-        val se = world.season(a.seasonId)!!
-        val v = world.volume(se.volId)!!
+        val se = world.season(a.seasonId)
+        val v = se?.let { world.volume(it.volId) } ?: a.volumeId?.let { world.volume(it) }
+        if (v == null) { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<TextView>(R.id.tvTopTitle).text = "Arc ${a.no.toString().padStart(2, '0')} — ${a.title}"
-        findViewById<TextView>(R.id.tvTopSub).text = "${v.title} / Season ${se.no.toString().padStart(2, '0')}"
+        findViewById<TextView>(R.id.tvTopSub).text = if (se != null)
+            "${v.title} / Season ${se.no.toString().padStart(2, '0')}" else v.title
         Ext.setBadge(findViewById(R.id.badge), a.status)
         findViewById<TextView>(R.id.tvNo).text = "Arc ${a.no.toString().padStart(2, '0')}"
         findViewById<TextView>(R.id.tvSummary).text = a.summary.ifBlank { "— belum ada ringkasan —" }
@@ -130,6 +133,7 @@ class ArcActivity : AppCompatActivity() {
             } else {
                 val ch = loose[which - 1]
                 ch.arcId = aid
+                world.update(ch)
                 Ext.demoToast(this, "Bab dipindahkan ke Arc")
                 renderChapters(vid)
             }
@@ -153,6 +157,7 @@ class ArcActivity : AppCompatActivity() {
                 world.arc(aid)?.let { a ->
                     if (values[0].isNotBlank()) a.title = values[0]
                     a.goal = values[1]; a.period = values[2]
+                    world.update(a)
                 }
                 Ext.demoToast(this, "Arc diperbarui")
                 recreate()
@@ -161,7 +166,9 @@ class ArcActivity : AppCompatActivity() {
         pm.menu.add("Hapus Arc…").setOnMenuItemClickListener {
             Dialogs.confirm(this, "Hapus Arc?",
                 "Arc \u201c$title\u201d akan dihapus sebagai pengelompokan. Bab di dalamnya TIDAK ikut terhapus — mereka berpindah ke daftar \u201cBab tanpa Arc\u201d.") {
-                Ext.demoToast(this, "Arc dihapus (demo) — Bab aman"); finish()
+                world.deleteArc(aid)
+                Ext.demoToast(this, "Arc dihapus — Bab aman")
+                finish()
             }; true
         }
         pm.show()

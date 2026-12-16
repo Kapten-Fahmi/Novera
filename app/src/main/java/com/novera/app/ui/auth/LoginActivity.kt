@@ -64,11 +64,11 @@ class LoginActivity : AppCompatActivity() {
     private fun renderMode() {
         nameField.visibility = if (signup) View.VISIBLE else View.GONE
         findViewById<View>(R.id.btnForgot).visibility = if (signup) View.GONE else View.VISIBLE
-        tvTitle.text = if (signup) "Buat akun baru" else "Selamat datang kembali"
-        tvSubtitle.text = if (signup) "Satu akun untuk semua dunia ceritamu." else "Masuk untuk melanjutkan menulis."
-        btnSubmit.text = if (signup) "Buat akun" else getString(R.string.btn_masuk)
+        tvTitle.text = getString(if (signup) R.string.login_title_signup else R.string.login_title_login)
+        tvSubtitle.text = getString(if (signup) R.string.login_sub_signup else R.string.login_sub_login)
+        btnSubmit.text = getString(if (signup) R.string.login_btn_signup else R.string.btn_masuk)
         findViewById<TextView>(R.id.btnSwitchMode).text =
-            if (signup) "Sudah punya akun?  Masuk" else "Belum punya akun?  Buat akun"
+            getString(if (signup) R.string.login_switch_to_login else R.string.login_switch_to_signup)
         errEmail.visibility = View.GONE; errPw.visibility = View.GONE
     }
 
@@ -80,23 +80,23 @@ class LoginActivity : AppCompatActivity() {
         val pw = etPw.text.toString()
         var ok = true
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            errEmail.text = "Format email tidak valid"
+            errEmail.text = getString(R.string.login_err_email)
             errEmail.visibility = View.VISIBLE
             etEmail.setBackgroundResource(R.drawable.bg_input_error); ok = false
         }
         if (pw.length < 8) {
-            errPw.text = "Kata sandi minimal 8 karakter"
+            errPw.text = getString(R.string.login_err_pw)
             errPw.visibility = View.VISIBLE
             etPw.setBackgroundResource(R.drawable.bg_input_error); ok = false
         }
         if (!ok) return
         busy = true
         btnSubmit.isEnabled = false
-        btnSubmit.text = "Memproses…"
+        btnSubmit.text = getString(R.string.login_processing)
         btnSubmit.postDelayed({
             busy = false
             btnSubmit.isEnabled = true
-            btnSubmit.text = if (signup) "Buat akun" else getString(R.string.btn_masuk)
+            btnSubmit.text = getString(if (signup) R.string.login_btn_signup else R.string.btn_masuk)
             ConsentActivity.start(this)
         }, 900)
     }

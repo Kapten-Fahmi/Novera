@@ -74,7 +74,7 @@ object Dialogs {
     }
 
     /** Pindahkan Bab ke Arc lain — alternatif drag-and-drop (lebih nyaman di HP). */
-    fun moveChapter(ctx: android.content.Context, world: World, currentArc: String?, onMoved: (String?) -> Unit) {
+    fun moveChapter(ctx: android.content.Context, world: com.novera.app.data.NovelStore, currentArc: String?, onMoved: (String?) -> Unit) {
         val d = ctx.resources.displayMetrics.density
         val arcs = world.seasons.flatMap { world.arcsOf(it.id) }
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * d).toInt(), (8 * d).toInt(), (20 * d).toInt(), 0) }

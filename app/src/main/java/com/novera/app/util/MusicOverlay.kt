@@ -23,10 +23,14 @@ import com.novera.app.ui.music.MusicNowPlayingActivity
  */
 object MusicOverlay : Application.ActivityLifecycleCallbacks {
 
-    private var bar: MusicDynamicBarView? = null
+    private var barRef: java.lang.ref.WeakReference<MusicDynamicBarView>? = null
+
+    private val bar: MusicDynamicBarView? get() = barRef?.get()
 
     private fun attach(activity: Activity) {
         detach()
+        // M5: saklar "Bar dinamis" OFF = tidak ada view yang dipasang sama sekali.
+        if (!com.novera.app.data.MusicMockData.prefDynamicBar) return
         if (activity is MusicNowPlayingActivity || activity is MusicLyricsActivity) return
         // r1.7.3: ditempel ke decorView (KOORDINAT WINDOW). Sebelumnya ke android.R.id.content:
         // pada activity non-edge-to-edge konten sudah bergeser di bawah status bar, sehingga
@@ -44,13 +48,14 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
             leftMargin = (16 * d).toInt()
             rightMargin = (16 * d).toInt()
         })
-        bar = b
+        barRef = java.lang.ref.WeakReference(b)
     }
 
     private fun detach() {
         val b = bar ?: return
         (b.parent as? ViewGroup)?.removeView(b)
-        bar = null
+        b.setOnClickListener(null)
+        barRef = null
     }
 
     /** r1.7.2/r1.7.3: inset status bar dari rootWindowInsets (akurat di semua perangkat,
@@ -61,13 +66,13 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
         var h = 0
         try {
             h = activity.window.decorView.rootWindowInsets?.systemWindowInsetTop ?: 0
-        } catch (t: Throwable) {
+        } catch (e: IllegalStateException) {
             /* decorView belum terpasang — pakai fallback */
         }
         if (h <= 0) try {
             val id = activity.resources.getIdentifier("status_bar_height", "dimen", "android")
             if (id > 0) h = activity.resources.getDimensionPixelSize(id)
-        } catch (t: Throwable) {
+        } catch (e: android.content.res.Resources.NotFoundException) {
             /* tetap 0 — pil menempel atas (perangkat tanpa inset) */
         }
         return h

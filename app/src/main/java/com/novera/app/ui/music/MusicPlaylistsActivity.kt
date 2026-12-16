@@ -75,9 +75,9 @@ class MusicPlaylistsActivity : AppCompatActivity() {
                     .setMessage(getString(R.string.music_pl_delete_body, pl.name))
                     .setNegativeButton(R.string.music_act_cancel, null)
                     .setPositiveButton(R.string.music_act_delete) { _, _ ->
-                        MusicMockData.playlists.remove(pl)
+                        com.novera.app.util.MusicUserStore.deletePlaylist(pl.id)
                         if (MusicMockData.lastWritingPlaylistId == pl.id) MusicMockData.lastWritingPlaylistId = null
-                        Ext.demoToast(this, getString(R.string.music_act_delete) + " (demo)")
+                        Ext.demoToast(this, getString(R.string.music_pl_deleted))
                         render()
                     }
                     .show()

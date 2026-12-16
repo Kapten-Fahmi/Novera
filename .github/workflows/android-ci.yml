@@ -3,7 +3,7 @@ name: Android CI — Build APK
 # Root repository = isi folder proyek ini (settings.gradle.kts, app/, .github/ di root).
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, 'engineering/**' ]
   pull_request:
   workflow_dispatch:
 
@@ -33,6 +33,18 @@ jobs:
             python3 "tools/$t.py" . || echo "::warning title=Preflight $t::ada temuan - lihat log langkah ini"
             echo "::endgroup::"
           done
+
+      # BLOCKING: kebijakan data M1. Gagal bila ada fallback destruktif, exportSchema mati,
+      # atau Auto Backup OS dinyalakan kembali tanpa aturan eksplisit.
+      - name: Guard kebijakan data (Room & backup)
+        shell: bash
+        run: python3 tools/check_room_safety.py .
+
+      # BLOCKING: FAB/BottomSheet inline (referensi R6), 20 layar Music, dan batas M1
+      # (belum ada wiring repository di UI) dijaga agar tidak berubah diam-diam.
+      - name: Guard kontrak UI (FAB & Music)
+        shell: bash
+        run: python3 tools/check_ui_contract.py .
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -84,9 +96,9 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
 
-      # Informatif (continue-on-error): memastikan kode tes UI (androidTest) terkompilasi. Tes UI dijalankan lewat workflow manual.
-      - name: Kompilasi UI test (informatif)
-        continue-on-error: true
+      # Blocking: kode tes UI/Room instrumentasi wajib tetap dapat dikompilasi.
+      # Eksekusinya di emulator tetap lewat workflow manual (API 33).
+      - name: Kompilasi UI test (androidTest)
         shell: bash
         run: |
           set -o pipefail
@@ -121,4 +133,5 @@ jobs:
             androidtest-compile.log
             app/build/reports/**
             app/build/test-results/**
+            app/schemas/**
           if-no-files-found: ignore

@@ -59,7 +59,9 @@
             android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
     </LinearLayout>
 
-    <ProgressBar android:id="@+id/netProgress" android:layout_width="28dp" android:layout_height="28dp"
+    <!-- Loader tunggal Novera (∞), bukan spinner lingkaran standar. -->
+    <com.novera.app.ui.widget.NoveraInfinityLoaderView android:id="@+id/netProgress"
+        android:layout_width="32dp" android:layout_height="32dp"
         android:layout_gravity="center_horizontal" android:layout_marginTop="26dp"
         android:visibility="gone"/>
 

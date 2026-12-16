@@ -42,16 +42,22 @@
             android:layout_marginLeft="6dp"/>
     </LinearLayout>
 
-    <FrameLayout android:id="@+id/libBody" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:paddingTop="10dp" android:paddingLeft="20dp" android:paddingRight="20dp">
+    <!-- Pull-to-refresh khas Novera: tarik ke bawah -> garis ∞ tergambar progresif;
+         lepas -> overlay loader ∞ di tengah layar sampai data NovelStore selesai dimuat. -->
+    <com.novera.app.ui.widget.InfinityRefreshLayout android:id="@+id/libRefresh"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 
-        <!-- rvLibrary = anak PERMANEN selama siklus hidup view; JANGAN dilepas/ditambah ulang dari kode. -->
-        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvLibrary"
-            android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="none"/>
+        <FrameLayout android:id="@+id/libBody" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:paddingTop="10dp" android:paddingLeft="20dp" android:paddingRight="20dp">
 
-        <!-- Wadah KHUSUS keadaan loading / error / kosong. States.show() hanya boleh dipanggil pada wadah ini,
-             tidak pernah pada libBody (yang memuat rvLibrary). -->
-        <FrameLayout android:id="@+id/libStateContainer"
-            android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"/>
-    </FrameLayout>
+            <!-- rvLibrary = anak PERMANEN selama siklus hidup view; JANGAN dilepas/ditambah ulang dari kode. -->
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvLibrary"
+                android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="none"/>
+
+            <!-- Wadah KHUSUS keadaan loading / error / kosong. States.show() hanya boleh dipanggil pada wadah ini,
+                 tidak pernah pada libBody (yang memuat rvLibrary). -->
+            <FrameLayout android:id="@+id/libStateContainer"
+                android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"/>
+        </FrameLayout>
+    </com.novera.app.ui.widget.InfinityRefreshLayout>
 </LinearLayout>

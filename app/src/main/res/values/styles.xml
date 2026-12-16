@@ -37,10 +37,14 @@
     <style name="TextAppearance.Novera" parent=""/>
     <style name="Widget.Novera" parent=""/>
 
-    <style name="Theme.Novera.Splash" parent="Theme.Novera">
-        <item name="android:windowBackground">@drawable/bg_splash</item>
-        <item name="android:statusBarColor">@color/bg_deep</item>
-        <item name="android:navigationBarColor">@color/bg_deep</item>
+    <!-- SPLASH: AndroidX SplashScreen API. Ikon sistem memakai master artwork resmi,
+         lalu postSplashScreenTheme meneruskan ke tema aplikasi (dipasang oleh
+         installSplashScreen() SEBELUM super.onCreate). -->
+    <style name="Theme.Novera.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">600</item>
+        <item name="postSplashScreenTheme">@style/Theme.Novera</item>
     </style>
     <style name="ThemeOverlay.Novera.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/surface</item>

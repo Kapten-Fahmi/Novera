@@ -30,7 +30,13 @@
     <TextView android:id="@+id/trackActionsSub" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingLeft="20dp" android:paddingRight="20dp" android:layout_marginTop="2dp"
         android:textSize="11.5sp" android:textColor="@color/text_tertiary" android:maxLines="1" android:ellipsize="end"/>
-    <LinearLayout android:id="@+id/rowPlay" android:layout_width="match_parent" android:layout_height="52dp"
+        <TextView android:id="@+id/missingHint"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/music_file_missing"
+        android:textSize="11.5sp" android:textColor="@color/error"
+        android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="6dp"
+        android:visibility="gone" />
+<LinearLayout android:id="@+id/rowPlay" android:layout_width="match_parent" android:layout_height="52dp"
         android:orientation="horizontal" android:gravity="center_vertical"
         android:background="?selectableItemBackground" android:paddingLeft="20dp" android:paddingRight="16dp">
         <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/music_play"

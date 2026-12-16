@@ -57,7 +57,9 @@ object MusicLyrics {
             return
         }
         exec.execute {
-            val d = try { readFor(track) } catch (t: Throwable) { null }
+            val d = try { readFor(track) } catch (e: java.io.IOException) { null }
+                catch (e: SecurityException) { null }
+                catch (e: IllegalStateException) { null }
             synchronized(lock) { cache[track.id] = d }
             main.post { cb(d) }
         }
@@ -289,48 +291,8 @@ object MusicLyrics {
         return null
     }
 
-    // ---------- M4A/MP4: atom moov/udta/meta/ilst/©lyr/data ----------
-    private fun readM4aLyrics(f: File): String? {
-        if (f.length() > 80L * 1024L * 1024L) return null
-        val all = f.readBytes()
-        return walkM4a(all, 0, all.size, 0)
-    }
-
-    /** depth 0..3: moov -> udta -> meta/ilst -> ©lyr. */
-    private fun walkM4a(buf: ByteArray, start: Int, end: Int, depth: Int): String? {
-        if (depth > 4) return null
-        var i = start
-        while (i + 8 <= end) {
-            val sz = be32(buf, i).toLong() and 0xFFFFFFFFL
-            if (sz < 8L) break
-            val typ = String(buf, i + 4, 4, Charsets.ISO_8859_1)
-            val next = i + sz.toInt()
-            if (next > end || next <= i) break
-            if (typ == "\u00A9lyr") {
-                val payload = findM4aData(buf, i + 8, next)
-                if (payload != null) return String(buf, payload.first, payload.second, Charsets.UTF_8).trim()
-            } else if (typ == "moov" || typ == "udta" || typ == "ilst" || typ == "meta") {
-                val childStart = i + 8 + (if (typ == "meta") 4 else 0)
-                walkM4a(buf, childStart, next, depth + 1)?.let { return it }
-            }
-            i = next
-        }
-        return null
-    }
-
-    private fun findM4aData(buf: ByteArray, start: Int, end: Int): Pair<Int, Int>? {
-        var i = start
-        while (i + 8 <= end) {
-            val sz = be32(buf, i).toLong() and 0xFFFFFFFFL
-            if (sz < 8L) break
-            val typ = String(buf, i + 4, 4, Charsets.ISO_8859_1)
-            val next = i + sz.toInt()
-            if (next > end || next <= i) break
-            if (typ == "data" && sz >= 16L) return Pair(i + 16, sz.toInt() - 16)
-            i = next
-        }
-        return null
-    }
+    // ---------- M4A/MP4: atom ©lyr (M5: streaming, bukan readBytes) ----------
+    private fun readM4aLyrics(f: File): String? = M4aAtoms.readLyrics(f)
 
     // ---------- util ----------
     private fun readHead(f: File, capL: Long): ByteArray? {

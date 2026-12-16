@@ -14,6 +14,7 @@ import com.novera.app.util.Ext
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** H. FOLDER DETAIL — daftar audio dalam folder; folder kosong punya empty state. */
 class MusicFolderDetailActivity : AppCompatActivity() {
@@ -23,7 +24,7 @@ class MusicFolderDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_folder_detail)
-        fid = intent.getStringExtra("fid") ?: "mf1"
+        fid = intent.safeId("fid", "mf1")
         val folder = MusicMockData.folder(fid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }

@@ -19,14 +19,20 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.novera.app.R
 import com.novera.app.data.ChKind
 import com.novera.app.data.Flags
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
+import com.novera.app.util.StoryAutosave
 import com.novera.app.util.chapterLabel
+import kotlinx.coroutines.launch
+import com.novera.app.util.safeId
 
 /**
  * NOVEL EDITOR — layar inti. Tenang, luas, fokus menulis.
@@ -34,10 +40,12 @@ import com.novera.app.util.chapterLabel
  */
 class EditorActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
-    private var cid = "c2"
+    private val world get() = NovelStore
+    private var cid = ""
     private var dirty = false
     private val handler = Handler(Looper.getMainLooper())
+    /** Autosave serial + debounce + versi per bab (M2). */
+    private lateinit var autosave: StoryAutosave
     private var paper = "dark"   // dark | sepia | light
     private var focus = false
     private var spacingIdx = "2"
@@ -45,11 +53,13 @@ class EditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_editor)
-        cid = intent.getStringExtra("cid") ?: "c2"
+        cid = intent.safeId("cid", "")
         val ch = world.chapter(cid) ?: run { finish(); return }
-        val vol = world.volume(ch.volId)!!
-        val season = ch.seasonId?.let { world.season(it) }
-        val arc = ch.arcId?.let { world.arc(it) }
+        autosave = StoryAutosave()
+        val vol = world.volume(ch.volId)
+        if (vol == null) { finish(); return }
+        val season = world.season(ch.seasonId)
+        val arc = world.arc(ch.arcId)
 
         findViewById<TextView>(R.id.tvEdTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
         findViewById<TextView>(R.id.tvChapterTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
@@ -62,21 +72,27 @@ class EditorActivity : AppCompatActivity() {
         val body = findViewById<EditText>(R.id.etBody)
         body.setText(ch.content)
 
-        // autosave simulasi
+        // Autosave NYATA: debounce → antrean serial → Room (bukan simulasi).
         body.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
+                val text = s?.toString() ?: ""
                 dirty = true
-                ch.content = s?.toString() ?: ""
-                val t = s?.toString()?.trim() ?: ""
-                ch.words = if (t.isEmpty()) 0 else t.split(Regex("\\s+")).size
+                ch.content = text
+                ch.words = NovelStore.countWords(text)
                 updateCounts()
-                setSaving()
-                handler.removeCallbacksAndMessages(SAVE_TOKEN)
-                handler.postDelayed({ setSaved() }, 1100)
+                autosave.schedule(cid, text)
             }
         })
+        body.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) flushNow()
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                autosave.status.collect { renderSaveStatus(it) }
+            }
+        }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { confirmExit() }
         findViewById<View>(R.id.musicBtnEditor).setOnClickListener { com.novera.app.ui.music.MusicSheets.editorPanel(this) }
@@ -120,16 +136,28 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun setSaved() {
-        if (Flags.offline) {
-            findViewById<View>(R.id.saveDot).setBackgroundResource(R.drawable.bg_dot_warning)
-            findViewById<TextView>(R.id.tvSave).text = getString(R.string.demo_offline)
-        } else {
-            findViewById<View>(R.id.saveDot).setBackgroundResource(R.drawable.bg_dot_success)
-            findViewById<TextView>(R.id.tvSave).text = getString(R.string.ed_saved)
+        findViewById<View>(R.id.saveDot).setBackgroundResource(R.drawable.bg_dot_success)
+        findViewById<TextView>(R.id.tvSave).text = getString(R.string.ed_saved)
+        findViewById<TextView>(R.id.tvSync).text = getString(R.string.ed_sync_local)
+    }
+
+    /** Status jujur dari antrean autosave. */
+    private fun renderSaveStatus(status: StoryAutosave.Status) {
+        when (status) {
+            StoryAutosave.Status.TYPING, StoryAutosave.Status.SAVING -> setSaving()
+            StoryAutosave.Status.SAVED -> setSaved()
+            StoryAutosave.Status.FAILED -> {
+                findViewById<View>(R.id.saveDot).setBackgroundResource(R.drawable.bg_dot_warning)
+                findViewById<TextView>(R.id.tvSave).text = getString(R.string.ed_save_failed)
+            }
+            StoryAutosave.Status.IDLE -> Unit
         }
-        findViewById<TextView>(R.id.tvSync).text =
-            if (Flags.offline) "Offline — perubahan disimpan lokal"
-            else getString(R.string.ed_sync_pending) + " (Demo)"
+    }
+
+    private fun flushNow() {
+        if (!::autosave.isInitialized || cid.isEmpty()) return
+        val body = findViewById<EditText>(R.id.etBody)
+        autosave.flush(cid, body.text.toString())
     }
 
     // ---------- format dasar (prototype; rich-text lengkap di tahap implementasi) ----------
@@ -169,7 +197,8 @@ class EditorActivity : AppCompatActivity() {
             body.setText(text.replaceFirst(q, r))
             findViewById<TextView>(R.id.tvFindCount).text = "$count hasil · 1 penggantian diterapkan"
         }
-        dirty = true; setSaving(); handler.postDelayed({ setSaved() }, 1100)
+        dirty = true
+        autosave.schedule(cid, body.text.toString())
     }
 
     // ---------- tipografi ----------
@@ -261,7 +290,7 @@ class EditorActivity : AppCompatActivity() {
 
     // ---------- menu lebih ----------
     private fun moreMenu() {
-        val ch = world.chapter(cid)!!
+        val ch = world.chapter(cid) ?: return
         val docs = world.orderedDocs(ch.volId)
         val idx = docs.indexOfFirst { it.id == cid }
         val sheet = BottomSheetDialog(this)
@@ -272,9 +301,10 @@ class EditorActivity : AppCompatActivity() {
         }
         box.addView(sheetGrab())
         box.addView(sheetTitle(chapterLabel(ch.no, ch.kind) + " — " + ch.title))
+        val volumeOfChapter = world.volume(ch.volId)
         box.addView(sheetInfo("Lokasi: " + listOfNotNull(
-            world.seriesById(world.volume(ch.volId)!!.seriesId)?.title,
-            "Vol ${world.volume(ch.volId)!!.no.toString().padStart(2, '0')}",
+            volumeOfChapter?.let { world.seriesById(it.seriesId)?.title },
+            volumeOfChapter?.let { "Vol ${it.no.toString().padStart(2, '0')}" },
             ch.seasonId?.let { "Season ${world.season(it)?.no}" },
             ch.arcId?.let { "Arc ${world.arc(it)?.no}" }
         ).joinToString(" / ")))
@@ -326,7 +356,12 @@ class EditorActivity : AppCompatActivity() {
             text = "Simpan catatan"; minHeight = dip(44); gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_primary)
             setTextColor(getColor(R.color.gold_ink)); textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setOnClickListener { ch.notes = et.text.toString(); sheet.dismiss(); Ext.demoToast(this@EditorActivity, "Catatan Bab tersimpan") }
+            setOnClickListener {
+                ch.notes = et.text.toString()
+                world.update(ch)
+                sheet.dismiss()
+                Ext.demoToast(this@EditorActivity, "Catatan Bab tersimpan")
+            }
         }
         box.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dip(14) })
         sheet.setContentView(box); sheet.show()
@@ -356,11 +391,26 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun confirmExit() {
+        flushNow()
         if (!dirty) { finish(); return }
         Dialogs.confirm(this, "Keluar dari editor?",
-            "Perubahan terakhir sudah tersimpan di perangkat (Demo) — " +
-                if (Flags.offline) "status offline: sinkronisasi menunggu koneksi." else "menunggu sinkronisasi cloud.",
+            "Perubahan terakhir SUDAH disimpan di perangkat (Room). Sinkronisasi cloud menyusul di milestone berikutnya.",
             "Keluar & simpan", danger = false) { finish() }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        flushNow()   // kehilangan fokus / pindah aplikasi
+    }
+
+    override fun onStop() {
+        super.onStop()
+        flushNow()   // navigasi keluar / layar tidak terlihat
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        flushNow()   // perubahan konfigurasi (rotasi)
+        super.onSaveInstanceState(outState)
     }
 
     // helper sheet
@@ -385,8 +435,7 @@ class EditorActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        if (::autosave.isInitialized) autosave.close()
         super.onDestroy()
     }
-
-    companion object { private val SAVE_TOKEN = Object() }
 }

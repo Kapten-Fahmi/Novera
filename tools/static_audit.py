@@ -786,17 +786,21 @@ for p in kt_files:
 # ------------------------------------------ 13/14. style & atribut XML ala AAPT2
 ANDROID_ATTR_OK = set("""
 allowBackup angle background centerColor checked clickable clipToPadding color colorBackground configChanges
+// audit pra-rilis: backup ketat + hanya HTTPS
+dataExtractionRules fullBackupContent usesCleartextTraffic networkSecurityConfig
 contentDescription dashGap dashWidth drawable drawableEnd drawablePadding drawableStart drawableTint elevation
 ellipsize endColor exported fillColor fillViewport focusable fontFamily foreground gravity height hint icon id
 imeOptions inputType insetBottom insetTop label layout_gravity layout_height layout_margin layout_marginBottom
 layout_marginEnd layout_marginLeft layout_marginRight layout_marginTop layout_weight layout_width letterSpacing
 lineHeight lineSpacingExtra max maxLines maxSdkVersion min minHeight minLines name navigationBarColor orientation padding thumb thumbOffset
-paddingBottom paddingLeft paddingRight paddingTop pathData progress progressDrawable radius roundIcon scaleX scaleY
+paddingBottom paddingLeft paddingRight paddingTop paddingStart paddingEnd pathData foregroundServiceType progress progressDrawable radius roundIcon scaleX scaleY
 screenOrientation scrollbars shape src startColor stateListAnimator state_checked state_focused state_selected
 statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl text textAllCaps textColor
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
 translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
 windowSoftInputMode alpha importantForAccessibility
+// gradien & tipografi splash (API 1+, terdokumentasi resmi)
+type centerX centerY gradientRadius scaleType includeFontPadding shadowColor shadowDx shadowDy shadowRadius rotation angle
 """.split())
 APP_ATTR_OK = set("""
 backgroundTint bottomSheetDialogTheme bottomSheetStyle buttonBarNegativeButtonStyle buttonBarPositiveButtonStyle
@@ -807,6 +811,9 @@ cornerSizeTopLeft cornerSizeTopRight elevation fontFamily itemActiveIndicatorSty
 labelVisibilityMode materialAlertDialogTheme menu shapeAppearance shapeAppearanceCornerLarge strokeColor
 strokeWidth tabBackground tabGravity tabIndicatorColor tabIndicatorHeight tabMode tabRippleColor
 tabSelectedTextColor tabTextAppearance tabTextColor thumbTint tint trackTint
+// AndroidX SplashScreen API (androidx.core:core-splashscreen 1.0.1)
+windowSplashScreenBackground windowSplashScreenAnimatedIcon windowSplashScreenAnimationDuration
+postSplashScreenTheme
 """.split())
 WRONG_ATTR = {
     "cornerTopLeftSize": "cornerSizeTopLeft", "cornerTopRightSize": "cornerSizeTopRight",
@@ -839,10 +846,10 @@ android:width android:height tabIndicatorHeight elevation contentPadding cardCor
 strokeWidth""".split())
 _COLOR = re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 COLOR_ATTR = set("android:color android:startColor android:endColor android:centerColor android:fillColor "
-                 "android:strokeColor android:textColor".split())
+                 "android:strokeColor android:textColor android:shadowColor".split())
 LIB_PARENT = ("Theme.Material", "ThemeOverlay.Material", "Widget.Material", "Widget.AppCompat",
               "TextAppearance.Material", "TextAppearance.AppCompat", "ShapeAppearance.Material", "android:",
-              "Theme.AppCompat", "ThemeOverlay.AppCompat")
+              "Theme.AppCompat", "ThemeOverlay.AppCompat", "Theme.SplashScreen")
 
 
 def check_attr(where, key, value):

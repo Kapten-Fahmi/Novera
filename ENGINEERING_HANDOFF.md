@@ -1,15 +1,53 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **11 Desember 2026 — Milestone 0, revisi 5 (setelah CI run #4 dan uji perangkat #2)**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **15 Desember 2026 — Milestone 1 (Data Foundation), branch `engineering/data-foundation-music-hardening`**.
 
 ## 1. Status milestone
 
 | M | Nama | Status |
 |---|---|---|
-| 0 | Repository audit & baseline build | **Revisi 5.** CI run #4: build + 3 tes unit + lint (0 error) **BERHASIL**; APK terpasang. Uji perangkat #2: Beranda, Series Overview/Structure **tampil** (perbaikan crash r4 terbukti); **Library crash saat dipakai** + UI detail World tidak sesuai desain → diperbaiki di revisi 5 (bagian 3C). Menunggu CI run #5 dan uji ulang di perangkat |
-| 1 | Data foundation (Room, repository, UUID, model Season/Arc) | Belum dimulai — tidak dimulai sebelum M0 lolos uji perangkat |
+| 0 | Repository audit & baseline build | **Selesai diaudit ulang** pada HEAD `df0e04b` (M0 revisi 16, 53 activity, 83 file Kotlin main). Laporan: `docs/AUDIT_BASELINE.md`. Build lokal tidak dapat dijalankan (tanpa Android SDK/wrapper); CI tetap validator. |
+| 1 | Data foundation (Room, repository, UUID, Season/Arc, Music user data, DataStore) | **Implementasi selesai di branch**; menunggu CI nyata setelah push. Skema v1, 18 tabel, repository/DAO, UUID, fallback Beranda aman, `allowBackup=false`, tes JVM + Room/DataStore. Lihat bagian 1A. |
 | 2–9 | Auth, CRUD, Editor, Karakter/World/Notes, File, Backup, Import/Export, QA | Belum dimulai |
+
+## 1A. Milestone 1 — Data Foundation (branch `engineering/data-foundation-music-hardening`)
+
+**Tujuan:** fondasi persistensi offline-first tanpa mengubah UI/desain, FAB, atau layar Music.
+
+### Yang ditambahkan
+
+- **Room 2.6.1 via KSP `1.9.24-1.0.20`** (cocok dengan Kotlin 1.9.24) + `exportSchema = true` ke `app/schemas`.
+- **Schema v1, 18 tabel:**
+  - Novel: `series`, `volume`, `season`, `arc`, `chapter` (dengan `contentFormatVersion`), `characters`, `character_appearance`, `volume_roster`, `world_entry`, `timeline_event`, `note`, `cross_reference`.
+  - Music user-data: `music_playlist`, `music_playlist_track`, `music_favorite`, `music_recent`, `music_queue_state`, `music_queue_item`.
+- **DAO + repository:** `SeriesDao`, `StructureDao`, `CharacterDao`, `WorldDao`, `NoteDao`, `CrossRefDao`, `MusicDao`; `NovelRepository`/`RoomNovelRepository`, `MusicUserDataRepository`/`RoomMusicUserDataRepository`.
+- **DataStore Preferences:** `MusicSettingsRepository` untuk seluruh `pref*` + `excludedFolders` + last/default writing IDs. Nilai divalidasi (`repeatMode` 0..2, sesi 1..240).
+- **Manual DI:** `AppContainer` lazy; `NoveraApp` hanya membuat container, tidak membuka DB di startup.
+- **Perbaikan bug:** `MockData.rosterOf(vid)` memfilter `volId`; `HomeFragment` memakai `World.continueChapter(sid)` yang null-safe dan tidak lagi `first()`/`!!`.
+
+### Data safety
+
+- `android:allowBackup="false"` — Auto Backup OS mati untuk melindungi naskah.
+- Tidak ada `fallbackToDestructiveMigration*`; dijaga `tools/check_room_safety.py` dan langkah **blocking** di CI.
+- `tools/check_ui_contract.py` (blocking) menjaga FAB/BottomSheet inline `MainActivity`, 20 layar Music, dan batas M1: UI belum mengimpor repository Room/DataStore.
+- UUID produksi lewat `Ids.newId()`; tidak ada ID berbasis jumlah baris di repository.
+- Hapus Season/Arc memakai `SET_NULL` (Chapter tetap ada); hapus roster tidak menghapus Character global; Notes bertahan saat Series dihapus (`seriesId` null).
+- `ownerId = "local"` sejak v1 untuk M2 tanpa migrasi ulang.
+
+### Tes
+
+- JVM: `StringListCodecTest` (5), `MusicSettingsTest` (3), `WorldLogicTest` (5), `IdsTest` (3).
+- Room in-memory (Robolectric, ikut `testDebugUnitTest` CI): `NoveraDatabaseTest` (8), `MusicUserDataRepositoryTest` (4).
+- DataStore (Robolectric): `MusicSettingsRepositoryTest` (3).
+- Instrumentasi lama `LibraryFlowTest` (4) tetap dikompilasi; eksekusi lewat workflow emulator manual.
+
+### Batas yang disengaja
+
+- UI lama **belum** di-wire ke repository; wiring Series/Volume/Chapter/Character/World/Notes adalah M3+.
+- Layar Music **belum** di-wire ke DataStore/Room; wiring adalah M3-Music sesuai keputusan owner.
+- Belum ada auto-seed demo ke database produksi. `MockData` tetap demo/preview.
+- Build lokal tidak dijalankan (tidak ada Android SDK/wrapper); hasil nyata akan dicatat dari CI setelah push.
 
 ## 2. Riwayat CI
 
@@ -159,7 +197,7 @@ Batas: tidak memeriksa tipe/overload/nullability penuh, API Android/Material, ma
 | model | `Arc.seasonId` non-null padahal `Volume.useSeason` opsional | Milestone 1 |
 
 Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas editor) → token (M3/M4); ±198 `android:text` literal →
-`strings.xml`; `android:allowBackup="true"` → putuskan di M7; `NoteEditActivity` tidak menyimpan ulang status pin (demo) → M5;
+`strings.xml`; ~~`android:allowBackup="true"` → putuskan di M7~~ **diputuskan di M1: `false`**; `NoteEditActivity` tidak menyimpan ulang status pin (demo) → M5;
 `android:min` pada SeekBar butuh API 26 (minSdk 24) → lint warning.
 
 ## 8. Keputusan arsitektur (M0)
@@ -169,7 +207,7 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
   `android-ci.yml` memakai `./gradlew` bila lengkap, selain itu Gradle 8.7 dari `setup-gradle` dengan peringatan.
 - **CI:** preflight informatif → JDK 17 → SDK platform 34 → `clean testDebugUnitTest assembleDebug --continue` → unggah APK (selalu) → `lintDebug` → unggah log (selalu).
 - **Tidak diubah:** `applicationId`, `compileSdk/targetSdk 34`, `minSdk 24`, `versionCode 1`, `versionName 0.9.0-demo`, AGP 8.5.2, Gradle 8.7, Kotlin 1.9.24, Material 1.12.0.
-- **Dependensi:** tanpa dependensi runtime baru; `testImplementation junit:junit:4.13.2`.
+- **Dependensi (diperbarui M1):** Room 2.6.1 (runtime/ktx/compiler via KSP `1.9.24-1.0.20`), DataStore Preferences 1.1.1; tes JVM memakai `org.robolectric:robolectric:4.12.2` + `androidx.test:core:1.5.0`; `androidTest` memakai `androidx.room:room-testing:2.6.1`.
 
 ## 9. Tindakan manual pemilik proyek
 
@@ -183,12 +221,12 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 
 | Bagian | Isi |
 |---|---|
-| Kotlin (main) | 50 file, ±5.5 rb baris |
-| Resource | 55 layout · 120 drawable · 1 menu · 2 mipmap · 2 color selector · values (6) + values-night (2) + values-v28 (1) |
-| Manifest | 33 `<activity>`, 0 permission; hanya `SplashActivity` exported |
-| Tes | JVM: `ExtTest` (3) + `LibraryLogicTest` (5) · Instrumentasi: `LibraryFlowTest` (4, belum dijalankan) |
-| Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · (test) junit 4.13.2 · (androidTest) ext:junit 1.1.5, espresso-core 3.5.1 |
-| Versi | versionCode 2 · versionName 0.9.1-demo · keystore debug tetap (`app/debug.keystore`) |
+| Kotlin (main) | **104 file, 14.802 baris** (M1 menambah 21 file data layer) |
+| Resource | **98 layout** · **145 drawable** · 1 menu · 1 mipmap · values (6) + values-night (2) + values-v28 (1) |
+| Manifest | **53 `<activity>`**, 4 permission; hanya `SplashActivity` exported; `allowBackup="false"` |
+| Tes | JVM: **51 tes** (Ext 3, LibraryLogic 5, MusicLogic 12, World 5, Codec 5, MusicSettings 3, Ids 3, Room 8, Music user-data 4, DataStore 3) · Instrumentasi: `LibraryFlowTest` (4, belum dijalankan) |
+| Dependensi | core-ktx 1.13.1 · appcompat 1.7.0 · material 1.12.0 · constraintlayout 2.1.4 · recyclerview 1.3.2 · **Room 2.6.1** · **DataStore Preferences 1.1.1** · KSP `1.9.24-1.0.20` · (test) junit 4.13.2, Robolectric 4.12.2, androidx.test:core 1.5.0 · (androidTest) ext:junit 1.1.5, espresso-core 3.5.1, room-testing 2.6.1 |
+| Versi | versionCode 4 · versionName 0.9.3-demo · keystore debug tetap (`app/debug.keystore`) |
 
 ## 11. Aturan penulisan Kotlin (pelajaran dari error CI nyata — wajib untuk milestone berikutnya)
 
@@ -221,3 +259,260 @@ Ditunda (tidak memblokir): 11 warna hex hard-coded (`#F2E8CF`, tema kertas edito
 7. Series → tab **Timeline** → ketuk event: lembar detail tanpa panel ilustrasi.
 8. Pengaturan → Editor: slider ukuran font 14–22sp dan jarak baris bekerja.
 9. Catat layar mana pun yang masih tampak kosong (kirim tangkapan layar + langkahnya).
+
+## 13. Gelombang 2 — M2 + M3 + M4 (status: selesai, terverifikasi build)
+
+Baseline: `engineering/data-foundation-music-hardening` @ M1 (`188d91c`).
+
+### M2 — UI Novel ke Room + autosave editor
+- `data/NovelStore.kt` (baru): jembatan domain ↔ Room. Memuat seluruh koleksi saat
+  `NoveraApp.onCreate` (`NovelStore.start()`), tanpa auto-seed demo. Setiap mutasi
+  (create/update/delete) menulis lewat `NovelRepository` di IO lalu memuat ulang cache.
+- Semua layar (`Series`, `Volume`, `Season`, `Arc`, `Editor`, `Character*`, `Worldbuilding`,
+  `Timeline`, `Notes`, `Search`, adapter + `Dialogs.moveChapter`) membaca `NovelStore`,
+  bukan `MockData.world`. Desain XML dan FAB/R6 tidak disentuh.
+- `util/StoryAutosave.kt` (baru): debounce 700 ms di `Dispatchers.IO`, antrean `Channel`
+  serial, versi per chapter (`versions`), `flush()` untuk paksa simpan, `status: StateFlow`
+  (IDLE/TYPING/SAVED/ERROR). `wordCount` dihitung ulang dengan `NovelStore.countWords`
+  yang sadar Unicode (`\\p{L}`/`\\p{N}`) dan newline.
+- `EditorActivity`: menampilkan "Menyimpan…"/"Tersimpan di perangkat"/"Gagal menyimpan",
+  flush saat kehilangan fokus, `onPause`, `onStop`, `onSaveInstanceState`, dan konfirmasi
+  keluar. Rich text tetap HTML (`EditText` → `Html.toHtml`) dan tidak diubah.
+- Hapus mengikuti aturan M1: Season/Arc dihapus → bab tetap ada (`seasonId`/`arcId` NULL),
+  roster dihapus → karakter global tetap, semua dengan dialog konfirmasi dampak.
+
+### M3 — Music Settings, scan, shuffle
+- `util/MusicPrefs.kt` (baru) menjembatani `MusicMockData.pref*` ke
+  `MusicSettingsRepository` (DataStore). Nilai bertahan setelah force-stop; `MusicPlayer`
+  membaca shuffle/repeat awal dari sana dan menulis balik saat diubah.
+- `util/MusicAccess.kt`: single-flight + waiter (`waiters`), `Executors.newSingleThreadExecutor`
+  daemon, callback main thread, `generation` untuk membatalkan hasil usang, `contentUri`
+  (`content://media/external/audio/media/<id>`) sebagai identitas utama.
+- `util/MusicAvailability.kt` (baru): `reconcile()` hanya menandai file hilang
+  ("File tidak ditemukan"); playlist/favorit/riwayat/tidak pernah dihapus.
+- `util/ShuffleLogic.kt` (baru): Fisher-Yates + `history`; Previous konsisten, tidak ada
+  lagu sama dua kali berurutan, kompatibel Repeat OFF/ALL/ONE. `MusicPlayer.random`
+  dapat diinjeksi.
+
+### M4 — Unduhan
+- `MusicNet.download`: hanya `netFull` (bukan preview 30 dtk/stream) yang bisa diunduh;
+  API 24–28 meminta `WRITE_EXTERNAL_STORAGE` lebih dulu.
+- `util/MusicDownloads.kt` (baru): API 29+ `MediaStore` + `IS_PENDING=1` → alirkan 64 KB →
+  `IS_PENDING=0`; API 24–28 tulis ke `Music/Novera` + sanitasi nama + `MediaScannerConnection`;
+  `finally` menghapus baris pending/file sementara saat gagal atau batal.
+- `util/MusicLibraryIndex.kt` (baru): setelah sukses lagu masuk koleksi dengan Content URI,
+  kunci `media:<id>` sama dengan hasil pindai → tanpa scan manual, tanpa duplikasi.
+- Keterbatasan jujur: tag ID3 tidak ditulis ulang (karena stream, bukan buffer penuh);
+  sampul tetap sidecar.
+
+### Verifikasi nyata (dijalankan di VM, bukan CI)
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | 80 tes, 0 gagal (sebelumnya 51) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, `app-debug.apk` ±8,2 MB |
+| `:app:lintDebug` | 0 error, 1136 warning (baseline M1: 0 error, ±1133) |
+| `tools/static_audit.py` | LULUS, 0 blocker |
+| `tools/member_scan.py` | 0 anggota hilang |
+| `tools/unresolved_scan.py` | 0 temuan (daftar `INHERITED` dilengkapi getter Java/Android) |
+| `tools/check_room_safety.py` | LULUS 4/4 |
+| `tools/check_ui_contract.py` | LULUS 10/10 (batas baru: UI hanya lewat `NovelStore`/`MusicPrefs`) |
+
+Belum diverifikasi: menjalankan aplikasi di perangkat/emulator (tidak ada perangkat di VM),
+jadi perilaku UI nyata (dialog, status simpan, unduhan ke MediaStore) belum dilihat.
+
+### Catatan untuk gelombang berikutnya
+1. Layar Playlist/Favorit/Riwayat Music masih memakai `MusicMockData` in-memory; pindahkan
+   ke `MusicUserDataRepository` (tabel M1 sudah siap).
+2. `MusicAvailability` perlu dipakai UI playlist untuk label "File tidak ditemukan".
+3. Tag ID3 saat unduh bisa dikembalikan bila nanti dipakai `ContentResolver.openFileDescriptor`
+   + penulisan tag setelah `IS_PENDING=0`.
+
+## 14. Gelombang 3 — M5 + M6 + M7 (selesai, build & tes hijau)
+
+### M5 — Room Music, memori, lifecycle
+- `util/MusicUserStore.kt` (baru): playlist/favorit/riwayat → `MusicUserDataRepository` (Room),
+  kunci stabil `media:<id>`, migrasi sekali dari cache tampilan bila Room kosong.
+  UI (Playlists, Playlist Detail/Edit, Picker, Now Playing, Track Sheet) menulis lewat store.
+- `util/M4aAtoms.kt` (baru): parser atom MP4 streaming (`RandomAccessFile`), 32/64-bit size,
+  batas payload 4 MB, berhenti pada atom rusak. `MusicLyrics.readM4aLyrics` memakainya —
+  `readBytes()` dihapus.
+- `util/ByteLruCache.kt` (baru): cache berbasis byte. `MusicCover` 24 MB + `inSampleSize`
+  sesuai target 512 px + cek `coverKey`; `MusicNet` 12 MB. `NoveraApp` mendaftarkan
+  `ComponentCallbacks2.onTrimMemory/onLowMemory`.
+- `MusicOverlay`: referensi lemah, `detach()` melepas klik, dan **tidak memasang view** bila
+  `prefDynamicBar=false`. `SplashActivity`: `Handler` dibatalkan di `onDestroy` + cek
+  `isFinishing/isDestroyed`.
+- 43 `catch (Throwable)` di modul Music/auth diganti `catch (Exception)` agar
+  `OutOfMemoryError` dan error fatal lain tidak tertelan.
+
+### M6 — Media3
+- Dependency `media3-exoplayer`, `media3-session`, `media3-ui` 1.4.1 (compileSdk 34, targetSdk tetap 34).
+- `media/NoveraMediaService.kt`: `MediaSessionService` + satu `ExoPlayer`, audio focus otomatis,
+  `setHandleAudioBecomingNoisy`, `sessionActivity` ke Now Playing, `onTaskRemoved` berhenti
+  bila tidak memutar. Manifest: `exported="false"`, `foregroundServiceType="mediaPlayback"`,
+  izin FGS media playback.
+- `util/MusicSession.kt` (baru): `MediaController` dibuka sekali di `NoveraApp` lewat
+  `MusicPlayer.bindContext`; `MusicPlayer` memakai sesi sebagai engine utama (MediaPlayer
+  hanya cadangan sampai koneksi siap). UI tidak berubah.
+
+### M7 — Keamanan & dokumentasi
+- Manifest: tidak ada `android:debuggable`; semua komponen `exported="false"` kecuali
+  `SplashActivity` (launcher). Izin storage sudah ber-`maxSdkVersion` (28/32) + `READ_MEDIA_AUDIO`.
+- `buildTypes.release`: `isDebuggable = false`, `DebugProbesKt.bin` dikecualikan dari packaging.
+- `LoginActivity`: teks Indonesia dipindah ke `strings.xml`; tidak ada kata sandi/token
+  yang disimpan (status prototype dinyatakan di dokumen privasi).
+- Dokumen baru: `docs/ARCHITECTURE.md`, `docs/PRIVACY_BACKUP.md`, `docs/TEST_PLAN.md`,
+  `docs/KNOWN_LIMITATIONS.md`; `README.md`, `docs/SCREEN_MAP.md`, `docs/DATA_MODEL.md`,
+  `docs/MUSIC_RELIABILITY.md` diperbarui.
+
+### Verifikasi gelombang 3
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **102 tes, 0 gagal** (gelombang 2: 80) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| `:app:lintDebug` | 0 error, 1136 warning |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 4/4, UI 10/10) |
+
+Belum diverifikasi: perilaku runtime Media3/notifikasi/unduhan di perangkat (tidak ada
+perangkat di VM). Lihat `docs/KNOWN_LIMITATIONS.md`.
+
+## 15. Gelombang 4 — identitas visual, splash 4 fase, infinity loader (selesai, build & tes hijau)
+
+### 15.1 Ikon peluncur resmi
+- Master artwork diekstrak sekali dari PNG base64 di `assets_source/splash_preview.html`
+  menjadi `assets_source/novera_official_logo.png` (336×336, RGBA). Logo **tidak** digambar ulang.
+- `tools/make_brand_assets.py` (baru, Pillow) membuat dari master itu:
+  - `mipmap-<dpi>/ic_launcher_foreground.png` (108dp, **padding 22%** → konten 56% kanvas,
+    aman di adaptive-icon safe-zone),
+  - `mipmap-<dpi>/ic_launcher.png` dan `ic_launcher_round.png` (legacy, latar navy + mask),
+  - `drawable-nodpi/splash_logo.png` (512px, padding sama) untuk ikon splash sistem.
+- `mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml` memakai foreground baru;
+  `AndroidManifest.xml`: `android:icon="@mipmap/ic_launcher"`, `android:roundIcon="@mipmap/ic_launcher_round"`.
+- Lambang vektor lama (`drawable/ic_launcher_foreground.xml`, `mipmap/ic_launcher.xml`) dihapus.
+
+### 15.2 Splash animasi (AndroidX SplashScreen API + animasi native)
+- `values/styles.xml`: `Theme.Novera.Splash` sekarang ber-induk `Theme.SplashScreen`
+  (`windowSplashScreenBackground` = `#040B24`, ikon `@drawable/splash_logo`,
+  `postSplashScreenTheme` = `Theme.Novera`). Dependency baru: `androidx.core:core-splashscreen:1.0.1`.
+- `ui/auth/SplashActivity.kt` ditulis ulang: `installSplashScreen()` sebelum `super.onCreate()`,
+  satu `ValueAnimator` 0–2500 ms memakai konstanta fase dari HTML:
+  0–450 kosmos, 250–1100 emblem reveal, 900–1850 golden light sweep + flare,
+  1250–2250 tipografi merek; stabil sampai 2500 ms lalu `OnboardingActivity`.
+- `ui/widget/SplashFxView.kt` (baru): port `renderCosmos`/`renderOrbit`/`renderFlares`
+  (110 bintang seed 20261216, orbit elips, flare bintang 4-sudut).
+- Layout `activity_splash.xml`: emblem 168dp (outline 40dp), cincin aura emas/cyan,
+  sapuan cahaya diagonal -28°, teks **NOVERA** (gradasi emas) + **NOVEL WRITING STUDIO**.
+- Lifecycle: semua animator dibatalkan di `onDestroy()`, navigasi dicek
+  `isFinishing`/`isDestroyed`, dan *reduced motion* dihormati
+  (`ANIMATOR_DURATION_SCALE == 0` atau `ValueAnimator.areAnimatorsEnabled() == false`
+  → keadaan akhir langsung, lanjut setelah 350 ms).
+- Resource splash lama (`drawable/bg_splash.xml`) dihapus.
+
+### 15.3 Loader global ∞ dan pull-to-refresh
+- `ui/widget/NoveraInfinityLoaderView.kt` (baru): Canvas + Path + PathMeasure, lemniskat
+  Bernoulli, dua segmen gradasi (emas `#F5C767`, cyan `#60C5F1`) yang memanjang, terlepas,
+  dan menyatu kembali dengan satu `ValueAnimator` 1600 ms (repeat infinite).
+  Mode tarik: `setPullProgress()` menggambar ∞ secara progresif mengikuti tarikan.
+- `ui/widget/InfinityLoadingOverlay.kt` (baru): latar redup + kapsul navy gelap berisi loader ∞.
+- `ui/widget/InfinityRefreshLayout.kt` (baru): indikator ∞ di atas saat ditarik, lalu overlay
+  di tengah layar saat jari dilepas; `onRefresh`/`stopRefreshing()`.
+- Semua `ProgressBar` indeterminate diganti loader ∞: `States.loading()` (Library, Music Hub,
+  layar lain yang memakai `States`), `sheet_music_scan.xml`, `activity_music_net.xml`.
+  `ProgressBar` horizontal (progress karya/target/lagu) tetap karena itu indikator progres, bukan loading.
+- `LibraryFragment` + `fragment_library.xml`: konten dibungkus `InfinityRefreshLayout`;
+  refresh memuat ulang `NovelStore` dan overlay berhenti setelah data siap.
+
+### Verifikasi gelombang 4
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **102 tes, 0 gagal, 0 error** |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, APK 12.481.480 byte |
+| `:app:lintDebug` | 0 error, 1145 warning |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+
+Catatan alat audit: `static_audit` kini mengenal atribut gradien/teks splash, atribut
+AndroidX SplashScreen, dan induk `Theme.SplashScreen`; `unresolved_scan` mengenal anggota
+`Paint`/`ValueAnimator` yang dipakai di dalam `apply { }`.
+
+Belum diverifikasi: tampilan splash dan loader di perangkat/emulator (VM ini tidak punya
+perangkat). Animasi hanya diperiksa lewat build + lint, bukan dengan mata. Lihat
+`docs/TEST_PLAN.md` untuk langkah uji manual.
+
+---
+
+## 16. Gelombang 5 — sinkronisasi Media3, gestur refresh, dan audit keamanan pra-rilis
+
+### 16.1 Bug perangkat: notifikasi Media3 tidak menyinkronkan UI
+**Gejala (dilaporkan dari HP):** tombol Next/Previous di Notifikasi Media, Lock Screen, atau
+headset Bluetooth memindahkan lagu di `ExoPlayer`, tetapi Now Playing / Mini Player / Dynamic Bar
+tetap menampilkan lagu lama.
+
+**Akar masalah:** `MusicPlayer` hanya menyinkronkan `isPlaying` dan posisi. Indeks antrean tidak
+pernah mengikuti `MediaItem` aktif. Dua penyebab tambahan:
+1. `MusicSession.setQueue()` memakai **nomor urut** antrean sebagai indeks awal, padahal
+   `MusicMediaItems.of()` melewati lagu tanpa sumber audio → indeks bergeser.
+2. `STATE_ENDED` memanggil `MusicPlayer.onCompleted()` → `step(+1)` **lagi**, padahal playlist
+   ExoPlayer sudah memindahkan lagu sendiri → lagu bisa tampak loncat.
+
+**Perbaikan:**
+- `util/MusicSyncLogic.kt` (baru): logika murni `resolve(queueIds, currentIndex, activeMediaId,
+  isPlaying, playWhenReady)` → indeks baru, posisi 0 saat lagu berganti, status putar, dan
+  penanda `trackChanged`.
+- `util/MusicSession.kt`: `Player.Listener` tetap mendengar `onMediaItemTransition`,
+  `onIsPlayingChanged`, `onPlaybackStateChanged`; ditambah `currentMediaId()` dan
+  `playWhenReady()`. `setQueue(tracks, trackId, positionMs)` mencari indeks lewat `mediaId`.
+- `util/MusicPlayer.kt`: `syncFromSession()` memakai `MusicSyncLogic` → `index`, trek aktif,
+  `positionSec`, `playing` ikut sesi, riwayat & riwayat-terakhir diperbarui, lalu `broadcast()`
+  (main thread). `onSessionEnded()` **tidak** memajukan indeks saat `MediaController` tersambung.
+  `repeat` juga diteruskan ke sesi setiap kali diubah.
+- `util/MusicMediaItems.kt`: `setMediaId(track.id)` sebagai kunci stabil (aman untuk Shuffle),
+  `metadataOf()` selalu mengisi `title`, `artist` (cadangan "Artis tidak diketahui"),
+  `albumTitle` (cadangan "Novera"), dan `artworkUri` bila lagu internet punya sampul.
+
+### 16.2 Pull-to-refresh: gestur tidak bentrok + tanpa loader ganda
+- `util/PullRefreshLogic.kt` (baru): `PullRefreshState` — ambang aktif 92%, progres 0..1,
+  pergeseran konten diredam 0,28, `release()`/`reset()`/`finish()`.
+- `ui/widget/InfinityRefreshLayout.kt` ditulis ulang:
+  - `NestedScrollingParent3`: jarak tarik dibaca dari `onNestedScroll` **dy yang tidak terpakai
+    RecyclerView** → gulir normal tidak dicuri;
+  - hanya `TYPE_TOUCH` (fling tidak memicu tarikan);
+  - tarikan hanya dimulai bila konten `canScrollVertically(-1) == false`;
+  - `ACTION_UP` mereset jarak; muat ulang hanya bila ambang tercapai.
+- `States.loading(ctx, label, showLoader)` — `LibraryFragment` memakai `showLoader = false`
+  saat overlay ∞ tampil, sehingga satu keadaan hanya menampilkan SATU loader.
+- `NoveraInfinityLoaderView`: jalur diubah dari lemniskat Bernoulli (gepeng karena pembagi
+  `1+sin²t`) ke **lemniskat Gerono** `x = cx + ampX·cos t`, `y = cy + ampY·sin t·cos t` dengan
+  `ampX = 0,42·w` dan `ampY = min(0,42·w, 0,84·h)` → lebar 2·ampX, tinggi ampY, simetris
+  kiri-kanan dan atas-bawah.
+
+### 16.3 Audit keamanan pra-rilis
+| Area | Sebelum | Sesudah |
+|---|---|---|
+| Backup | `allowBackup="false"` saja | + `fullBackupContent="false"`, `dataExtractionRules` mengecualikan semua domain cloud-backup & device-transfer |
+| Jaringan | HTTPS hanya di kode | + `usesCleartextTraffic="false"` + `networkSecurityConfig` (cleartext ditolak platform); semua koneksi `MusicNet` lewat `httpsConnection()` yang menolak skema non-HTTPS |
+| Batas respons | tidak ada | metadata 2 MB, gambar 8 MB, audio 200 MB; unduhan berhenti di 200 MB |
+| Path traversal | `sanitize()` hanya buang pemisah | + buang `..`, buang karakter kontrol, buang titik di awal; `MusicDownloads.sanitizeFileName` sama |
+| Extras Intent | `getStringExtra` mentah | `IntentExtras.safeId/safeIdOrNull/safeText` di 20 Activity (batas panjang + whitelist karakter) |
+| Komponen | semua `exported="false"` kecuali Splash | tetap; diverifikasi ulang |
+| Kredensial / Logcat | tidak ada | tetap; satu-satunya tulis berkas adalah `CrashReporter` (file privat, hanya build debug, tanpa jaringan) |
+
+### 16.4 Tes baru
+- `app/src/test/java/com/novera/app/util/PullRefreshStateTest.kt`: 11 tes ambang, progres,
+  reset, pembatalan, dan penolakan tarikan saat memuat.
+- `app/src/test/java/com/novera/app/util/MusicSyncTest.kt`: 7 tes transisi dari luar UI.
+- `app/src/test/java/com/novera/app/media/MusicNotificationSyncTest.kt`: 5 tes `mediaId` stabil,
+  metadata notifikasi, dan resolusi indeks saat transisi eksternal.
+
+### Verifikasi gelombang 5
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **125 tes, 0 gagal, 0 error** (102 lama + 23 baru) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, APK 14.449.810 byte |
+| `:app:lintDebug` | 0 error, 1144 warning |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+
+Belum diverifikasi: perilaku di perangkat/emulator. Bug notifikasi Media3 tidak dapat
+direproduksi di VM ini (tidak ada ExoPlayer yang berjalan di luar unit test), jadi yang
+terbukti baru: build, 125 tes, lint, dan audit statis. Langkah uji manual ada di
+`docs/TEST_PLAN.md` — Next/Previous dari notifikasi, lock screen, dan headset; tarik
+untuk memuat ulang Library saat daftar di puncak dan saat sudah digulir.

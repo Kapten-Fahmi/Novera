@@ -6,47 +6,56 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.os.Handler
 import android.os.Looper
-import android.util.LruCache
 import java.io.File
 import java.util.concurrent.Executors
 import com.novera.app.data.MusicTrack
 
 /**
- * MusicCover (r1.6) — cover art ASLI dari file audio, tanpa jaringan.
+ * MusicCover — cover art ASLI dari file audio, tanpa jaringan.
  *
- * - Sumber: gambar tertanam di tag file (MediaMetadataRetriever.getEmbeddedPicture)
- *   untuk MP3/FLAC/M4A/OGG dan sebagainya.
- * - Cache dua lapis: memori (LruCache) + disk (cacheDir/novera_covers) agar daftar
- *   panjang tidak mengekstrak berulang.
- * - Async satu thread; hasil hanya diterapkan bila view masih terikat ke track yang
- *   sama (coverKey) — RecyclerView aman dari cover "bocor" ke baris lain.
- * - Bila file tidak punya artwork: MusicArt tetap menampilkan gradien identitas.
+ * M5 (memory safety):
+ * - cache memori berbasis BYTE ([ByteLruCache], anggaran 24 MB), bukan jumlah item —
+ *   bitmap besar tidak lagi bisa menghabiskan heap hanya karena "24 item";
+ * - decode memakai `inSampleSize` yang dihitung dari ukuran target tampilan (default 512 px),
+ *   jadi bitmap di memori tidak lebih besar dari yang bisa ditampilkan;
+ * - [trimMemory] dipanggil `ComponentCallbacks2` di `NoveraApp` saat memori menipis;
+ * - hasil async hanya diterapkan bila view masih terikat ke track yang sama (`coverKey`) —
+ *   RecyclerView yang me-recycle baris tidak menampilkan cover lagu lain.
  */
 object MusicCover {
 
+    /** Anggaran cache memori artwork (byte). Konservatif untuk perangkat 2 GB. */
+    private const val MAX_CACHE_BYTES = 24 * 1024 * 1024
+
+    /** Ukuran sisi target decode; lebih besar dari ini tidak berguna untuk layar ponsel. */
+    const val DEFAULT_TARGET_PX = 512
+
     private val main = Handler(Looper.getMainLooper())
-    private val exec = Executors.newSingleThreadExecutor()
-    private val mem = LruCache<String, Bitmap>(40)
+    private val exec = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "novera-cover").apply { isDaemon = true }
+    }
+    private val mem = ByteLruCache<String, Bitmap>(MAX_CACHE_BYTES) { it.byteCount }
     private val inFlight = HashSet<String>()
     private var appContext: Context? = null
 
-    /** Ikat konteks aplikasi (dipanggil NoveraApp.onCreate) untuk lokasi cache disk. */
     fun bindContext(ctx: Context) {
         appContext = ctx.applicationContext
     }
 
     /** Ikat cover track ke view MusicArt; fallback gradien tetap tampil sampai bitmap siap. */
-    fun bind(art: MusicArt, track: MusicTrack?) {
+    fun bind(art: MusicArt, track: MusicTrack?, targetPx: Int = DEFAULT_TARGET_PX) {
         if (track == null) { art.setCover(null); return }
-        if (track.netArtUrl != null) {  // r1.8: artwork internet via MusicNet (async, cache memori)
+        if (track.netArtUrl != null) {
             art.coverKey = track.id
             val hitNet = MusicNet.cachedArt(track)
-            if (hitNet != null) { art.setCover(hitNet); return }  // r1.9: cache-hit tanpa clear — bebas kedip
+            if (hitNet != null) { art.setCover(hitNet); return }
             art.setCover(null)
             MusicNet.fetchArt(track) { bm -> if (art.coverKey == track.id) art.setCover(bm) }
             return
         }
-        if (track.path.isNullOrBlank()) { art.setCover(null); return }
+        if (track.path.isNullOrBlank() && track.contentUri.isNullOrBlank()) {
+            art.setCover(null); return
+        }
         val key = track.id
         art.coverKey = key
         val hit = mem.get(key)
@@ -55,45 +64,65 @@ object MusicCover {
         val fresh = synchronized(inFlight) { inFlight.add(key) }
         if (!fresh) return
         exec.execute {
-            val bm = try { load(track) } catch (t: Throwable) { null }
+            val bm = safeLoad(track, targetPx)
             if (bm != null) mem.put(key, bm)
             synchronized(inFlight) { inFlight.remove(key) }
             main.post { if (art.coverKey == key) art.setCover(bm) }
         }
     }
 
-    /** Untuk entitas koleksi (album/artis/playlist/folder): pakai cover lagu perwakilan pertama. */
     fun bindRepresentative(art: MusicArt, tracks: List<MusicTrack>?) {
         bind(art, tracks?.firstOrNull())
     }
 
-    private fun load(t: MusicTrack): Bitmap? {
+    /** Kurangi cache saat sistem meminta memori (TRIM_MEMORY_*). */
+    fun trimMemory(level: Int) {
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE) mem.clear()
+        else mem.trimTo(0.25f)
+    }
+
+    private fun safeLoad(t: MusicTrack, targetPx: Int): Bitmap? = try {
+        load(t, targetPx)
+    } catch (e: java.io.IOException) {
+        null
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalStateException) {
+        null
+    }
+
+    private fun load(t: MusicTrack, targetPx: Int): Bitmap? {
         val dir = appContext?.let { File(it.cacheDir, "novera_covers") } ?: return null
         if (!dir.exists()) dir.mkdirs()
         val f = File(dir, "cover_${t.id}.img")
-        var bm = decodeFile(f)
-        if (bm != null) return bm
+        decodeFile(f, targetPx)?.let { return it }
         val mr = MediaMetadataRetriever()
         try {
-            mr.setDataSource(t.path!!)
+            when {
+                !t.contentUri.isNullOrBlank() && appContext != null ->
+                    mr.setDataSource(appContext, android.net.Uri.parse(t.contentUri))
+                !t.path.isNullOrBlank() -> mr.setDataSource(t.path)
+                else -> return null
+            }
             val bytes = mr.embeddedPicture ?: return null
-            try { f.writeBytes(bytes) } catch (t2: Throwable) { /* cache disk gagal: cukup memori */ }
-            return decodeFile(f)
-        } catch (t: Throwable) {
-            return null
+            try { f.writeBytes(bytes) } catch (e: java.io.IOException) { /* cache disk opsional */ }
+            return decodeFile(f, targetPx)
         } finally {
-            try { mr.release() } catch (t2: Throwable) {}
+            try { mr.release() } catch (e: IllegalStateException) { /* sudah dilepas */ }
         }
     }
 
-    private fun decodeFile(f: File): Bitmap? {
+    private fun decodeFile(f: File, targetPx: Int): Bitmap? {
         if (!f.exists() || f.length() <= 0L) return null
         val opt = BitmapFactory.Options()
         opt.inJustDecodeBounds = true
         BitmapFactory.decodeFile(f.absolutePath, opt)
         if (opt.outWidth <= 0 || opt.outHeight <= 0) return null
         var sample = 1
-        while (opt.outWidth / (sample * 2) >= 640 && opt.outHeight / (sample * 2) >= 640) sample *= 2
+        val target = targetPx.coerceAtLeast(64)
+        while (opt.outWidth / (sample * 2) >= target && opt.outHeight / (sample * 2) >= target) {
+            sample *= 2
+        }
         val o2 = BitmapFactory.Options()
         o2.inSampleSize = sample
         return BitmapFactory.decodeFile(f.absolutePath, o2)

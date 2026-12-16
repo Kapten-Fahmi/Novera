@@ -8,21 +8,22 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.novera.app.R
-import com.novera.app.data.MockData
+import com.novera.app.data.NovelStore
 import com.novera.app.ui.adapters.RosterAdapter
 import com.novera.app.util.Ext
 import com.novera.app.util.States
+import com.novera.app.util.safeId
 
 /** CHARACTERS IN THIS VOLUME — pilih karakter dari Library global; hapus dari roster ≠ hapus profil. */
 class VolumeCharactersActivity : AppCompatActivity() {
 
-    private val world get() = MockData.world
+    private val world get() = NovelStore
     private var vid = "v1"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_volume_characters)
-        vid = intent.getStringExtra("vid") ?: "v1"
+        vid = intent.safeId("vid", "v1")
         val v = world.volume(vid) ?: run { finish(); return }
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
@@ -50,7 +51,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
                     .setMessage("\u201c${c.name}\u201d akan dihapus dari roster Volume ini, tetapi profil utamanya tetap ada di Character Library.")
                     .setNegativeButton(R.string.btn_batal, null)
                     .setPositiveButton("Hapus dari Volume") { _, _ ->
-                        world.volChars.remove(world.volChars.find { it.volId == vid && it.chId == chId })
+                        world.removeFromRoster(vid, chId)
                         Ext.demoToast(this, "Dihapus dari Volume — profil utama tetap aman")
                         render()
                     }
@@ -71,7 +72,7 @@ class VolumeCharactersActivity : AppCompatActivity() {
             .setTitle("Pilih karakter dari Library")
             .setItems(names) { _, which ->
                 val c = candidates[which]
-                world.volChars.add(com.novera.app.data.VolumeChar(vid, c.id, "Pendukung", null))
+                world.addToRoster(vid, c.id)
                 Ext.demoToast(this, "${c.name} ditambahkan ke Volume")
                 render()
             }

@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -34,6 +35,8 @@ android {
 
     buildTypes {
         release {
+            // M7: rilis TIDAK boleh debuggable (dijaga tools/check_room_safety.py).
+            isDebuggable = false
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -44,6 +47,21 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { viewBinding = false } // prototype memakai findViewById eksplisit agar mudah ditelusuri
+
+    // Robolectric dipakai tes Room/DataStore di JVM (CI utama), bukan emulator.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+    packaging {
+        resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
+        // M7: berkas probe debug Kotlin tidak ikut ke APK rilis.
+        resources.excludes += "DebugProbesKt.bin"
+    }
+}
+
+ksp {
+    // Schema Room v1 diekspor dan diunggah CI sebagai artifact. Jangan commit schema palsu.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -53,9 +71,28 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
+    // M1 — persistensi offline-first. TIDAK ada fallbackToDestructiveMigration di kode.
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    // M2: repeatOnLifecycle untuk status simpan editor (lifecycle-safe).
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+    // Identitas visual: AndroidX SplashScreen API untuk SplashActivity.
+    implementation("androidx.core:core-splashscreen:1.0.1")
+
+    // M6 — Media3: satu engine pemutaran (ExoPlayer) + MediaSessionService + kontrol UI.
+    implementation("androidx.media3:media3-exoplayer:1.4.1")
+    implementation("androidx.media3:media3-session:1.4.1")
+    implementation("androidx.media3:media3-ui:1.4.1")
+
     testImplementation("junit:junit:4.13.2")
+    // Room in-memory + DataStore persistence diuji di JVM lewat Robolectric.
+    testImplementation("org.robolectric:robolectric:4.12.2")
+    testImplementation("androidx.test:core:1.5.0")
 
     // Tes instrumentasi (UI) — dijalankan di emulator lewat workflow manual 'Android instrumented tests'.
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
 }

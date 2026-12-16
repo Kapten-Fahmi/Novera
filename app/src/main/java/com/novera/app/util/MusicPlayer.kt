@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.random.Random
 import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.data.MusicTrack
@@ -78,8 +79,35 @@ object MusicPlayer {
         private set
     var positionSec: Int = 0
         private set
-    var shuffle: Boolean = false
+
+    // ---------- shuffle (M3): Fisher-Yates + riwayat ----------
+    /** Sumber acak dapat diganti pada unit test agar deterministik. */
+    var random: Random = Random.Default
+
+    private var shuffleOn = false
+    /** Permutasi indeks antrean (Fisher-Yates) untuk mode shuffle. */
+    private var order: List<Int> = emptyList()
+    private var orderPos = -1
+    /** Riwayat indeks yang sudah diputar (untuk Previous yang konsisten). */
+    private val history = ArrayDeque<Int>()
+
+    var shuffle: Boolean
+        get() = shuffleOn
+        set(value) {
+            if (shuffleOn == value) return
+            shuffleOn = value
+            MusicPrefs.setShuffleDefault(value)
+            rebuildShuffleOrder()
+            broadcast()
+        }
+
     var repeat: Repeat = Repeat.OFF
+        set(value) {
+            field = value
+            MusicPrefs.setRepeatMode(value.ordinal)
+            // Antrean ExoPlayer memutar sendiri: mode ulang harus ikut sesi, bukan hanya UI.
+            if (MusicSession.connected) MusicSession.setRepeatMode(value.ordinal)
+        }
 
     val current: MusicTrack? get() = queue.getOrNull(index)
     val hasTrack: Boolean get() = current != null
@@ -88,7 +116,8 @@ object MusicPlayer {
     fun positionMs(): Long {
         val c = current ?: return 0L
         if (realTrack(c)) {
-            engine?.let { p -> try { return p.currentPosition.toLong() } catch (t: Throwable) {} }
+            if (MusicSession.connected) return MusicSession.positionMs().coerceAtLeast(0L)
+            engine?.let { p -> try { return p.currentPosition.toLong() } catch (t: Exception) {} }
             return positionSec * 1000L
         }
         val add = if (playing) ((SystemClock.elapsedRealtime() - anchorReal) * speed).toLong() else 0L
@@ -99,11 +128,23 @@ object MusicPlayer {
     fun bindContext(ctx: Context) {
         appContext = ctx.applicationContext
         audioManager = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        // M6: sambungkan MediaController ke NoveraMediaService (engine utama).
+        MusicSession.connect(ctx)
+        MusicSession.onEnded = { handler.post { onSessionEnded() } }
+        MusicSession.onStateChanged = { handler.post { syncFromSession() } }
+        // M3: preferensi persisten menjadi nilai awal pemutar.
+        shuffleOn = MusicPrefs.shuffleDefault
+        repeat = when (MusicPrefs.repeatMode) {
+            1 -> Repeat.ALL
+            2 -> Repeat.ONE
+            else -> Repeat.OFF
+        }
+        speed = 1f
     }
 
-    /** Track nyata = punya path file lokal ATAU URL streaming internet (r1.8). */
-    private fun realTrack(t: MusicTrack?) =
-        t != null && (!t.path.isNullOrBlank() || !t.streamUrl.isNullOrBlank())
+    /** Track nyata = punya Content URI, path file lokal, ATAU URL streaming internet. */
+    private fun realTrack(t: MusicTrack?) = t != null &&
+        (!t.contentUri.isNullOrBlank() || !t.path.isNullOrBlank() || !t.streamUrl.isNullOrBlank())
 
     // ---------- listener ----------
     fun addListener(l: () -> Unit) { listeners.add(l) }
@@ -116,6 +157,8 @@ object MusicPlayer {
         queue = newQueue
         val i = newQueue.indexOfFirst { it.id == track.id }
         index = if (i >= 0) i else 0
+        history.clear()
+        rebuildShuffleOrder()
         positionSec = 0
         resetAnchor(0L)
         playing = true
@@ -131,8 +174,10 @@ object MusicPlayer {
         if (playing) resetAnchor(positionMs())   // bekukan posisi simulasi saat menjeda
         playing = !playing
         if (realTrack(c)) {
-            if (playing) { requestFocus(); tryStart() }
-            else { engine?.let { p -> try { p.pause() } catch (t: Throwable) {} } }
+            if (MusicSession.connected) {
+                if (playing) MusicSession.play() else MusicSession.pause()
+            } else if (playing) { requestFocus(); tryStart() }
+            else { engine?.let { p -> try { p.pause() } catch (t: Exception) {} } }
         }
         if (playing) { resetAnchor(anchorPosMs); startTicker() } else stopTicker()
         broadcast()
@@ -161,8 +206,9 @@ object MusicPlayer {
         val c = current ?: return
         positionSec = sec.coerceIn(0, c.durationSec)
         resetAnchor(positionSec * 1000L)
-        if (realTrack(c)) engine?.let { p ->
-            try { p.seekTo(positionSec * 1000) } catch (t: Throwable) {}
+        if (realTrack(c)) {
+            if (MusicSession.connected) MusicSession.seekTo(positionSec * 1000L)
+            else engine?.let { p -> try { p.seekTo(positionSec * 1000) } catch (t: Exception) {} }
         }
         broadcast()
     }
@@ -171,7 +217,9 @@ object MusicPlayer {
     fun jumpTo(trackId: String) {
         val i = queue.indexOfFirst { it.id == trackId }
         if (i < 0) return
-        index = i; positionSec = 0; resetAnchor(0L); playing = true
+        if (index >= 0 && index != i) history.addLast(index)
+        index = i; orderPos = order.indexOf(i).coerceAtLeast(0)
+        positionSec = 0; resetAnchor(0L); playing = true
         lastError = null
         engineStart()
         rememberRecent(queue[i])
@@ -220,7 +268,7 @@ object MusicPlayer {
             val params = PlaybackParams().setSpeed(speed)
             if (pitchSemi != 0) params.setPitch(Math.pow(2.0, pitchSemi / 12.0).toFloat())
             p.playbackParams = params
-        } catch (t: Throwable) {}
+        } catch (t: Exception) {}
         try {
             if (eq == null) eq = Equalizer(0, p.audioSessionId)
             eq?.let { e ->
@@ -238,14 +286,14 @@ object MusicPlayer {
                     }
                 }
             }
-        } catch (t: Throwable) {}
+        } catch (t: Exception) {}
         try {
             if (soundMode == 2) {
                 if (bass == null) bass = BassBoost(0, p.audioSessionId)
                 bass?.enabled = true
                 bass?.setStrength(800.toShort())
             } else bass?.enabled = false
-        } catch (t: Throwable) {}
+        } catch (t: Exception) {}
     }
 
     /** "Tambahkan ke Antrean": bila belum ada pemutaran, mulai dengan lagu ini. */
@@ -305,7 +353,7 @@ object MusicPlayer {
     fun stop() {
         if (current != null) resetAnchor(positionMs())
         playing = false
-        engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Throwable) {} }
+        engine?.let { p -> try { if (p.isPlaying) p.pause() } catch (t: Exception) {} }
         stopTicker()
         broadcast()
     }
@@ -323,25 +371,128 @@ object MusicPlayer {
 
     private fun rememberRecent(t: MusicTrack) {
         if (t.id.startsWith(MusicNet.ID_PREFIX)) return  // r1.8: lagu internet tidak masuk riwayat perpustakaan lokal
-        val rec = MusicMockData.recentOrder
-        rec.remove(t.id)
-        rec.add(0, t.id)
-        if (rec.size > 8) rec.subList(8, rec.size).clear()
+        // M5: riwayat juga ditulis ke Room (bertahan setelah proses mati).
+        MusicUserStore.recordRecent(t)
     }
 
+    /**
+     * Samakan state tampilan dengan MediaSession (dipanggil di main thread).
+     *
+     * Ini sumber kebenaran untuk perubahan lagu dari LUAR UI: tombol Next/Previous di
+     * notifikasi media, lock screen, atau headset Bluetooth — dan juga transisi otomatis
+     * saat lagu habis. Pencocokan memakai `mediaId` stabil, jadi mode Shuffle tetap akurat.
+     */
+    private fun syncFromSession() {
+        if (!MusicSession.connected) return
+        if (queue.isEmpty()) {
+            if (playing) { playing = false; stopTicker(); broadcast() }
+            return
+        }
+        val wasPlaying = playing
+        val result = MusicSyncLogic.resolve(
+            queueIds = queue.map { it.id },
+            currentIndex = index,
+            activeMediaId = MusicSession.currentMediaId(),
+            sessionIsPlaying = MusicSession.isPlaying(),
+            playWhenReady = MusicSession.playWhenReady()
+        )
+        if (result.trackChanged) {
+            if (index >= 0) {
+                history.addLast(index)
+                if (history.size > 50) history.removeFirst()
+            }
+            index = result.index
+            orderPos = order.indexOf(index).coerceAtLeast(0)
+            lastError = null
+            current?.let { rememberRecent(it) }
+        } else if (result.index >= 0 && result.index != index) {
+            index = result.index
+            orderPos = order.indexOf(index).coerceAtLeast(0)
+        }
+        result.positionSec?.let { sec -> positionSec = sec; resetAnchor(sec * 1000L) }
+        val c = current
+        if (c != null && realTrack(c) && result.positionSec == null) {
+            positionSec = (MusicSession.positionMs() / 1000L).toInt()
+        }
+        playing = visiblePlaying(result.playing, wasPlaying)
+        if (result.trackChanged || wasPlaying != playing) {
+            if (playing) startTicker() else stopTicker()
+        }
+        broadcast()
+    }
+
+    /**
+     * ExoPlayer melaporkan `isPlaying = false` sesaat saat buffering setelah pindah lagu.
+     * Bila sebelumnya memutar dan sesi masih ingin memutar, tampilan tetap "memutar"
+     * supaya Mini Player tidak berkedip jeda.
+     */
+    private fun visiblePlaying(sessionPlaying: Boolean, wasPlaying: Boolean): Boolean {
+        if (sessionPlaying) return true
+        if (wasPlaying && MusicSession.playWhenReady()) return true
+        return false
+    }
+
+    /**
+     * Antrean sesi selesai (STATE_ENDED).
+     *
+     * Bila MediaController tersambung, ExoPlayer sudah memindahkan lagu sendiri lewat
+     * playlist-nya, jadi di sini TIDAK boleh memajukan indeks lagi (dulu inilah yang
+     * membuat lagu tampil loncat/salah). Perilaku lama tetap dipakai saat engine
+     * cadangan (MediaPlayer) yang aktif.
+     */
+    private fun onSessionEnded() {
+        if (!MusicSession.connected) { onCompleted(); return }
+        playing = false
+        stopTicker()
+        broadcast()
+    }
+
+    /** Bangun ulang permutasi Fisher-Yates saat antrean/mode berubah. */
+    private fun rebuildShuffleOrder() {
+        order = ShuffleLogic.fisherYates(queue.size, random)
+        orderPos = if (index >= 0) order.indexOf(index).coerceAtLeast(0) else -1
+    }
+
+    /**
+     * Pindah lagu. Shuffle memakai permutasi Fisher-Yates + riwayat (Previous konsisten).
+     * Aturan: lagu yang sama tidak diputar dua kali berturut-turut bila antrean > 1.
+     */
     private fun step(dir: Int, manual: Boolean) {
         if (queue.isEmpty()) return
-        var i = index + dir
-        if (shuffle && queue.size > 1) i = (index + dir + queue.size) % queue.size
-        if (i >= queue.size) {
-            when {
-                repeat == Repeat.ALL -> i = 0
-                manual -> i = 0               // skip manual selalu berputar
-                else -> { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+        if (shuffleOn && order.size != queue.size) rebuildShuffleOrder()
+        val currentIdx = index
+        val wrap = repeat == Repeat.ALL || manual
+        val nextIdx: Int = if (shuffleOn) {
+            if (dir >= 0) {
+                val result = ShuffleLogic.next(order, orderPos, currentIdx, wrap, random)
+                    ?: run { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+                orderPos = result.second
+                result.first
+            } else {
+                val previous = ShuffleLogic.prev(history.toList(), order, currentIdx, wrap)
+                    ?: return
+                orderPos = order.indexOf(previous).coerceAtLeast(0)
+                previous
+            }
+        } else {
+            if (dir >= 0) {
+                var i = currentIdx + 1
+                if (i >= queue.size) {
+                    when {
+                        wrap -> i = 0              // Repeat ALL / skip manual berputar
+                        else -> { stop(); positionSec = 0; resetAnchor(0L); broadcast(); return }
+                    }
+                }
+                i
+            } else {
+                ShuffleLogic.prev(history.toList(), queue.indices.toList(), currentIdx, wrap) ?: return
             }
         }
-        if (i < 0) i = if (repeat == Repeat.ALL || manual) queue.size - 1 else 0
-        index = i
+        if (currentIdx >= 0) {
+            history.addLast(currentIdx)
+            if (history.size > 50) history.removeFirst()
+        }
+        index = nextIdx
         positionSec = 0
         resetAnchor(0L)
         playing = true
@@ -357,6 +508,14 @@ object MusicPlayer {
         engineRelease()
         val t = current
         if (!realTrack(t)) return
+        // M6: ExoPlayer di service adalah engine utama; MediaPlayer hanya cadangan
+        // sebelum koneksi MediaController siap.
+        if (MusicSession.connected) {
+            MusicSession.setQueue(queue, t?.id, 0L)
+            MusicSession.setRepeatMode(repeat.ordinal)
+            MusicSession.play()
+            return
+        }
         try {
             val mp = MediaPlayer()
             mp.setAudioAttributes(AudioAttributes.Builder()
@@ -364,15 +523,20 @@ object MusicPlayer {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build())
             val stream = t!!.streamUrl
-            if (stream != null) mp.setDataSource(appContext!!, Uri.parse(stream))  // r1.8: streaming internet (preview)
-            else mp.setDataSource(t.path!!)
+            val content = t.contentUri
+            when {
+                stream != null -> mp.setDataSource(appContext!!, Uri.parse(stream)) // streaming internet
+                // M3: Content URI lebih stabil daripada path DATA (berubah saat file dipindah)
+                content != null -> mp.setDataSource(appContext!!, Uri.parse(content))
+                else -> mp.setDataSource(t.path!!)
+            }
             mp.setOnPreparedListener { engineReady = true; applyAudioFx(); tryStart() }
             mp.setOnCompletionListener { handler.post { onCompleted() } }
             mp.setOnErrorListener { _, _, _ -> handler.post { onEngineError() }; true }
             mp.prepareAsync()
             engine = mp
             requestFocus()
-        } catch (t: Throwable) {
+        } catch (t: Exception) {
             engineRelease()
             onEngineError()
         }
@@ -381,17 +545,17 @@ object MusicPlayer {
     private fun tryStart() {
         val p = engine
         if (p != null && engineReady && playing) {
-            try { p.start() } catch (t: Throwable) { onEngineError() }
+            try { p.start() } catch (t: Exception) { onEngineError() }
         }
     }
 
     private fun engineRelease() {
         engineReady = false
-        eq?.let { try { it.release() } catch (t: Throwable) {} }
+        eq?.let { try { it.release() } catch (t: Exception) {} }
         eq = null
-        bass?.let { try { it.release() } catch (t: Throwable) {} }
+        bass?.let { try { it.release() } catch (t: Exception) {} }
         bass = null
-        engine?.let { p -> try { p.release() } catch (t: Throwable) {} }
+        engine?.let { p -> try { p.release() } catch (t: Exception) {} }
         engine = null
     }
 
@@ -409,7 +573,7 @@ object MusicPlayer {
     /** Lagu selesai secara alami: ulangi satu / lanjut antrean (aturan repeat). */
     private fun onCompleted() {
         when (repeat) {
-            Repeat.ONE -> { positionSec = 0; resetAnchor(0L); engine?.let { p -> try { p.seekTo(0) } catch (t: Throwable) {} }
+            Repeat.ONE -> { positionSec = 0; resetAnchor(0L); engine?.let { p -> try { p.seekTo(0) } catch (t: Exception) {} }
                 playing = true; tryStart(); startTicker(); broadcast() }
             else -> step(+1, manual = false)   // Repeat.OFF di akhir antrean: step() menyetir ke berhenti
         }
@@ -464,7 +628,7 @@ object MusicPlayer {
                 val c = current
                 if (!playing || c == null) return
                 if (realTrack(c)) {
-                    try { positionSec = (positionMs() / 1000L).toInt() } catch (t: Throwable) {}
+                    try { positionSec = (positionMs() / 1000L).toInt() } catch (t: Exception) {}
                     // akhir lagu dibiarkan OnCompletion memandu (lebih akurat dari estimasi)
                 } else {
                     positionSec = (positionMs() / 1000L).toInt()
