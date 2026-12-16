@@ -82,6 +82,46 @@ object MusicSession {
         c.setMediaItems(items, start, positionMs)
     }
 
+    /**
+     * Kirim perubahan antrean UI ke playlist sesi sebagai operasi SESEMPIT mungkin.
+     *
+     * Dipakai saat antrean berubah di tengah pemutaran (tambah lagu, putar berikutnya,
+     * hapus, pindah). Dulu playlist di service tetap berisi antrean lama, sehingga
+     * `mediaId` lagu aktif tidak lagi cocok dengan antrean UI dan sinkronisasi notifikasi
+     * memilih indeks yang salah.
+     *
+     * `setMediaItems` TIDAK dipakai di sini: perintah itu menyiapkan ulang lagu aktif.
+     * Operasi [QueueDiff] hanya menyisipkan/menghapus/memindah item LAIN, jadi lagu yang
+     * sedang diputar terus berbunyi tanpa jeda. Pos parsial yang sudah terkirim tetap jalan.
+     *
+     * @return true bila playlist sesi benar-benar diubah.
+     */
+    fun syncQueue(tracks: List<MusicTrack>): Boolean {
+        val c = controller ?: return false
+        val desired = MusicMediaItems.of(tracks)
+        if (desired.isEmpty()) return false
+        val ids = desired.map { it.mediaId }
+        // Jaring aman: jangan pernah membuang lagu yang sedang diputar.
+        if (!QueueDiff.keepsActive(ids, c.currentMediaItem?.mediaId)) return false
+        val ops = QueueDiff.plan(controllerIds(c), ids)
+        if (ops.isEmpty()) return false
+        ops.forEach { op ->
+            when (op) {
+                is QueueDiff.Op.Remove -> c.removeMediaItem(op.index)
+                is QueueDiff.Op.Insert -> c.addMediaItem(op.index, desired[op.index])
+                is QueueDiff.Op.Move -> c.moveMediaItem(op.from, op.to)
+            }
+        }
+        return true
+    }
+
+    /** Daftar `mediaId` di playlist sesi (urutan = urutan antrean ExoPlayer). */
+    fun playlistIds(): List<String> = controller?.let { controllerIds(it) } ?: emptyList()
+
+    /** `mediaId` playlist yang sedang dipegang controller, urut sesuai antrean sesi. */
+    private fun controllerIds(c: MediaController): List<String> =
+        (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId.orEmpty() }
+
     /** `mediaId` lagu yang sedang aktif di ExoPlayer (null = belum ada). */
     fun currentMediaId(): String? = controller?.currentMediaItem?.mediaId
 

@@ -516,3 +516,48 @@ direproduksi di VM ini (tidak ada ExoPlayer yang berjalan di luar unit test), ja
 terbukti baru: build, 125 tes, lint, dan audit statis. Langkah uji manual ada di
 `docs/TEST_PLAN.md` — Next/Previous dari notifikasi, lock screen, dan headset; tarik
 untuk memuat ulang Library saat daftar di puncak dan saat sudah digulir.
+
+## 17. Gelombang 6 — rilis 0.9.4 (antrean sesi, versi, logo, inset)
+
+### 17.1 Bug: playlist MediaSession tertinggal saat antrean berubah
+- **Gejala.** Saat musik berjalan lalu antrean diubah dari UI (tambah lagu, putar berikutnya,
+  hapus, kosongkan, pindah), playlist di `NoveraMediaService` masih berisi antrean lama.
+  `MusicSession.currentMediaId()` lalu menunjuk lagu yang tidak ada di `MusicPlayer.queue`,
+  sehingga `MusicSyncLogic` tidak menemukan indeks dan Next/Previous dari notifikasi bisa
+  melompat ke lagu yang salah.
+- **Perbaikan.** Setiap perubahan antrean memanggil `MusicPlayer.publishQueue()` →
+  `MusicSession.syncQueue(queue)`. Perubahan dikirim sebagai operasi **seminimal mungkin**
+  (`removeMediaItem` / `addMediaItem` / `moveMediaItem`) dari rencana murni `QueueDiff.plan`.
+  `setMediaItems` **tidak** dipakai karena menyiapkan ulang lagu aktif.
+  Jaring aman: `QueueDiff.keepsActive` menolak rencana yang membuang lagu yang sedang diputar.
+- **Indeks UI ikut benar.** `playNextInQueue` dan `moveQueue` kini menghitung ulang `index`
+  dari id lagu yang ditangkap SEBELUM antrean diubah (dulu memakai `current` pada antrean baru).
+
+### 17.2 Versi, logo, inset
+| Item | Sebelum | Sesudah |
+|---|---|---|
+| Teks versi Tentang | `"Versi 0.9.1 (Prototype UI)"` hardcode | `"Versi ${BuildConfig.VERSION_NAME}"` (`buildConfig = true`) |
+| Logo Tentang | TextView huruf "N" di atas oval biru | `@drawable/splash_logo` (emblem resmi, 96dp) |
+| Dynamic Lyrics Bar | `systemWindowInsetTop` (deprecated) + margin 3dp | `WindowInsetsCompat` `statusBars()` + `displayCutout()`, margin diselaraskan ulang lewat listener inset |
+| `versionCode` / `versionName` | 4 / `0.9.3-demo` | **5 / `0.9.4`** |
+
+Catatan: layar Tentang dibuat programatis (`SimpleSettingsActivity`), jadi tidak ada
+`activity_about.xml`; perubahan logo dan versi dilakukan di `AboutActivity.build()`.
+
+### 17.3 Tes baru
+- `app/src/test/java/com/novera/app/util/QueueDiffTest.kt` — 11 tes: antrean sama (0 perintah),
+  tambah di akhir, putar berikutnya (Move), hapus satu, kosongkan sisa, pindah tetangga,
+  ganti seluruh antrean, lagu aktif tidak hilang, indeks mengikuti `mediaId`, playlist kosong.
+  Setiap tes juga memverifikasi `QueueDiff.apply(...)` menghasilkan antrean baru persis.
+
+### 17.4 Verifikasi rilis 0.9.4
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **136 tes, 0 gagal, 0 error** (125 lama + 11 `QueueDiffTest`) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, `app-debug.apk` 12.563.742 byte |
+| `:app:lintDebug` | 0 error, 1146 issue (semua warning) |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+
+Belum diverifikasi: perilaku di perangkat/emulator. Yang belum dilihat berjalan:
+antrean diubah saat lagu berbunyi (tidak ada jeda), logo & versi di layar Tentang,
+dan posisi bar lirik di perangkat ber-notch. Langkah uji manual: `docs/TEST_PLAN.md`.
