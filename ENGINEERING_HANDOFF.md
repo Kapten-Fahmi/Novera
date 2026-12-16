@@ -375,3 +375,65 @@ jadi perilaku UI nyata (dialog, status simpan, unduhan ke MediaStore) belum dili
 
 Belum diverifikasi: perilaku runtime Media3/notifikasi/unduhan di perangkat (tidak ada
 perangkat di VM). Lihat `docs/KNOWN_LIMITATIONS.md`.
+
+## 15. Gelombang 4 — identitas visual, splash 4 fase, infinity loader (selesai, build & tes hijau)
+
+### 15.1 Ikon peluncur resmi
+- Master artwork diekstrak sekali dari PNG base64 di `assets_source/splash_preview.html`
+  menjadi `assets_source/novera_official_logo.png` (336×336, RGBA). Logo **tidak** digambar ulang.
+- `tools/make_brand_assets.py` (baru, Pillow) membuat dari master itu:
+  - `mipmap-<dpi>/ic_launcher_foreground.png` (108dp, **padding 22%** → konten 56% kanvas,
+    aman di adaptive-icon safe-zone),
+  - `mipmap-<dpi>/ic_launcher.png` dan `ic_launcher_round.png` (legacy, latar navy + mask),
+  - `drawable-nodpi/splash_logo.png` (512px, padding sama) untuk ikon splash sistem.
+- `mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml` memakai foreground baru;
+  `AndroidManifest.xml`: `android:icon="@mipmap/ic_launcher"`, `android:roundIcon="@mipmap/ic_launcher_round"`.
+- Lambang vektor lama (`drawable/ic_launcher_foreground.xml`, `mipmap/ic_launcher.xml`) dihapus.
+
+### 15.2 Splash animasi (AndroidX SplashScreen API + animasi native)
+- `values/styles.xml`: `Theme.Novera.Splash` sekarang ber-induk `Theme.SplashScreen`
+  (`windowSplashScreenBackground` = `#040B24`, ikon `@drawable/splash_logo`,
+  `postSplashScreenTheme` = `Theme.Novera`). Dependency baru: `androidx.core:core-splashscreen:1.0.1`.
+- `ui/auth/SplashActivity.kt` ditulis ulang: `installSplashScreen()` sebelum `super.onCreate()`,
+  satu `ValueAnimator` 0–2500 ms memakai konstanta fase dari HTML:
+  0–450 kosmos, 250–1100 emblem reveal, 900–1850 golden light sweep + flare,
+  1250–2250 tipografi merek; stabil sampai 2500 ms lalu `OnboardingActivity`.
+- `ui/widget/SplashFxView.kt` (baru): port `renderCosmos`/`renderOrbit`/`renderFlares`
+  (110 bintang seed 20261216, orbit elips, flare bintang 4-sudut).
+- Layout `activity_splash.xml`: emblem 168dp (outline 40dp), cincin aura emas/cyan,
+  sapuan cahaya diagonal -28°, teks **NOVERA** (gradasi emas) + **NOVEL WRITING STUDIO**.
+- Lifecycle: semua animator dibatalkan di `onDestroy()`, navigasi dicek
+  `isFinishing`/`isDestroyed`, dan *reduced motion* dihormati
+  (`ANIMATOR_DURATION_SCALE == 0` atau `ValueAnimator.areAnimatorsEnabled() == false`
+  → keadaan akhir langsung, lanjut setelah 350 ms).
+- Resource splash lama (`drawable/bg_splash.xml`) dihapus.
+
+### 15.3 Loader global ∞ dan pull-to-refresh
+- `ui/widget/NoveraInfinityLoaderView.kt` (baru): Canvas + Path + PathMeasure, lemniskat
+  Bernoulli, dua segmen gradasi (emas `#F5C767`, cyan `#60C5F1`) yang memanjang, terlepas,
+  dan menyatu kembali dengan satu `ValueAnimator` 1600 ms (repeat infinite).
+  Mode tarik: `setPullProgress()` menggambar ∞ secara progresif mengikuti tarikan.
+- `ui/widget/InfinityLoadingOverlay.kt` (baru): latar redup + kapsul navy gelap berisi loader ∞.
+- `ui/widget/InfinityRefreshLayout.kt` (baru): indikator ∞ di atas saat ditarik, lalu overlay
+  di tengah layar saat jari dilepas; `onRefresh`/`stopRefreshing()`.
+- Semua `ProgressBar` indeterminate diganti loader ∞: `States.loading()` (Library, Music Hub,
+  layar lain yang memakai `States`), `sheet_music_scan.xml`, `activity_music_net.xml`.
+  `ProgressBar` horizontal (progress karya/target/lagu) tetap karena itu indikator progres, bukan loading.
+- `LibraryFragment` + `fragment_library.xml`: konten dibungkus `InfinityRefreshLayout`;
+  refresh memuat ulang `NovelStore` dan overlay berhenti setelah data siap.
+
+### Verifikasi gelombang 4
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **102 tes, 0 gagal, 0 error** |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, APK 12.481.480 byte |
+| `:app:lintDebug` | 0 error, 1145 warning |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+
+Catatan alat audit: `static_audit` kini mengenal atribut gradien/teks splash, atribut
+AndroidX SplashScreen, dan induk `Theme.SplashScreen`; `unresolved_scan` mengenal anggota
+`Paint`/`ValueAnimator` yang dipakai di dalam `apply { }`.
+
+Belum diverifikasi: tampilan splash dan loader di perangkat/emulator (VM ini tidak punya
+perangkat). Animasi hanya diperiksa lewat build + lint, bukan dengan mata. Lihat
+`docs/TEST_PLAN.md` untuk langkah uji manual.

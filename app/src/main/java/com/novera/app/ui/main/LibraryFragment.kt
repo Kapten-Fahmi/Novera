@@ -22,6 +22,7 @@ import com.novera.app.ui.adapters.SeriesAdapter
 import com.novera.app.ui.discover.SearchActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.SeriesActivity
+import com.novera.app.ui.widget.InfinityRefreshLayout
 import com.novera.app.util.Ext
 import com.novera.app.util.LibraryLogic
 import com.novera.app.util.States
@@ -48,6 +49,8 @@ class LibraryFragment : Fragment() {
     // Diisi di onViewCreated, dikosongkan di onDestroyView.
     private var rv: RecyclerView? = null
     private var stateBox: FrameLayout? = null
+    private var refresh: InfinityRefreshLayout? = null
+    private var refreshPending = false
 
     override fun onCreateView(i: LayoutInflater, c: ViewGroup?, s: Bundle?): View =
         i.inflate(R.layout.fragment_library, c, false)
@@ -55,6 +58,13 @@ class LibraryFragment : Fragment() {
     override fun onViewCreated(v: View, s: Bundle?) {
         rv = v.findViewById(R.id.rvLibrary)
         stateBox = v.findViewById(R.id.libStateContainer)
+        refresh = v.findViewById(R.id.libRefresh)
+        refresh?.onRefresh = {
+            // Muat ulang data dari NovelStore; overlay loader ∞ bertahan sampai selesai.
+            loaded = false
+            refreshPending = true
+            render()
+        }
         v.findViewById<View>(R.id.btnSearch).setOnClickListener { Ext.go(requireContext(), SearchActivity::class.java) }
         v.findViewById<View>(R.id.btnSort).setOnClickListener { showSortSheet() }
         v.findViewById<View>(R.id.segGrid).setOnClickListener { viewMode = 0; render() }
@@ -66,8 +76,10 @@ class LibraryFragment : Fragment() {
     override fun onDestroyView() {
         handler.removeCallbacksAndMessages(null)   // jangan render() pada view yang sudah hancur
         loadScheduled = false
+        refreshPending = false
         rv = null
         stateBox = null
+        refresh = null
         super.onDestroyView()
     }
 
@@ -176,7 +188,14 @@ class LibraryFragment : Fragment() {
         loadScheduled = true
         handler.postDelayed({
             loadScheduled = false
-            if (isAdded && view != null) { loaded = true; render() }
+            if (isAdded && view != null) {
+                loaded = true
+                render()
+                if (refreshPending) {
+                    refreshPending = false
+                    refresh?.stopRefreshing()
+                }
+            }
         }, 700)
     }
 }

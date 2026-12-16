@@ -7,10 +7,10 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.novera.app.R
+import com.novera.app.ui.widget.NoveraInfinityLoaderView
 
 /**
  * Keadaan UI (empty / loading / error) dibangun programatis agar konsisten di seluruh layar.
@@ -65,9 +65,10 @@ object States {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding((24 * d).toInt(), (70 * d).toInt(), (24 * d).toInt(), (70 * d).toInt())
         }
-        val pb = ProgressBar(ctx)
-        box.addView(pb, LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        box.addView(descView(ctx, label ?: "Memuat data…"))
+        // Loader tunggal Novera (∞) — bukan spinner lingkaran standar.
+        val loader = NoveraInfinityLoaderView(ctx)
+        box.addView(loader, LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt()).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        box.addView(descView(ctx, label ?: ctx.getString(R.string.loading_default)))
         return box
     }
 

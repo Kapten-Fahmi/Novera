@@ -7,6 +7,11 @@
     <string name="tagline">Build worlds. Write stories.</string>
     <string name="app_desc">Novera — Novel Writing Studio. Sebuah rumah untuk setiap cerita, karakter, dan semesta.</string>
     <string name="proto_chip">Prototype UI · v0.9-demo</string>
+    <!-- Baris merek di splash (bagian identitas, tidak diterjemahkan) -->
+    <string name="splash_subtitle" translatable="false">NOVEL WRITING STUDIO</string>
+    <!-- Loader global -->
+    <string name="loading_default">Memuat data…</string>
+    <string name="cd_loading">Memuat…</string>
 
     <!-- Navigasi utama -->
     <string name="nav_home">Beranda</string>

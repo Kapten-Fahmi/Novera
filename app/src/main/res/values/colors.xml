@@ -52,4 +52,18 @@
 
     <!-- r1.6: overlay bar dinamis -->
     <color name="dynbar_bg">#E8101217</color>
+
+    <!-- ===== IDENTITAS VISUAL RESMI (dari assets_source/splash_preview.html) =====
+         Nilai ini SENGAJA sama di tema terang & gelap: splash selalu kosmik navy. -->
+    <color name="splash_navy">#040B24</color>
+    <color name="splash_royal">#0A2463</color>
+    <color name="splash_gold">#F5C767</color>
+    <color name="splash_gold_light">#FCE5A8</color>
+    <color name="splash_gold_deep">#D49B35</color>
+    <color name="splash_cyan">#60C5F1</color>
+    <color name="splash_star_white">#E9F1FF</color>
+    <color name="splash_subtitle">#99E9F1FF</color>
+    <!-- Overlay loading global (infinity loader) -->
+    <color name="loader_scrim">#99040B24</color>
+    <color name="loader_capsule">#F20A1733</color>
 </resources>

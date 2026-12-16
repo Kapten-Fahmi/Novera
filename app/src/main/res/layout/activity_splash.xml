@@ -1,29 +1,159 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPLASH: brand di tengah; tanpa progress palsu -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center"
-    android:background="@drawable/bg_splash">
+<!--
+  SPLASH RESMI NOVERA — koreografi 4 fase, 2.500 ms (lihat assets_source/splash_preview.html).
+  Fase 1  0–450 ms    Deep Navy Cosmos   : latar #040B24, pendar #0A2463, kerlip bintang
+  Fase 2  250–1100 ms Emblem Reveal      : logo fade + scale 0.86→1.00, cincin aura, orbit
+  Fase 3  900–1850 ms Golden Light Sweep : sapuan emas diagonal + flare bintang 4-sudut
+  Fase 4  1250–2250 ms Brand Typography  : NOVERA + NOVEL WRITING STUDIO muncul
+  Semua animator dipasang di SplashActivity (lifecycle-safe, hormati reduced motion).
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/splash_navy">
 
-    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+    <View
+        android:id="@+id/splashGlow"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:alpha="0"
+        android:background="@drawable/bg_splash_glow"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"/>
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:fontFamily="serif" android:textSize="34sp" android:textStyle="bold"
-        android:textColor="@color/text_primary" android:letterSpacing="0.05"
-        android:text="@string/app_name"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:textSize="13sp"
-        android:textColor="@color/gold_text" android:letterSpacing="0.04"
-        android:text="@string/tagline"/>
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="14dp" android:text="@string/proto_chip" android:textSize="11sp"
-        android:textStyle="bold" android:textColor="@color/cyan"
-        android:background="@drawable/bg_badge_demo"
-        android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp"/>
+    <com.novera.app.ui.widget.SplashFxView
+        android:id="@+id/splashFx"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"/>
 
-    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+    <View
+        android:id="@+id/ringBlue"
+        android:layout_width="238dp"
+        android:layout_height="238dp"
+        android:alpha="0"
+        android:background="@drawable/bg_splash_ring_blue"
+        app:layout_constraintBottom_toBottomOf="@id/logoFrame"
+        app:layout_constraintEnd_toEndOf="@id/logoFrame"
+        app:layout_constraintStart_toStartOf="@id/logoFrame"
+        app:layout_constraintTop_toTopOf="@id/logoFrame"/>
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginBottom="34dp" android:textSize="12sp"
-        android:textColor="@color/text_tertiary" android:text="Memuat prototype…"/>
-</LinearLayout>
+    <View
+        android:id="@+id/ringGold"
+        android:layout_width="208dp"
+        android:layout_height="208dp"
+        android:alpha="0"
+        android:background="@drawable/bg_splash_ring_gold"
+        app:layout_constraintBottom_toBottomOf="@id/logoFrame"
+        app:layout_constraintEnd_toEndOf="@id/logoFrame"
+        app:layout_constraintStart_toStartOf="@id/logoFrame"
+        app:layout_constraintTop_toTopOf="@id/logoFrame"/>
+
+    <!-- Emblem: lintasan melengkung (outline 40dp) + sapuan cahaya di dalamnya. -->
+    <FrameLayout
+        android:id="@+id/logoFrame"
+        android:layout_width="168dp"
+        android:layout_height="168dp"
+        android:alpha="0"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.335">
+
+        <ImageView
+            android:id="@+id/logoImage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_name"
+            android:scaleType="fitCenter"
+            android:src="@drawable/splash_logo"/>
+
+        <View
+            android:id="@+id/logoSheen"
+            android:layout_width="260dp"
+            android:layout_height="440dp"
+            android:alpha="0"
+            android:background="@drawable/bg_splash_sheen"/>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/brandBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="30dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/logoFrame">
+
+        <TextView
+            android:id="@+id/brandTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:alpha="0"
+            android:fontFamily="serif"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.28"
+            android:maxLines="1"
+            android:shadowColor="#47F5C767"
+            android:shadowDx="0"
+            android:shadowDy="4"
+            android:shadowRadius="9"
+            android:text="NOVERA"
+            android:textColor="@color/splash_gold_light"
+            android:textSize="36sp"
+            android:textStyle="bold"/>
+
+        <LinearLayout
+            android:id="@+id/brandDivider"
+            android:layout_width="150dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:alpha="0"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"
+                android:background="@color/splash_gold"/>
+
+            <View
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:layout_marginLeft="8dp"
+                android:layout_marginRight="8dp"
+                android:background="@color/splash_gold"
+                android:rotation="45"/>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1"
+                android:background="@color/splash_gold"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/brandSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:alpha="0"
+            android:letterSpacing="0.24"
+            android:maxLines="1"
+            android:text="@string/splash_subtitle"
+            android:textColor="@color/splash_subtitle"
+            android:textSize="12sp"
+            android:textStyle="bold"/>
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

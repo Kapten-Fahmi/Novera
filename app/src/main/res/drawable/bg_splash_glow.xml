@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pendar royal di tengah layar splash (fase 1). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="radial"
+        android:centerX="0.5"
+        android:centerY="0.48"
+        android:gradientRadius="150%"
+        android:startColor="#8C0A2463"
+        android:centerColor="#330A2463"
+        android:endColor="#000A2463"/>
+</shape>

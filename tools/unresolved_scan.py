@@ -32,7 +32,10 @@ maxWidth cornerRadius
 isDestroyed isDaemon connectTimeout readTimeout instanceFollowRedirects marqueeRepeatLimit translationY
 to run lazy mutableListOf mutableMapOf mutableSetOf listOf mapOf setOf emptyList emptyMap arrayOf intArrayOf buildString
 and or xor shl shr ushr inv until downTo step with apply let also takeIf takeUnless repeat maxOf minOf println require
-check error com android androidx java kotlin org javax findViewById setOnClickListener isAdded""".split())
+check error com android androidx java kotlin org javax findViewById setOnClickListener isAdded
+// Anggota resmi Android yang dipakai di dalam apply { } (receiver Android, bukan deklarasi file).
+// Paint: style/strokeCap.  ValueAnimator: duration/repeatCount/interpolator.
+style strokeCap duration repeatCount interpolator""".split())
 
 decl_re = [
     re.compile(r"\b(?:val|var|fun|class|object|interface|typealias)\s+(?:<[^>]*>\s*)?(?:[\w.<>?]+\.)?(\w+)"),

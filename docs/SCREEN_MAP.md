@@ -34,7 +34,7 @@ Sumber: `AndroidManifest.xml` + pemanggilan `Ext.go(...)`/`Fragment()` di kode. 
 | SeasonActivity | activity_season | TreeAdapter, Volume |
 | SeriesActivity | activity_series | HomeFrag, LibraryFrag, PlanningFrag, Search |
 | SettingsFragment | fragment_settings | Main |
-| SplashActivity | activity_splash | (launcher) |
+| SplashActivity | activity_splash (splash animasi 4 fase, 2500 ms) | (launcher) |
 | StorageActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
 | TimelineActivity | activity_timeline | Series, Volume |
 | VolumeActivity | activity_volume | Series, TreeAdapter |
@@ -67,3 +67,15 @@ Tidak ada layar baru. Perubahan perilaku pada layar yang ada:
   (bertahan setelah restart).
 - **Now Playing**: transport memakai Media3; pemutaran berlanjut saat layar ditutup.
 - 20 layar Music tetap sama seperti daftar di atas.
+
+## Gelombang 4 (identitas visual)
+
+Tidak ada layar baru. Perubahan perilaku:
+
+- **SplashActivity**: splash sistem AndroidX + animasi 4 fase (kosmos → emblem → sapuan emas →
+  tipografi NOVERA / NOVEL WRITING STUDIO), total 2500 ms, lalu Onboarding.
+- **LibraryFragment**: tarik ke bawah untuk memuat ulang `NovelStore`; indikator ∞ di atas,
+  overlay loader ∞ di tengah layar sampai data siap.
+- **Semua keadaan loading** (`States.loading`), **Music Hub scan sheet**, dan **Music Internet**:
+  spinner lingkaran diganti loader ∞. Indikator progres karya/target/lagu tidak berubah.
+- **Ikon peluncur**: memakai master artwork resmi dari `assets_source/novera_official_logo.png`.

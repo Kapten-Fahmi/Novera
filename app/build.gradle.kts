@@ -78,6 +78,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     // M2: repeatOnLifecycle untuk status simpan editor (lifecycle-safe).
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+    // Identitas visual: AndroidX SplashScreen API untuk SplashActivity.
+    implementation("androidx.core:core-splashscreen:1.0.1")
 
     // M6 — Media3: satu engine pemutaran (ExoPlayer) + MediaSessionService + kontrol UI.
     implementation("androidx.media3:media3-exoplayer:1.4.1")

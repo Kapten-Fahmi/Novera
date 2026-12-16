@@ -797,6 +797,8 @@ statusBarColor strokeColor strokeLineCap strokeLineJoin strokeWidth supportsRtl 
 textColorHint textColorPrimary textColorSecondary textSize textStyle theme tint title topLeftRadius topRightRadius
 translateX translateY viewportHeight viewportWidth visibility width windowBackground windowLightStatusBar
 windowSoftInputMode alpha importantForAccessibility
+// gradien & tipografi splash (API 1+, terdokumentasi resmi)
+type centerX centerY gradientRadius scaleType includeFontPadding shadowColor shadowDx shadowDy shadowRadius rotation angle
 """.split())
 APP_ATTR_OK = set("""
 backgroundTint bottomSheetDialogTheme bottomSheetStyle buttonBarNegativeButtonStyle buttonBarPositiveButtonStyle
@@ -807,6 +809,9 @@ cornerSizeTopLeft cornerSizeTopRight elevation fontFamily itemActiveIndicatorSty
 labelVisibilityMode materialAlertDialogTheme menu shapeAppearance shapeAppearanceCornerLarge strokeColor
 strokeWidth tabBackground tabGravity tabIndicatorColor tabIndicatorHeight tabMode tabRippleColor
 tabSelectedTextColor tabTextAppearance tabTextColor thumbTint tint trackTint
+// AndroidX SplashScreen API (androidx.core:core-splashscreen 1.0.1)
+windowSplashScreenBackground windowSplashScreenAnimatedIcon windowSplashScreenAnimationDuration
+postSplashScreenTheme
 """.split())
 WRONG_ATTR = {
     "cornerTopLeftSize": "cornerSizeTopLeft", "cornerTopRightSize": "cornerSizeTopRight",
@@ -839,10 +844,10 @@ android:width android:height tabIndicatorHeight elevation contentPadding cardCor
 strokeWidth""".split())
 _COLOR = re.compile(r"^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 COLOR_ATTR = set("android:color android:startColor android:endColor android:centerColor android:fillColor "
-                 "android:strokeColor android:textColor".split())
+                 "android:strokeColor android:textColor android:shadowColor".split())
 LIB_PARENT = ("Theme.Material", "ThemeOverlay.Material", "Widget.Material", "Widget.AppCompat",
               "TextAppearance.Material", "TextAppearance.AppCompat", "ShapeAppearance.Material", "android:",
-              "Theme.AppCompat", "ThemeOverlay.AppCompat")
+              "Theme.AppCompat", "ThemeOverlay.AppCompat", "Theme.SplashScreen")
 
 
 def check_attr(where, key, value):
