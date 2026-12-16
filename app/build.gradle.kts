@@ -12,8 +12,8 @@ android {
         applicationId = "com.novera.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.9.4"
+        versionCode = 6
+        versionName = "0.9.5"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -63,6 +63,21 @@ android {
 ksp {
     // Schema Room v1 diekspor dan diunggah CI sebagai artifact. Jangan commit schema palsu.
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// ====== Splash sinematik: pastikan video tersedia sebelum resource diproses ======
+// Menjalankan tools/assemble_splash.sh (rakit part base64 / unduh URL dari
+// tools/splash_video/SOURCE_URLS). Gagal keras bila sha256 tidak cocok — APK tidak
+// pernah berisi video splash yang rusak. Jalan otomatis di CI maupun build lokal
+// (terhubung ke preBuild, jadi tidak perlu mengubah workflow CI).
+val assembleSplashVideo by tasks.registering(Exec::class) {
+    group = "build"
+    description = "Menyiapkan res/raw/novera_splash.mp4 (rakit part base64 / unduh URL + verifikasi sha256)"
+    workingDir = rootDir
+    commandLine("bash", "tools/assemble_splash.sh")
+}
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(assembleSplashVideo)
 }
 
 dependencies {
