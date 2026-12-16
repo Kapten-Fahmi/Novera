@@ -1,4 +1,4 @@
-# Rencana & Status Tes (gelombang 3)
+# Rencana & Status Tes (diperbarui: gelombang 7 — splash sinematik)
 
 ## Tes otomatis yang ada (JVM, tanpa emulator)
 
@@ -13,9 +13,9 @@
 | `util/ByteLruCacheTest` | batas byte, eviction LRU, `trimTo`, nilai lebih besar dari anggaran |
 | `media/MusicUserDataRoomTest` | playlist + track, favorit, recent **bertahan setelah DB ditutup dan dibuka ulang** |
 | `media/Media3WiringTest` | mapping `MediaItem`, service membuat `MediaSession` dengan `ExoPlayer` |
-| Tes M1/M2 lain | Room/DAO, NovelStore, DataStore, MusicLogic, Library, dll. (total 102 tes) |
+| Tes M1/M2 lain | Room/DAO, NovelStore, DataStore, MusicLogic, Library, `QueueDiffTest`, dll. (total 136 tes) |
 
-Hasil terakhir (VM, Gradle 8.7, JDK 17): **102 tes, 0 gagal**.
+Hasil terakhir (VM, Gradle 8.7, JDK 17, gelombang 7): **136 tes, 0 gagal**; `assembleDebug` (APK 15,7 MB) dan `lintDebug` (0 error, 1145 warning) juga hijau.
 
 ## Perintah verifikasi
 
@@ -45,3 +45,11 @@ Unduhan:
 8. Cari lagu internet → lagu preview 30 dtk: tombol unduh nonaktif + keterangan muncul.
 9. Unduh lagu penuh → muncul di koleksi tanpa pindai manual; pindai ulang tidak membuat duplikat.
 10. Putus jaringan saat unduh → tidak ada file/baris setengah jadi di MediaStore.
+
+Splash sinematik:
+11. Buka aplikasi dari launcher (cold start) → video langsung tampil tanpa kedip hitam; tulisan NOVERA utuh (juga di ponsel 20:9); setelah ±8 dtk masuk Onboarding.
+12. Ketuk layar saat video berjalan → langsung ke Onboarding; tombol Back dari Onboarding tidak kembali ke splash.
+13. Putar musik dari aplikasi lain (mis. Spotify) lalu buka Novera → musik tidak berhenti/menurun (video tanpa suara).
+14. Tekan Home saat video berjalan, lalu buka kembali → langsung lanjut ke Onboarding (tidak memutar ulang, tidak crash).
+15. Developer options → Animator duration scale = off → splash native singkat (±350 ms) lalu Onboarding.
+16. Tablet/landscape → video utuh (contain) dengan latar navy, tanpa terpotong.
