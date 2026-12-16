@@ -296,6 +296,18 @@ object MusicPlayer {
         } catch (t: Exception) {}
     }
 
+    /**
+     * Teruskan antrean terbaru ke playlist `MediaSession`.
+     *
+     * Tanpa ini playlist di service masih lagu lama setelah antrean diubah, sehingga
+     * `mediaId` lagu aktif tidak cocok lagi dengan antrean UI (Next/Previous dari
+     * notifikasi bisa melompat ke lagu yang salah). Operasi yang dikirim seminimal
+     * mungkin — lagu yang sedang diputar tidak diputus (lihat [MusicSession.syncQueue]).
+     */
+    private fun publishQueue() {
+        if (MusicSession.connected) MusicSession.syncQueue(queue)
+    }
+
     /** "Tambahkan ke Antrean": bila belum ada pemutaran, mulai dengan lagu ini. */
     fun addToQueue(t: MusicTrack) {
         if (current == null) { play(t, listOf(t)); return }
@@ -303,18 +315,21 @@ object MusicPlayer {
         val out = queue.toMutableList()
         out.add(t)
         queue = out
+        publishQueue()
         broadcast()
     }
 
     /** "Putar Berikutnya": sisip setelah lagu berjalan. */
     fun playNextInQueue(t: MusicTrack) {
         if (current == null) { play(t, listOf(t)); return }
+        val curId = current?.id
         val out = queue.toMutableList()
         val pos = out.indexOfFirst { it.id == t.id }
         if (pos >= 0) out.removeAt(pos)
         out.add((index + 1).coerceAtMost(out.size), t)
         queue = out
-        index = queue.indexOfFirst { it.id == current?.id }
+        index = queue.indexOfFirst { it.id == curId }.coerceAtLeast(0)
+        publishQueue()
         broadcast()
     }
 
@@ -326,6 +341,7 @@ object MusicPlayer {
         out.removeAt(i)
         queue = out
         if (i < index) index -= 1
+        publishQueue()
         broadcast()
     }
 
@@ -334,6 +350,7 @@ object MusicPlayer {
         val cur = current ?: run { queue = emptyList(); broadcast(); return }
         queue = listOf(cur)
         index = 0
+        publishQueue()
         broadcast()
     }
 
@@ -343,10 +360,13 @@ object MusicPlayer {
         if (i < 0 || i == index) return
         val j = if (up) i - 1 else i + 1
         if (j < 0 || j >= queue.size || j == index) return
+        val curId = current?.id
         val out = queue.toMutableList()
         val item = out.removeAt(i)
         out.add(j, item)
         queue = out
+        index = queue.indexOfFirst { it.id == curId }.coerceAtLeast(0)
+        publishQueue()
         broadcast()
     }
 

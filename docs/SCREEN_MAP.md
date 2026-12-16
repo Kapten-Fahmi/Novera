@@ -34,7 +34,7 @@ Sumber: `AndroidManifest.xml` + pemanggilan `Ext.go(...)`/`Fragment()` di kode. 
 | SeasonActivity | activity_season | TreeAdapter, Volume |
 | SeriesActivity | activity_series | HomeFrag, LibraryFrag, PlanningFrag, Search |
 | SettingsFragment | fragment_settings | Main |
-| SplashActivity | activity_splash (splash animasi 4 fase, 2500 ms) | (launcher) |
+| SplashActivity | activity_splash (splash sinematik video 8 dtk; cadangan native 4 fase, 2500 ms) | (launcher) |
 | StorageActivity | programatik (SimpleSettingsActivity) | SettingsFrag |
 | TimelineActivity | activity_timeline | Series, Volume |
 | VolumeActivity | activity_volume | Series, TreeAdapter |
@@ -89,3 +89,15 @@ Tidak ada layar baru. Perubahan perilaku:
 - **LibraryFragment**: tarikan hanya aktif saat daftar berada di puncak; gulir RecyclerView tidak
   terambil alih. Saat memuat ulang hanya ada SATU loader ∞ (overlay tengah layar).
 - **Loader ∞**: bentuk delapan kini simetris (lebar 2×0,42 sisi, tinggi 0,5×lebar).
+
+## Gelombang 6 (rilis 0.9.4)
+
+Tidak ada layar baru. **AboutActivity** menampilkan emblem resmi (`splash_logo`) + versi dari
+`BuildConfig.VERSION_NAME`; **Dynamic Lyrics Bar** mengikuti inset status bar/cutout lewat
+`WindowInsetsCompat`.
+
+## Gelombang 7 (splash sinematik)
+
+- **SplashActivity**: memutar `res/raw/novera_splash.mp4` (8 dtk, tanpa suara) lewat `MediaPlayer` +
+  `TextureView`; ketuk = lewati; selesai → Onboarding. Splash native 4 fase tetap ada sebagai
+  cadangan (video gagal) dan untuk *reduced motion*. Tidak ada layar baru.

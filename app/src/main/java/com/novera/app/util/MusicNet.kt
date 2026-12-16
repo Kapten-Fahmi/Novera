@@ -720,7 +720,7 @@ object MusicNet {
         )
         // r1.12: jalur bertag dulu; gagal apa pun (fetch audio/sampul >batas) →
         // fallback streaming polos — unduhan tetap berhasil tanpa tag.
-        val tagged = if (isMp3) downloadTaggedMp3(app, t, fileName, relPath, meta) else null
+        val tagged = if (isMp3) downloadTaggedMp3(app, t, fileName, relPath, tags = meta) else null
         val saved = tagged
             ?: MusicDownloads.saveStream(app = app, url = url, displayName = fileName,
                 mime = mime, relativeDir = relPath, meta = meta)
@@ -753,7 +753,7 @@ object MusicNet {
      */
     private fun downloadTaggedMp3(
         app: Context, t: MusicTrack, fileName: String, relPath: String,
-        meta: Map<String, String>
+        tags: Map<String, String>
     ): MusicDownloads.Saved? {
         val audio = httpAudio(t.streamUrl ?: return null) ?: return null
         val tag = try { id3Tag(t, coverBytes(t), lyricsText(t)) } catch (x: Exception) { null }
@@ -764,7 +764,7 @@ object MusicNet {
             displayName = fileName,
             mime = "audio/mpeg",
             relativeDir = relPath,
-            meta = meta
+            meta = tags
         )
     }
 

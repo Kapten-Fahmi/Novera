@@ -13,8 +13,9 @@ menganggapnya fitur selesai.
 
 ## Batasan fungsional
 
-3. **Tag ID3 tidak ditulis ulang saat unduh** (file dialirkan, tidak dibuffer penuh).
-   Sampul disimpan sebagai file sidecar. Lirik diambil saat dibuka (LRCLIB).
+3. **Tag ID3 hanya tertulis pada unduhan versi penuh (r1.12).** MP3 versi penuh di-buffer
+   (batas 48 MB) lalu diberi tag ID3v2.3 (judul/artis/album + sampul APIC + lirik USLT LRCLIB);
+   bila langkah itu gagal, unduhan tetap berjalan sebagai streaming polos (tanpa tag, sampul sidecar).
 4. **Equalizer/BassBoost belum dipindah ke Media3.** Panel Efek sekarang mengatur
    kecepatan/nada lewat `PlaybackParameters`; mode suara (Datar/Vokal/Bass/Treble) tersimpan
    tetapi belum memberi efek pada engine baru.
@@ -29,4 +30,9 @@ menganggapnya fitur selesai.
    setelah proses mati belum di-wire ke `MusicPlayer`/`MusicSession`.
 9. `MusicAvailability` menandai file hilang; pembersihan penanda hanya terjadi saat pindai
    berikutnya (tidak ada undo manual di UI).
-10. Lint masih ±1.136 peringatan (0 error). Peringatan lama belum ditriase ulang di gelombang ini.
+10. Lint masih ±1.146 peringatan (0 error). Peringatan lama belum ditriase ulang di gelombang ini.
+
+11. **Splash sinematik (video) belum diuji di perangkat.** Build, tes JVM, lint, dan audit statis
+    dijalankan lokal; CI GitHub Actions adalah validator kedua sebelum merge. Belum dilihat berjalan:
+    transisi splash sistem → video (kedip hitam), ketuk-untuk-lewati, keluar/kembali saat video
+    berjalan, dan cadangan native bila dekoder perangkat gagal. Splash kini 8 dtk (sebelumnya 2,5 dtk).

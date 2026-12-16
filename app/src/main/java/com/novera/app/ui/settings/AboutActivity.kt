@@ -2,8 +2,10 @@ package com.novera.app.ui.settings
 
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.novera.app.BuildConfig
 import com.novera.app.R
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
@@ -13,12 +15,13 @@ class AboutActivity : SimpleSettingsActivity() {
     override val titleText get() = getString(R.string.title_about)
     override fun build(content: android.widget.LinearLayout) {
         val header = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-        header.addView(TextView(this).apply {
-            text = "N"; textSize = 40f; setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD))
-            setTextColor(getColor(R.color.gold_text))
-            gravity = Gravity.CENTER
-            setBackgroundResource(R.drawable.bg_avatar_0)
-        }, LinearLayout.LayoutParams(dp(72), dp(72)))
+        // Logo resmi Novera (emblem lintasan) — sama dengan splash screen & launcher,
+        // bukan lagi huruf "N" polos.
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.splash_logo)
+            contentDescription = getString(R.string.app_name)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }, LinearLayout.LayoutParams(dp(96), dp(96)))
         header.addView(TextView(this).apply {
             text = "Novera"; textSize = 24f
             setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD))
@@ -29,7 +32,8 @@ class AboutActivity : SimpleSettingsActivity() {
             setTextColor(getColor(R.color.gold_text)); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         header.addView(TextView(this).apply {
-            text = "Versi 0.9.1 (Prototype UI)"; textSize = 11.5f
+            // Versi selalu ikut `versionName` di app/build.gradle.kts — tidak di-hardcode.
+            text = "Versi ${BuildConfig.VERSION_NAME}"; textSize = 11.5f
             setTextColor(getColor(R.color.text_tertiary)); gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         content.addView(header)

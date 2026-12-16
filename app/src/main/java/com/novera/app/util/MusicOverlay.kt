@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.core.view.WindowInsetsCompat
 import com.novera.app.ui.music.MusicLyricsActivity
 import com.novera.app.ui.music.MusicNowPlayingActivity
 
@@ -48,6 +49,19 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
             leftMargin = (16 * d).toInt()
             rightMargin = (16 * d).toInt()
         })
+        // Inset bisa berubah setelah view terpasang (rotasi, status bar disembunyikan,
+        // keyboard). Selaraskan ulang margin atas tanpa memakan inset.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(b) { v, insets ->
+            val top = maxOf(
+                insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
+                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            )
+            (v.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                val want = (3 * d).toInt() + top
+                if (lp.topMargin != want) { lp.topMargin = want; v.layoutParams = lp }
+            }
+            insets
+        }
         barRef = java.lang.ref.WeakReference(b)
     }
 
@@ -58,14 +72,26 @@ object MusicOverlay : Application.ActivityLifecycleCallbacks {
         barRef = null
     }
 
-    /** r1.7.2/r1.7.3: inset status bar dari rootWindowInsets (akurat di semua perangkat,
-     *  termasuk punch-hole/notch) dengan fallback identifier sistem. Dipakai oleh attach()
-     *  yang kini mengukur dari decorView — 3dp di bawah status bar, tidak mentok. */
+    /**
+     * Tinggi inset yang harus dilewati bar dinamis (status bar + notch).
+     *
+     * r1.7.4: memakai `WindowInsetsCompat.Type.statusBars()` + `displayCutout()` — bukan
+     * lagi angka status bar kira-kira — supaya pil lirik tidak terpotong di perangkat
+     * ber-notch, saat rotasi, atau saat status bar tersembunyi. Fallback ke identifier
+     * sistem hanya bila inset belum tersedia (decorView belum terpasang).
+     */
     @Suppress("DEPRECATION")
     private fun statusBarHeight(activity: Activity): Int {
         var h = 0
         try {
-            h = activity.window.decorView.rootWindowInsets?.systemWindowInsetTop ?: 0
+            val decor = activity.window.decorView
+            decor.rootWindowInsets?.let { raw ->
+                val insets = WindowInsetsCompat.toWindowInsetsCompat(raw, decor)
+                h = maxOf(
+                    insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
+                    insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+                )
+            }
         } catch (e: IllegalStateException) {
             /* decorView belum terpasang — pakai fallback */
         }

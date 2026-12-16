@@ -1,7 +1,7 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **15 Desember 2026 — Milestone 1 (Data Foundation), branch `engineering/data-foundation-music-hardening`**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **16 Desember 2026 — Gelombang 7 (splash sinematik video), rilis 0.9.5, branch `engineering/data-foundation-music-hardening`**.
 
 ## 1. Status milestone
 
@@ -516,3 +516,101 @@ direproduksi di VM ini (tidak ada ExoPlayer yang berjalan di luar unit test), ja
 terbukti baru: build, 125 tes, lint, dan audit statis. Langkah uji manual ada di
 `docs/TEST_PLAN.md` — Next/Previous dari notifikasi, lock screen, dan headset; tarik
 untuk memuat ulang Library saat daftar di puncak dan saat sudah digulir.
+
+## 17. Gelombang 6 — rilis 0.9.4 (antrean sesi, versi, logo, inset)
+
+### 17.1 Bug: playlist MediaSession tertinggal saat antrean berubah
+- **Gejala.** Saat musik berjalan lalu antrean diubah dari UI (tambah lagu, putar berikutnya,
+  hapus, kosongkan, pindah), playlist di `NoveraMediaService` masih berisi antrean lama.
+  `MusicSession.currentMediaId()` lalu menunjuk lagu yang tidak ada di `MusicPlayer.queue`,
+  sehingga `MusicSyncLogic` tidak menemukan indeks dan Next/Previous dari notifikasi bisa
+  melompat ke lagu yang salah.
+- **Perbaikan.** Setiap perubahan antrean memanggil `MusicPlayer.publishQueue()` →
+  `MusicSession.syncQueue(queue)`. Perubahan dikirim sebagai operasi **seminimal mungkin**
+  (`removeMediaItem` / `addMediaItem` / `moveMediaItem`) dari rencana murni `QueueDiff.plan`.
+  `setMediaItems` **tidak** dipakai karena menyiapkan ulang lagu aktif.
+  Jaring aman: `QueueDiff.keepsActive` menolak rencana yang membuang lagu yang sedang diputar.
+- **Indeks UI ikut benar.** `playNextInQueue` dan `moveQueue` kini menghitung ulang `index`
+  dari id lagu yang ditangkap SEBELUM antrean diubah (dulu memakai `current` pada antrean baru).
+
+### 17.2 Versi, logo, inset
+| Item | Sebelum | Sesudah |
+|---|---|---|
+| Teks versi Tentang | `"Versi 0.9.1 (Prototype UI)"` hardcode | `"Versi ${BuildConfig.VERSION_NAME}"` (`buildConfig = true`) |
+| Logo Tentang | TextView huruf "N" di atas oval biru | `@drawable/splash_logo` (emblem resmi, 96dp) |
+| Dynamic Lyrics Bar | `systemWindowInsetTop` (deprecated) + margin 3dp | `WindowInsetsCompat` `statusBars()` + `displayCutout()`, margin diselaraskan ulang lewat listener inset |
+| `versionCode` / `versionName` | 4 / `0.9.3-demo` | **5 / `0.9.4`** |
+
+Catatan: layar Tentang dibuat programatis (`SimpleSettingsActivity`), jadi tidak ada
+`activity_about.xml`; perubahan logo dan versi dilakukan di `AboutActivity.build()`.
+
+### 17.3 Tes baru
+- `app/src/test/java/com/novera/app/util/QueueDiffTest.kt` — 11 tes: antrean sama (0 perintah),
+  tambah di akhir, putar berikutnya (Move), hapus satu, kosongkan sisa, pindah tetangga,
+  ganti seluruh antrean, lagu aktif tidak hilang, indeks mengikuti `mediaId`, playlist kosong.
+  Setiap tes juga memverifikasi `QueueDiff.apply(...)` menghasilkan antrean baru persis.
+
+### 17.4 Verifikasi rilis 0.9.4
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **136 tes, 0 gagal, 0 error** (125 lama + 11 `QueueDiffTest`) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL, `app-debug.apk` 12.563.742 byte |
+| `:app:lintDebug` | 0 error, 1146 issue (semua warning) |
+| 5 skrip `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+
+Belum diverifikasi: perilaku di perangkat/emulator. Yang belum dilihat berjalan:
+antrean diubah saat lagu berbunyi (tidak ada jeda), logo & versi di layar Tentang,
+dan posisi bar lirik di perangkat ber-notch. Langkah uji manual: `docs/TEST_PLAN.md`.
+
+---
+
+## 18. Gelombang 7 — splash sinematik (video) + rilis 0.9.5
+
+### 18.1 Implementasi splash video
+- Sumber desain: paket pemilik `Novera_cinematic_splash_files.zip` (kode, layout, dokumen,
+  dan video final — konten dipakai apa adanya; logo memakai master artwork resmi).
+- `ui/auth/SplashActivity.kt` (ditulis ulang): `res/raw/novera_splash.mp4` (8 dtk, 1080×1920,
+  H.264, TANPA trek suara) diputar `MediaPlayer` → `TextureView`. Splash sistem AndroidX
+  ditahan (`setKeepOnScreenCondition { !videoSettled }`) sampai frame video pertama tampil
+  (`MEDIA_INFO_VIDEO_RENDERING_START`) — tanpa kedip hitam. Ketuk layar = lewati.
+  Selesai/lewati → `OnboardingActivity`.
+- **Cadangan native 4 fase tetap ada**: bila dekoder error, frame pertama tidak muncul dalam
+  `VIDEO_TIMEOUT_MS = 2000`, atau *reduced motion* aktif → koreografi 4 fase (2.500 ms) dari
+  Gelombang 4 dijalankan; splash tidak pernah kosong.
+- `res/layout/activity_splash.xml`: `TextureView splashVideo` sebagai anak TERAKHIR
+  (alpha 0 → 1 saat frame pertama) menutupi lapisan native di bawahnya.
+- Transform: center-crop pada ponsel potret, contain + latar navy pada landscape/tablet
+  (`applyVideoTransform` via `Matrix` + `setTransform`).
+- Lifecycle: pemutar dilepas di `navigate()`, `onStop()` (kembali → langsung lanjut, bukan
+  putar ulang), `onDestroy()`; volume 0 — tidak merebut fokus audio (musik pengguna tidak
+  terputus). `VideoView` sengaja dihindari karena meminta fokus audio.
+
+### 18.2 Infra video di repo (tanpa biner besar)
+- Video 3.184.506 byte (sha256 `711c2be5e56a05a95d5d6e34b7f6d74339efaaf2f5f014348af6141e21bd09bb`)
+  **tidak di-commit sebagai biner**. `tools/assemble_splash.sh` (terhubung ke task Gradle
+  `assembleSplashVideo` → `preBuild`, jalan otomatis di CI maupun lokal) menyiapkannya dari
+  sumber berurutan — yang pertama lolos verifikasi sha256 dipakai:
+  1. Part base64 `tools/splash_video/part_*.b64` (bila sudah di-push agen lain),
+  2. Aset release GitHub v0.9.5 (permanen setelah terbit),
+  3. URL host sementara di `tools/splash_video/SOURCE_URLS`.
+  Semua sumber gagal → build **gagal keras** (APK tidak pernah berisi video rusak).
+- Rilis v0.9.5 menyiapkan `novera_splash.mp4` sebagai aset release → sumber permanen untuk
+  build berikutnya (lihat `SOURCE_URLS`).
+
+### 18.3 Versi & verifikasi
+- `versionCode 6`, `versionName 0.9.5` (`RELEASE_NOTES_v0.9.5.md` dibuat).
+- Verifikasi VM (16 Des): `testDebugUnitTest` **136 tes, 0 gagal** · `assembleDebug` APK
+  **15.765.041 byte** · `lintDebug` 0 error / 1145 warning · 5 audit `tools/` 0 temuan
+  (static/member/unresolved) · room 9/9 · UI 10/10.
+- Uji perangkat (butir 11-16 `docs/TEST_PLAN.md`) belum dijalankan: transisi splash → video,
+  ketuk-untuk-lewati, Home/kembali saat video, reduced motion, tablet/landscape.
+
+### 18.4 Catatan infrastruktur CI (jujur)
+- Token integrasi GitHub di sandbox ini **tidak boleh menulis `.github/workflows/*`**
+  (permission Workflows tidak diberikan). Karena itu langkah "rakit video" DIPINDAH ke task
+  Gradle `assembleSplashVideo` di `app/build.gradle.kts` — `android-ci.yml` yang ada tidak
+  perlu diubah dan video tetap tersiap sebelum build di semua runner.
+- Workflow rilis otomatis (`release.yml`: build APK → tag `v<versionName>` → release + APK)
+  sudah disiapkan secara lokal tetapi belum bisa di-push oleh sandbox ini; rilis 0.9.5
+  diterbitkan dari APK CI (artifact `novera-debug-apk`). Bila token telah diberi izin
+  Workflows, commit file itu untuk rilis otomatis berikutnya.
