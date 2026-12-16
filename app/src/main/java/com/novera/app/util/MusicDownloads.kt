@@ -126,6 +126,56 @@ object MusicDownloads {
         }
     }
 
+    /**
+     * Simpan BYTES yang sudah jadi (r1.12: hasil unduhan yang diberi tag ID3 di depan)
+     * ke `Music/<relativeDir>`. Disiplin sama dengan [saveStream]: MediaStore IS_PENDING
+     * di API 29+, folder publik + MediaScanner di API 24-28, abort saat gagal.
+     * @return [Saved] bila berhasil, null bila gagal (tidak ada sisa file/baris pending).
+     */
+    fun saveBytes(
+        app: Context,
+        bytes: ByteArray,
+        displayName: String,
+        mime: String,
+        relativeDir: String,
+        meta: Map<String, String> = emptyMap(),
+        sink: Sink = AndroidSink(app)
+    ): Saved? {
+        val safeName = sanitizeFileName(displayName)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val uri = sink.begin(safeName, mime, relativeDir, meta) ?: return null
+            var completed = false
+            try {
+                (sink.openOutput(uri) ?: throw IOException("Tidak bisa membuka output MediaStore"))
+                    .use { output ->
+                        output.write(bytes)
+                        output.flush()
+                    }
+                sink.publish(uri)
+                completed = true
+                return Saved(uri.toString(), safeName, true)
+            } catch (t: Exception) {
+                return null
+            } finally {
+                if (!completed) sink.abort(uri)
+            }
+        }
+
+        // API 24-28: folder publik + MediaScanner. Izin tulis dicek pemanggil.
+        if (!hasWriteAccess(app)) return null
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), relativeDir)
+        if (!dir.exists() && !dir.mkdirs()) return null
+        val file = File(dir, safeName)
+        return try {
+            FileOutputStream(file).use { it.write(bytes) }
+            MediaScannerConnection.scanFile(app, arrayOf(file.absolutePath), arrayOf(mime), null)
+            Saved(Uri.fromFile(file).toString(), safeName, false)
+        } catch (t: Exception) {
+            runCatching { file.delete() }
+            null
+        }
+    }
+
     fun hasWriteAccess(context: Context): Boolean =
         Build.VERSION.SDK_INT >= 29 || androidx.core.content.ContextCompat.checkSelfPermission(
             context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE
