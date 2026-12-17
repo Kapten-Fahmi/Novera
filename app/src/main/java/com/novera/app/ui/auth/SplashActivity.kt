@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Surface
 import android.view.TextureView
@@ -22,6 +23,7 @@ import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.util.Log
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -41,7 +43,8 @@ import kotlin.math.sin
  * (tanpa kedip hitam). Selesai/dilewati → [OnboardingActivity].
  *
  * CADANGAN (koreografi native di bawah, tidak dihapus): dipakai bila video gagal disiapkan/diputar
- * (error decoder, frame pertama tak muncul dalam [VIDEO_TIMEOUT_MS]) dan bila "reduced motion" aktif.
+ * (error decoder, frame pertama tak muncul dalam [SplashVideoTimeouts.FIRST_FRAME_TIMEOUT_MS]) dan
+ * bila "reduced motion" aktif.
  *
  * ---- Koreografi native (cadangan) ----
  * SPLASH RESMI NOVERA — 4 fase, total 2.500 ms.
@@ -67,11 +70,12 @@ class SplashActivity : AppCompatActivity() {
     private var videoSurface: Surface? = null
     private var videoWidth = 0
     private var videoHeight = 0
-    /** true setelah frame video pertama tampil ATAU video dinyatakan gagal -> splash sistem boleh dilepas. */
-    private var videoSettled = false
     private var videoFailed = false
     private var nativeFallbackStarted = false
     private var leftWhilePlaying = false
+    private var destroyed = false
+    private val timeouts = SplashVideoTimeouts()
+    private var playbackStarted = false
 
     private lateinit var fx: SplashFxView
     private lateinit var glow: View
@@ -85,7 +89,7 @@ class SplashActivity : AppCompatActivity() {
 
     private val density by lazy { resources.displayMetrics.density }
 
-    private val goNext = Runnable { navigate() }
+    private val goNext = Runnable { navigate("splash native selesai") }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Wajib SEBELUM super.onCreate: memasang postSplashScreenTheme (Theme.Novera).
@@ -128,39 +132,87 @@ class SplashActivity : AppCompatActivity() {
             handler.postDelayed(goNext, 350)
         } else {
             // Tahan splash sistem sampai frame video pertama tampil (atau video gagal).
-            systemSplash.setKeepOnScreenCondition { !videoSettled }
+            systemSplash.setKeepOnScreenCondition { !timeouts.isSettled }
             startVideo()
         }
     }
 
     // ----------------------------------------------------------------- video
 
-    private val videoTimeout = Runnable {
-        if (!videoSettled) onVideoFailed()
+    private val timeoutRunnable = Runnable {
+        val now = SystemClock.uptimeMillis()
+        if (!timeouts.isTimedOut(now)) return@Runnable
+        when (timeouts.stage) {
+            SplashVideoTimeouts.Stage.WAITING_SURFACE -> {
+                Log.w(
+                    TAG,
+                    "Surface timeout: TextureView belum siap setelah " +
+                        "${SplashVideoTimeouts.SURFACE_TIMEOUT_MS} ms"
+                )
+                onVideoFailed("surface-timeout")
+            }
+            SplashVideoTimeouts.Stage.WAITING_FIRST_FRAME -> {
+                Log.w(
+                    TAG,
+                    "First-frame timeout: frame pertama belum tampil setelah " +
+                        "${SplashVideoTimeouts.FIRST_FRAME_TIMEOUT_MS} ms"
+                )
+                onVideoFailed("first-frame-timeout")
+            }
+            else -> Unit
+        }
+    }
+
+    private fun scheduleTimeout(delayMs: Long) {
+        handler.removeCallbacks(timeoutRunnable)
+        if (delayMs > 0L) handler.postDelayed(timeoutRunnable, delayMs)
+    }
+
+    private fun cancelTimeout() {
+        handler.removeCallbacks(timeoutRunnable)
     }
 
     private fun startVideo() {
-        video.setOnClickListener { navigate() } // ketuk = lewati
+        video.setOnClickListener { navigate("ketuk layar") } // ketuk = lewati
         video.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyVideoTransform() }
         video.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+                Log.i(TAG, "SurfaceTexture available: ${width}x${height}")
+                if (!timeouts.onSurfaceAvailable()) {
+                    Log.d(TAG, "SurfaceTexture diabaikan (sudah ditangani atau splash selesai)")
+                    return
+                }
+                cancelTimeout()
                 prepareVideo(Surface(st))
             }
 
             override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {
+                Log.d(TAG, "SurfaceTexture size changed: ${width}x${height}")
                 applyVideoTransform()
             }
 
-            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean = true
+            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                Log.d(TAG, "SurfaceTexture destroyed")
+                if (!navigated) releasePlayer()
+                return true
+            }
 
-            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {
+                // Cadangan sinyal frame pertama bila perangkat tidak mengirim MEDIA_INFO_VIDEO_RENDERING_START.
+                if (playbackStarted) onVideoFirstFrame("surface_texture_updated")
+            }
         }
-        // Jaring pengaman: video tidak tampil dalam batas waktu -> pakai splash native.
-        handler.postDelayed(videoTimeout, VIDEO_TIMEOUT_MS)
+        // Timeout tahap 1: hanya menunggu SurfaceTexture tersedia.
+        val wait = timeouts.startSurfaceWait(SystemClock.uptimeMillis())
+        scheduleTimeout(wait)
+        Log.i(TAG, "Menunggu SurfaceTexture (timeout ${wait} ms)")
     }
 
     private fun prepareVideo(surface: Surface) {
-        if (videoFailed || navigated || player != null) return
+        if (videoFailed || navigated || player != null) {
+            surface.release()
+            return
+        }
         try {
             videoSurface = surface
             val mp = MediaPlayer()
@@ -169,46 +221,74 @@ class SplashActivity : AppCompatActivity() {
             mp.setDataSource(this, Uri.parse("android.resource://$packageName/${R.raw.novera_splash}"))
             mp.setVolume(0f, 0f)
             mp.isLooping = false
+            Log.i(TAG, "MediaPlayer init: res/raw/novera_splash, volume=0")
             mp.setOnVideoSizeChangedListener { _, w, h ->
+                Log.i(TAG, "onVideoSizeChanged: ${w}x${h}")
                 videoWidth = w
                 videoHeight = h
                 applyVideoTransform()
             }
             mp.setOnPreparedListener { prepared ->
+                Log.i(
+                    TAG,
+                    "onPrepared: ${prepared.videoWidth}x${prepared.videoHeight}, " +
+                        "durasi ${prepared.duration} ms"
+                )
                 videoWidth = prepared.videoWidth
                 videoHeight = prepared.videoHeight
                 applyVideoTransform()
-                if (!navigated && !videoFailed) prepared.start()
+                if (!navigated && !videoFailed) {
+                    playbackStarted = true
+                    prepared.start()
+                    Log.i(TAG, "Pemutaran video dimulai")
+                }
             }
-            mp.setOnInfoListener { _, what, _ ->
-                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) onVideoFirstFrame()
+            mp.setOnInfoListener { _, what, extra ->
+                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                    Log.i(TAG, "MEDIA_INFO_VIDEO_RENDERING_START (what=$what, extra=$extra)")
+                    onVideoFirstFrame("rendering_start")
+                }
                 false
             }
-            mp.setOnCompletionListener { navigate() }
-            mp.setOnErrorListener { _, _, _ ->
-                onVideoFailed()
+            mp.setOnCompletionListener {
+                Log.i(TAG, "onCompletion: video selesai")
+                navigate("video selesai")
+            }
+            mp.setOnErrorListener { _, what, extra ->
+                Log.e(TAG, "onError: what=$what, extra=$extra")
+                onVideoFailed("mediaplayer-error what=$what extra=$extra")
                 true
             }
+            Log.i(TAG, "prepareAsync started")
             mp.prepareAsync()
+            // Timeout tahap 2: baru dimulai setelah prepareAsync() dijalankan.
+            val wait = timeouts.startFirstFrameWait(SystemClock.uptimeMillis())
+            scheduleTimeout(wait)
+            Log.i(TAG, "Menunggu frame pertama (timeout ${wait} ms)")
         } catch (e: Exception) {
-            onVideoFailed()
+            Log.e(TAG, "Exception saat menyiapkan video: ${e.javaClass.simpleName}: ${e.message}", e)
+            onVideoFailed("exception ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
-    private fun onVideoFirstFrame() {
+    private fun onVideoFirstFrame(source: String) {
         if (videoFailed || navigated) return
+        if (timeouts.stage != SplashVideoTimeouts.Stage.WAITING_FIRST_FRAME) return
+        timeouts.onFirstFrame()
+        cancelTimeout()
         video.alpha = 1f
-        videoSettled = true
-        handler.removeCallbacks(videoTimeout)
+        Log.i(TAG, "Frame pertama tampil ($source); alpha=1; video diputar sampai selesai")
     }
 
     /** Video gagal: lepas pemutar, sembunyikan TextureView, jalankan koreografi native 4 fase. */
-    private fun onVideoFailed() {
+    private fun onVideoFailed(reason: String) {
         if (videoFailed || navigated) return
         videoFailed = true
-        videoSettled = true
-        handler.removeCallbacks(videoTimeout)
+        timeouts.settle()
+        cancelTimeout()
+        Log.w(TAG, "Video gagal ($reason) -> splash native 4 fase")
         releasePlayer()
+        video.alpha = 0f
         video.visibility = View.GONE
         if (!nativeFallbackStarted) {
             nativeFallbackStarted = true
@@ -233,6 +313,7 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun releasePlayer() {
+        playbackStarted = false
         player?.let {
             it.setOnCompletionListener(null)
             it.setOnErrorListener(null)
@@ -242,12 +323,17 @@ class SplashActivity : AppCompatActivity() {
             try {
                 it.release()
             } catch (e: Exception) {
-                // sudah dilepas
+                Log.w(TAG, "MediaPlayer release: ${e.message}")
             }
         }
         player = null
-        videoSurface?.release()
+        val surface = videoSurface
         videoSurface = null
+        try {
+            surface?.release()
+        } catch (e: Exception) {
+            Log.w(TAG, "Surface release: ${e.message}")
+        }
     }
 
     // --------------------------------------------------------------- animasi
@@ -259,7 +345,7 @@ class SplashActivity : AppCompatActivity() {
         animator.addUpdateListener { applyFrame(it.animatedValue as Float) }
         animator.addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
-                handler.post(goNext)
+                if (!navigated && !leftWhilePlaying) handler.post(goNext)
             }
         })
         animators.add(animator)
@@ -329,11 +415,15 @@ class SplashActivity : AppCompatActivity() {
 
     // --------------------------------------------------------------- navigasi
 
-    private fun navigate() {
+    private fun navigate(reason: String) {
         if (navigated) return
-        if (isFinishing || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && isDestroyed)) return
+        if (destroyed || isFinishing ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1 && isDestroyed)
+        ) return
         navigated = true
-        handler.removeCallbacks(videoTimeout)
+        timeouts.settle()
+        cancelTimeout()
+        Log.i(TAG, "Pindah ke Onboarding ($reason)")
         releasePlayer()
         startActivity(Intent(this, OnboardingActivity::class.java))
         finish()
@@ -353,9 +443,11 @@ class SplashActivity : AppCompatActivity() {
     /** Pengguna keluar saat video berjalan: lepas dekoder; saat kembali langsung lanjut (bukan putar ulang). */
     override fun onStop() {
         super.onStop()
-        if (!navigated && player != null) {
+        if (!navigated) {
             leftWhilePlaying = true
+            cancelTimeout()
             releasePlayer()
+            Log.i(TAG, "onStop saat splash: pemutar dilepas, lanjut ke Onboarding saat kembali")
         }
     }
 
@@ -363,23 +455,23 @@ class SplashActivity : AppCompatActivity() {
         super.onRestart()
         if (leftWhilePlaying) {
             leftWhilePlaying = false
-            navigate()
+            navigate("kembali dari latar belakang")
         }
     }
 
     override fun onDestroy() {
+        destroyed = true
         animators.forEach { it.cancel() }
         animators.clear()
         handler.removeCallbacksAndMessages(null)
+        cancelTimeout()
         releasePlayer()
         super.onDestroy()
     }
 
     private companion object {
+        const val TAG = "NoveraSplash"
         const val TOTAL = 2500f
-
-        /** Batas tunggu frame video pertama sebelum beralih ke splash native. */
-        const val VIDEO_TIMEOUT_MS = 2000L
 
         fun win(t: Float, start: Float, end: Float): Float =
             if (t <= start) 0f else if (t >= end) 1f else (t - start) / (end - start)

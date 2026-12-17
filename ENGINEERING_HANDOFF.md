@@ -614,3 +614,55 @@ dan posisi bar lirik di perangkat ber-notch. Langkah uji manual: `docs/TEST_PLAN
   sudah disiapkan secara lokal tetapi belum bisa di-push oleh sandbox ini; rilis 0.9.5
   diterbitkan dari APK CI (artifact `novera-debug-apk`). Bila token telah diberi izin
   Workflows, commit file itu untuk rilis otomatis berikutnya.
+
+---
+
+## 19. Gelombang 8 — perbaikan timeout splash video (lanjutan 0.9.5)
+
+### 19.1 Akar masalah
+- Splash v0.9.5 memakai `VIDEO_TIMEOUT_MS = 2000L` dan menjadwalkannya di `startVideo()`
+  segera setelah `onCreate()` — sebelum `SurfaceTexture` tersedia dan sebelum
+  `MediaPlayer.prepareAsync()` dipanggil. Di perangkat lambat (Realme C15/C21), pembuatan
+  SurfaceTexture + inisialisasi dekoder bisa lebih dari 2 dtk; pada 2 dtk `onVideoFailed()`
+  melepas pemutar, menyembunyikan `TextureView`, lalu menjalankan animasi native 4 fase.
+  Itulah yang terlihat di perangkat, padahal APK berisi video dan SHA-256 benar.
+- Sinyal frame pertama hanya `MEDIA_INFO_VIDEO_RENDERING_START`; sebagian perangkat tidak
+  mengirim info ini sehingga video bisa dianggap gagal meski sebenarnya tampil.
+- Tidak ada log diagnostik, jadi kegagalan tidak bisa dibedakan dari logcat.
+- Bukti di VM: tidak ada perangkat/logcat fisik. Akar masalah dibuktikan dari jalur kode dan
+  `SplashVideoTimeoutsTest` (batas lama 2 dtk tidak lolos batas baru). Log runtime akan tampil
+  di tag `NoveraSplash` setelah APK diuji di perangkat.
+
+### 19.2 Perbaikan
+- `ui/auth/SplashVideoTimeouts.kt` (baru): pengatur waktu dua tahap —
+  `WAITING_SURFACE` 5.000 ms (sejak listener dipasang) dan `WAITING_FIRST_FRAME` 8.000 ms
+  (baru dimulai setelah surface siap DAN `prepareAsync()` dijalankan). `onFirstFrame()` /
+  `settle()` membatalkan semua tenggat.
+- `ui/auth/SplashActivity.kt` (edit terarah; fallback native tetap):
+  - satu `timeoutRunnable` yang mengecek tahap; dibatalkan pada frame pertama/navigate/onStop/onDestroy;
+  - `TextureView` alpha 1 pada frame pertama; frame pertama dikenali dari
+    `MEDIA_INFO_VIDEO_RENDERING_START` ATAU `onSurfaceTextureUpdated` setelah `start()`;
+  - log tag `NoveraSplash`: SurfaceTexture available, MediaPlayer init, prepareAsync started,
+    onPrepared + dimensi/durasi, MEDIA_INFO_VIDEO_RENDERING_START, onError what/extra,
+    timeout surface/first-frame, onCompletion, exception;
+  - volume 0 dipertahankan; `onPrepared` memulai pemutaran; `onCompletion` → Onboarding;
+  - lifecycle: `onStop` melepas pemutar + membatalkan timeout, `onRestart` langsung lanjut,
+    `onSurfaceTextureDestroyed` melepas pemutar/Surface, `onDestroy` membersihkan handler;
+  - `navigate(reason)` idempoten (satu perpindahan Activity).
+- `app/src/test/java/com/novera/app/ui/auth/SplashVideoTimeoutsTest.kt` (baru): 9 tes batas
+  surface/first-frame, timer tidak dihitung dari Activity start, callback ganda, first frame
+  membatalkan timeout, kegagalan/skip, surface tidak pernah datang.
+
+### 19.3 Verifikasi (VM, 17 Des)
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **145 tes, 0 gagal, 0 error** (136 + 9 baru) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL — APK 15.765.041 byte |
+| `:app:lintDebug` | 0 error, 1145 warning |
+| 5 skrip `tools/` | LULUS (static, member, unresolved 0; room 9/9; UI 10/10) |
+| Resource video | `res/raw/novera_splash.mp4` ada di APK, 3.184.506 byte, sha256 `711c2be5…bd09bb` sama dengan sumber |
+| APK | `versionCode 6`, `versionName 0.9.5`, `minSdk 24`, `targetSdk 34` |
+
+**Belum diuji di perangkat fisik.** Pemutaran video di Realme C15/C21, transisi splash sistem →
+TextureView, alpha frame pertama, selesai 8 dtk, ketuk-untuk-lewati, dan Home/kembali harus
+diverifikasi manual dengan `adb logcat -s NoveraSplash` (lihat `docs/TEST_PLAN.md` butir 11-19).
