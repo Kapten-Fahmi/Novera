@@ -44,11 +44,17 @@ class ImportExportActivity : AppCompatActivity() {
 
         val w = NovelStore
         fun renderScope() {
-            findViewById<TextView>(R.id.tvScope).text = if (scopeVol)
-                "The Infinite Chronicle → Volume 01 — The Beginning (5 dokumen)"
-            else "The Infinite Chronicle — seluruh Series (2 Volume, 5 dokumen)"
-            findViewById<TextView>(R.id.tvFileName).text =
-                "${w.series.first().title.replace(" ", "-")}_${if (scopeVol) "Vol-01" else "Series"}.${fmts[fmtIdx].lowercase()}"
+            // Basis data lokal tidak di-seed otomatis: Series bisa kosong. Jangan panggil first().
+            val firstSeries = w.series.firstOrNull()
+            findViewById<TextView>(R.id.tvScope).text = when {
+                firstSeries == null -> "Belum ada Series — buat Series dulu sebelum mengekspor."
+                scopeVol -> "The Infinite Chronicle → Volume 01 — The Beginning (5 dokumen)"
+                else -> "The Infinite Chronicle — seluruh Series (2 Volume, 5 dokumen)"
+            }
+            findViewById<TextView>(R.id.tvFileName).text = if (firstSeries == null) "—"
+                else "${firstSeries.title.replace(" ", "-")}_${if (scopeVol) "Vol-01" else "Series"}.${fmts[fmtIdx].lowercase()}"
+            findViewById<View>(R.id.btnChangeScope).isEnabled = firstSeries != null
+            findViewById<View>(R.id.btnExport).isEnabled = firstSeries != null
         }
         findViewById<View>(R.id.btnChangeScope).setOnClickListener {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Cakupan ekspor")
