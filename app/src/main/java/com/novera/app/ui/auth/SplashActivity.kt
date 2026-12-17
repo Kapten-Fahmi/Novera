@@ -39,8 +39,9 @@ import kotlin.math.sin
  * dengan [MediaPlayer] ke [TextureView]. Tanpa suara = tidak ada fokus audio yang direbut, jadi
  * musik yang sedang diputar pengguna tidak terganggu. Layar penuh dengan center-crop pada ponsel
  * potret; pada layar landscape/tablet video dipasang utuh (contain) di atas latar navy.
- * Ketuk layar = lewati. Splash sistem AndroidX ditahan sampai frame video pertama tampil
- * (tanpa kedip hitam). Selesai/dilewati → [OnboardingActivity].
+ * Ketuk layar = lewati. Splash sistem AndroidX TIDAK ditahan sampai frame video pertama:
+ * menahan gambar jendela membuat TextureView tidak pernah membuat SurfaceTexture (lihat
+ * [startVideo]). Selesai/dilewati → [OnboardingActivity].
  *
  * CADANGAN (koreografi native di bawah, tidak dihapus): dipakai bila video gagal disiapkan/diputar
  * (error decoder, frame pertama tak muncul dalam [SplashVideoTimeouts.FIRST_FRAME_TIMEOUT_MS]) dan
@@ -93,7 +94,7 @@ class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Wajib SEBELUM super.onCreate: memasang postSplashScreenTheme (Theme.Novera).
-        val systemSplash = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
 
@@ -131,8 +132,11 @@ class SplashActivity : AppCompatActivity() {
             applyFrame(TOTAL)
             handler.postDelayed(goNext, 350)
         } else {
-            // Tahan splash sistem sampai frame video pertama tampil (atau video gagal).
-            systemSplash.setKeepOnScreenCondition { !timeouts.isSettled }
+            // JANGAN pakai setKeepOnScreenCondition sampai frame video pertama. Kondisi itu
+            // mengembalikan false di onPreDraw sehingga jendela tidak digambar; TextureView baru
+            // membuat SurfaceTexture di onDraw, jadi onSurfaceTextureAvailable tidak pernah
+            // terpanggil -> timeout surface -> video selalu jatuh ke cadangan native.
+            // Biarkan jendela menggambar (latar navy; lapisan native masih alpha 0) agar video mulai.
             startVideo()
         }
     }
