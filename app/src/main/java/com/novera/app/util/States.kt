@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -41,14 +40,17 @@ object States {
         box.addView(titleView(ctx, title))
         if (desc.isNotBlank()) box.addView(descView(ctx, desc))
         if (btnText != null) {
-            val b = Button(ctx, null, 0).apply {
+            val b = TextView(ctx).apply {
                 text = btnText
+                gravity = Gravity.CENTER
                 setBackgroundResource(R.drawable.bg_btn_primary)
                 setTextColor(ContextCompat.getColor(ctx, R.color.gold_ink))
                 textSize = 14f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 minHeight = (44 * d).toInt()
+                minWidth = (120 * d).toInt()
                 setPadding((18 * d).toInt(), 0, (18 * d).toInt(), 0)
+                includeFontPadding = false
                 setOnClickListener { onClick?.invoke() }
             }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -94,12 +96,15 @@ object States {
         }
         box.addView(t)
         box.addView(descView(ctx, body ?: "Gagal memuat. Ketuk tombol di bawah untuk mencoba lagi."))
-        val b = Button(ctx, null, 0).apply {
+        val b = TextView(ctx).apply {
             text = "Coba muat ulang"
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_soft)
             setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
             textSize = 13.5f; setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = (40 * d).toInt()
+            setPadding((16 * d).toInt(), 0, (16 * d).toInt(), 0)
+            includeFontPadding = false
             setOnClickListener { onRetry() }
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)

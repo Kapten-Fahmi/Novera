@@ -56,10 +56,27 @@ class CreateChapterActivity : AppCompatActivity() {
 
         editId?.let { id ->
             world.chapter(id)?.let { c ->
-                tvTitle.text = getString(R.string.title_edit_chapter)
+                vid = c.volId
+                kind = c.kind
+                tvTitle.text = when (c.kind) {
+                    ChKind.PROLOG -> "Edit Prolog"
+                    ChKind.EPILOG -> "Edit Epilog"
+                    else -> getString(R.string.title_edit_chapter)
+                }
                 etNo.setText((c.no ?: 0).toString()); etTitle.setText(c.title)
+                findViewById<EditText>(R.id.etSyn).setText(c.synopsis)
                 etNo.visibility = if (c.kind == ChKind.BAB) View.VISIBLE else View.GONE
+                if (c.kind != ChKind.BAB) findViewById<View>(R.id.lblNo).visibility = View.GONE
                 spStatus.setSelection(statusPos(c.status))
+                c.seasonId?.let { sid ->
+                    val i = seasons.indexOfFirst { it.id == sid }
+                    if (i >= 0) spSeason.setSelection(i + 1)
+                }
+                c.arcId?.let { aid ->
+                    val i = arcs.indexOfFirst { it.id == aid }
+                    if (i >= 0) spArc.setSelection(i + 1)
+                }
+                findViewById<TextView>(R.id.btnSubmit).text = "Simpan Perubahan"
             }
         } ?: run {
             etNo.setText(world.nextNo(vid).toString())
@@ -78,7 +95,11 @@ class CreateChapterActivity : AppCompatActivity() {
                 world.chapter(editId!!)?.let { c ->
                     c.title = title; c.synopsis = findViewById<EditText>(R.id.etSyn).text.toString().trim()
                     c.status = statusKey(spStatus.selectedItemPosition)
-                    c.arcId = if (c.kind == ChKind.BAB) arcId else c.arcId
+                    if (c.kind == ChKind.BAB) {
+                        c.no = etNo.text.toString().toIntOrNull() ?: c.no
+                        c.seasonId = seasonId
+                        c.arcId = arcId
+                    }
                     world.update(c)
                 }
                 Ext.demoToast(this, "Bab diperbarui")

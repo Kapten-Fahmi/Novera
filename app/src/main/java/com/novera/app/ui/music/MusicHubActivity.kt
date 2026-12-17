@@ -258,19 +258,25 @@ class MusicHubActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
         val allow = Button(this, null, 0).apply {
             text = getString(if (denied) R.string.music_act_retry else R.string.music_act_allow_access)
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_primary)
             setTextColor(getColor(R.color.gold_ink)); textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = dp(46)
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
             setOnClickListener { grantAndScan() }
         }
         box.addView(allow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(20) })
         val later = Button(this, null, 0).apply {
             text = getString(if (denied) R.string.music_act_open_device_settings else R.string.music_act_later)
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_soft)
             setTextColor(getColor(R.color.text_primary)); textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = dp(46)
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
             setOnClickListener {
                 if (denied) MusicAccess.openAppSettings(this@MusicHubActivity)
                 else {
@@ -310,19 +316,25 @@ class MusicHubActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         val rescan = Button(this, null, 0).apply {
             text = getString(R.string.music_act_scan_again)
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_primary)
             setTextColor(getColor(R.color.gold_ink)); textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = dp(44)
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
             setOnClickListener { rescan() }
         }
         box.addView(rescan, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(18) })
         val pick = Button(this, null, 0).apply {
             text = getString(R.string.music_set_pick_folder)
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_soft)
             setTextColor(getColor(R.color.text_primary)); textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = dp(44)
+            setPadding(0, 0, 0, 0)
+            includeFontPadding = false
             setOnClickListener { Ext.demoToast(this@MusicHubActivity, getString(R.string.music_set_pick_folder_note)) }
         }
         box.addView(pick, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(8) })

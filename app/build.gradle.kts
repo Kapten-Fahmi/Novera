@@ -12,8 +12,8 @@ android {
         applicationId = "com.novera.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.9.6"
+        versionCode = 8
+        versionName = "0.9.7"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

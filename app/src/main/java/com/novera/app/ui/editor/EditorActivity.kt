@@ -19,6 +19,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -27,6 +28,7 @@ import com.novera.app.R
 import com.novera.app.data.ChKind
 import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
+import com.novera.app.ui.series.CreateChapterActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.StoryAutosave
@@ -58,17 +60,8 @@ class EditorActivity : AppCompatActivity() {
         autosave = StoryAutosave()
         val vol = world.volume(ch.volId)
         if (vol == null) { finish(); return }
-        val season = world.season(ch.seasonId)
-        val arc = world.arc(ch.arcId)
 
-        findViewById<TextView>(R.id.tvEdTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
-        findViewById<TextView>(R.id.tvChapterTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
-        findViewById<TextView>(R.id.tvChapterSub).text = buildString {
-            append(vol.title)
-            season?.let { append(" · Season ${it.no.toString().padStart(2, '0')}") }
-            arc?.let { append(" · Arc ${it.no.toString().padStart(2, '0')}") }
-            append(" · ${world.seriesById(vol.seriesId)?.title ?: ""}")
-        }
+        renderHeader()
         val body = findViewById<EditText>(R.id.etBody)
         body.setText(ch.content)
 
@@ -114,7 +107,7 @@ class EditorActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnReplaceOne).setOnClickListener { replace(findViewById(R.id.etFind), findViewById(R.id.etReplace), all = false) }
         findViewById<View>(R.id.btnReplaceAll).setOnClickListener { replace(findViewById(R.id.etFind), findViewById(R.id.etReplace), all = true) }
         findViewById<View>(R.id.tbTypo).setOnClickListener { typoSheet() }
-        findViewById<View>(R.id.btnMore).setOnClickListener { moreMenu() }
+        findViewById<View>(R.id.btnMore).setOnClickListener { v -> moreMenu(v) }
         updateCounts()
         setSaved()
     }
@@ -289,52 +282,66 @@ class EditorActivity : AppCompatActivity() {
     }
 
     // ---------- menu lebih ----------
-    private fun moreMenu() {
+    /**
+     * Menu titik tiga memakai PopupMenu (pola yang sama dengan menu Series/Volume/Season yang
+     * berfungsi di perangkat). Menu lama berupa bottom sheet programatik tampil kosong.
+     */
+    private fun moreMenu(anchor: View) {
         val ch = world.chapter(cid) ?: return
         val docs = world.orderedDocs(ch.volId)
         val idx = docs.indexOfFirst { it.id == cid }
-        val sheet = BottomSheetDialog(this)
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_sheet)
-            setPadding(dip(20), dip(14), dip(20), dip(24))
+        val label = chapterLabel(ch.no, ch.kind)
+        val pm = PopupMenu(this, anchor)
+        fun item(text: String, danger: Boolean = false, onClick: () -> Unit) {
+            val mi = pm.menu.add(text)
+            mi.setOnMenuItemClickListener { onClick(); true }
         }
-        box.addView(sheetGrab())
-        box.addView(sheetTitle(chapterLabel(ch.no, ch.kind) + " — " + ch.title))
-        val volumeOfChapter = world.volume(ch.volId)
-        box.addView(sheetInfo("Lokasi: " + listOfNotNull(
-            volumeOfChapter?.let { world.seriesById(it.seriesId)?.title },
-            volumeOfChapter?.let { "Vol ${it.no.toString().padStart(2, '0')}" },
-            ch.seasonId?.let { "Season ${world.season(it)?.no}" },
-            ch.arcId?.let { "Arc ${world.arc(it)?.no}" }
-        ).joinToString(" / ")))
-        fun item(label: String, icon: Int, danger: Boolean = false, onClick: () -> Unit) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dip(48); setPadding(dip(4), 0, dip(4), 0)
-                setOnClickListener { sheet.dismiss(); onClick() }
-            }
-            row.addView(android.widget.ImageView(this).apply {
-                setImageResource(icon); setColorFilter(getColor(if (danger) R.color.error else R.color.gold_text))
-            }, LinearLayout.LayoutParams(dip(22), dip(22)))
-            row.addView(TextView(this).apply {
-                text = label; textSize = 15f
-                setTextColor(getColor(if (danger) R.color.error else R.color.text_primary))
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dip(14) })
-            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-        if (idx > 0) item("Bab sebelumnya: ${chapterLabel(docs[idx - 1].no, docs[idx - 1].kind)}", R.drawable.ic_chevron_right) {
+        item("Edit $label") { editChapter(ch) }
+        if (idx > 0) item("Bab sebelumnya: ${chapterLabel(docs[idx - 1].no, docs[idx - 1].kind)}") {
             Ext.go(this, EditorActivity::class.java, "cid" to docs[idx - 1].id); finish()
         }
-        if (idx < docs.size - 1) item("Bab berikutnya: ${chapterLabel(docs[idx + 1].no, docs[idx + 1].kind)}", R.drawable.ic_chevron_right) {
+        if (idx < docs.size - 1) item("Bab berikutnya: ${chapterLabel(docs[idx + 1].no, docs[idx + 1].kind)}") {
             Ext.go(this, EditorActivity::class.java, "cid" to docs[idx + 1].id); finish()
         }
-        item("Catatan Bab", R.drawable.ic_note) { notesSheet(ch) }
-        item("Detail Arc & karakter terkait", R.drawable.ic_users) { relatedSheet(ch) }
-        item("Riwayat versi (demo)", R.drawable.ic_clock) { Ext.demoToast(this, "Riwayat versi dokumen") }
-        item("Tipografi editor", R.drawable.ic_type) { typoSheet() }
-        item("Keluar editor", R.drawable.ic_logout, danger = true) { confirmExit() }
-        sheet.setContentView(box); sheet.show()
+        item("Catatan Bab") { notesSheet(ch) }
+        item("Detail Arc & karakter terkait") { relatedSheet(ch) }
+        item("Riwayat versi (demo)") { Ext.demoToast(this, "Riwayat versi dokumen") }
+        item("Tipografi editor") { typoSheet() }
+        item("Keluar editor") { confirmExit() }
+        pm.show()
+    }
+
+    /** Edit judul, nomor, ringkasan, status, Season, dan Arc Bab lewat form yang sama dengan buat Bab. */
+    private fun editChapter(ch: com.novera.app.data.Chapter) {
+        flushNow()
+        val kindKey = when (ch.kind) {
+            ChKind.PROLOG -> "prolog"
+            ChKind.EPILOG -> "epilog"
+            else -> "bab"
+        }
+        Ext.go(this, CreateChapterActivity::class.java,
+            "editId" to ch.id, "vid" to ch.volId, "kind" to kindKey)
+    }
+
+    /** Perbarui judul/subjudul setelah kembali dari form Edit Bab. */
+    private fun renderHeader() {
+        val ch = world.chapter(cid) ?: return
+        val vol = world.volume(ch.volId) ?: return
+        val season = world.season(ch.seasonId)
+        val arc = world.arc(ch.arcId)
+        findViewById<TextView>(R.id.tvEdTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
+        findViewById<TextView>(R.id.tvChapterTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
+        findViewById<TextView>(R.id.tvChapterSub).text = buildString {
+            append(vol.title)
+            season?.let { append(" · Season ${it.no.toString().padStart(2, '0')}") }
+            arc?.let { append(" · Arc ${it.no.toString().padStart(2, '0')}") }
+            append(" · ${world.seriesById(vol.seriesId)?.title ?: ""}")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (cid.isNotEmpty() && ::autosave.isInitialized) renderHeader()
     }
 
     private fun notesSheet(ch: com.novera.app.data.Chapter) {

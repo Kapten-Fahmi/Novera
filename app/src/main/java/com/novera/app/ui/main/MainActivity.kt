@@ -1,18 +1,15 @@
 package com.novera.app.ui.main
 
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.novera.app.R
 import com.novera.app.data.Flags
 import com.novera.app.data.MusicMockData
@@ -79,7 +76,7 @@ class MainActivity : AppCompatActivity() {
             true
         }
         show(HomeFragment())
-        findViewById<ImageButton>(R.id.fab).setOnClickListener { fabMenu() }
+        findViewById<ImageButton>(R.id.fab).setOnClickListener { v -> fabMenu(v) }
     }
 
     private fun show(f: Fragment) {
@@ -90,70 +87,23 @@ class MainActivity : AppCompatActivity() {
         findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId = itemId
     }
 
-    private fun dip(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    /** FAB kontekstual: Buat Series / Buat Catatan / Buat Volume. */
-    private fun fabMenu() {
-        val sheet = BottomSheetDialog(this)
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_sheet)
-            setPadding(dip(20), dip(12), dip(20), dip(24))
+    /**
+     * FAB kontekstual: Buat Series / Buat Catatan / Buat Volume.
+     * Memakai PopupMenu (sama seperti menu titik tiga di Series/Volume/Season) — bottom sheet
+     * programatik sebelumnya tampil kosong di perangkat pengguna.
+     */
+    private fun fabMenu(anchor: View) {
+        val pm = PopupMenu(this, anchor)
+        fun item(label: String, onClick: () -> Unit) {
+            pm.menu.add(label).setOnMenuItemClickListener { onClick(); true }
         }
-        box.addView(menuGrab())
-        val title = TextView(this).apply {
-            text = "Buat baru"; textSize = 16f; setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.text_primary))
-        }
-        box.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dip(10); bottomMargin = dip(4)
-        })
-        fun item(label: String, icon: Int, sub: String? = null, onClick: (() -> Unit)? = null) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dip(48); setPadding(dip(4), dip(4), dip(4), dip(4))
-                background = getDrawable(R.drawable.bg_btn_soft)?.apply { alpha = 0 }
-                setOnClickListener {
-                    sheet.dismiss(); onClick?.invoke()
-                        ?: Toast.makeText(this@MainActivity, "$label — demo", Toast.LENGTH_SHORT).show()
-                }
-            }
-            val iv = ImageView(this).apply {
-                setImageResource(icon); setColorFilter(getColor(R.color.gold_text))
-                background = getDrawable(R.drawable.bg_tile_gold)
-                setPadding(dip(8), dip(8), dip(8), dip(8))
-            }
-            row.addView(iv, LinearLayout.LayoutParams(dip(36), dip(36)))
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            val tv = TextView(this).apply {
-                text = label; textSize = 15f
-                setTextColor(getColor(R.color.text_primary)); setTypeface(typeface, android.graphics.Typeface.BOLD)
-            }
-            col.addView(tv)
-            if (sub != null) col.addView(TextView(this).apply {
-                text = sub; textSize = 11.5f; setTextColor(getColor(R.color.text_tertiary))
-            })
-            row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dip(14) })
-            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dip(6) })
-        }
-        item("Buat Series", R.drawable.ic_book_open, "Wadah utama karya") {
-            com.novera.app.util.Ext.go(this, CreateSeriesActivity::class.java)
-        }
-        item("Buat Catatan", R.drawable.ic_note, "Ide, referensi, dialog") {
-            com.novera.app.util.Ext.go(this, NotesActivity::class.java)
-        }
+        item("Buat Series") { com.novera.app.util.Ext.go(this, CreateSeriesActivity::class.java) }
+        item("Buat Catatan") { com.novera.app.util.Ext.go(this, NotesActivity::class.java) }
         if (!Flags.freshMode) {
-            item("Buat Volume", R.drawable.ic_layers, "Di dalam Series aktif (demo)") {
+            item("Buat Volume") {
                 com.novera.app.util.Ext.go(this, CreateVolumeActivity::class.java, "vid" to "v1")
             }
         }
-        sheet.setContentView(box)
-        sheet.show()
-    }
-
-    private fun menuGrab(): android.view.View {
-        val v = android.view.View(this)
-        v.setBackgroundResource(R.drawable.bg_nav_pill)
-        return v
+        pm.show()
     }
 }

@@ -3,8 +3,9 @@
 Novera UI-contract guard (M1).
 
 Melindungi keputusan owner:
-  1. FAB + BottomSheet inline di MainActivity.kt adalah referensi R6; tidak boleh
-     diganti diam-diam menjadi file/branch lain.
+  1. FAB + menu inline di MainActivity.kt adalah referensi R6; tidak boleh
+     diganti diam-diam menjadi file/branch lain. Menu FAB memakai PopupMenu
+     (bottom sheet programatik sebelumnya tampil kosong di perangkat pengguna).
   2. 20 layar Music tetap ada; foundation M1 tidak boleh menghapus/menambah layar
      tanpa keputusan milestone.
   3. Batas lapisan (M2/M3): layar boleh memakai `data.NovelStore` dan
@@ -49,10 +50,10 @@ if not activity:
     fail("MainActivity.kt tidak ditemukan")
 else:
     fab_checks = [
-        (r"findViewById<ImageButton>\(R\.id\.fab\)\.setOnClickListener\s*\{\s*fabMenu\(\)\s*\}",
-         "FAB memanggil fabMenu() inline"),
-        (r"private\s+fun\s+fabMenu\(\)", "fungsi fabMenu() ada"),
-        (r"BottomSheetDialog\(this\)", "BottomSheetDialog inline dipakai"),
+        (r"findViewById<ImageButton>\(R\.id\.fab\)\.setOnClickListener\s*\{\s*v\s*->\s*fabMenu\(v\)\s*\}",
+         "FAB memanggil fabMenu(anchor) inline"),
+        (r"private\s+fun\s+fabMenu\(anchor:\s*View\)", "fungsi fabMenu(anchor) ada"),
+        (r"PopupMenu\(this,\s*anchor\)", "menu FAB memakai PopupMenu"),
         (r'item\("Buat Series"', "menu Buat Series ada"),
         (r'item\("Buat Catatan"', "menu Buat Catatan ada"),
         (r'item\("Buat Volume"', "menu Buat Volume ada"),

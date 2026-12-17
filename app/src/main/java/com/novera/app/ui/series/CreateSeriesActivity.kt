@@ -45,6 +45,8 @@ class CreateSeriesActivity : AppCompatActivity() {
         spStatus.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             resources.getStringArray(R.array.status_project))
 
+        findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+
         val w = NovelStore
         editId?.let { id ->
             w.seriesById(id)?.let { s ->

@@ -36,7 +36,7 @@ data class Arc(
 
 data class Chapter(
     val id: String, val volId: String, var seasonId: String?, var arcId: String?,
-    val kind: ChKind, val no: Int?, var title: String, var synopsis: String,
+    val kind: ChKind, var no: Int?, var title: String, var synopsis: String,
     var status: String, var words: Int, var created: String, var updated: String,
     var notes: String, var content: String
 )
