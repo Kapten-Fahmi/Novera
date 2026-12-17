@@ -3,9 +3,11 @@
 Novera UI-contract guard (M1).
 
 Melindungi keputusan owner:
-  1. FAB + menu inline di MainActivity.kt adalah referensi R6; tidak boleh
-     diganti diam-diam menjadi file/branch lain. Menu FAB memakai PopupMenu
-     (bottom sheet programatik sebelumnya tampil kosong di perangkat pengguna).
+  1. FAB + menu adalah referensi R6 (MainActivity.kt + sheet_fab_menu.xml +
+     FabMenuLogic.kt); tidak boleh diganti diam-diam menjadi file/branch lain.
+     Menu FAB dan menu titik tiga Editor memakai BottomSheetDialog dengan
+     pegangan (handle) berukuran TETAP; View polos tanpa LayoutParams membuat
+     sheet tampil kosong di perangkat pengguna.
   2. 20 layar Music tetap ada; foundation M1 tidak boleh menghapus/menambah layar
      tanpa keputusan milestone.
   3. Batas lapisan (M2/M3): layar boleh memakai `data.NovelStore` dan
@@ -23,6 +25,9 @@ import sys
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 MAIN_ACTIVITY = os.path.join(ROOT, "app", "src", "main", "java", "com", "novera", "app", "ui", "main", "MainActivity.kt")
 MAIN_LAYOUT = os.path.join(ROOT, "app", "src", "main", "res", "layout", "activity_main.xml")
+FAB_LAYOUT = os.path.join(ROOT, "app", "src", "main", "res", "layout", "sheet_fab_menu.xml")
+FAB_LOGIC = os.path.join(ROOT, "app", "src", "main", "java", "com", "novera", "app", "ui", "main", "FabMenuLogic.kt")
+EDITOR_ACTIVITY = os.path.join(ROOT, "app", "src", "main", "java", "com", "novera", "app", "ui", "editor", "EditorActivity.kt")
 MUSIC_DIR = os.path.join(ROOT, "app", "src", "main", "java", "com", "novera", "app", "ui", "music")
 
 problems = []
@@ -50,19 +55,39 @@ if not activity:
     fail("MainActivity.kt tidak ditemukan")
 else:
     fab_checks = [
-        (r"findViewById<ImageButton>\(R\.id\.fab\)\.setOnClickListener\s*\{\s*v\s*->\s*fabMenu\(v\)\s*\}",
-         "FAB memanggil fabMenu(anchor) inline"),
-        (r"private\s+fun\s+fabMenu\(anchor:\s*View\)", "fungsi fabMenu(anchor) ada"),
-        (r"PopupMenu\(this,\s*anchor\)", "menu FAB memakai PopupMenu"),
-        (r'item\("Buat Series"', "menu Buat Series ada"),
-        (r'item\("Buat Catatan"', "menu Buat Catatan ada"),
-        (r'item\("Buat Volume"', "menu Buat Volume ada"),
+        (r"findViewById<ImageButton>\(R\.id\.fab\)\.setOnClickListener\s*\{\s*fabMenu\(\)\s*\}",
+         "FAB memanggil fabMenu()"),
+        (r"private\s+fun\s+fabMenu\(\)", "fungsi fabMenu() ada"),
+        (r"BottomSheetDialog\(this\)", "menu FAB memakai BottomSheetDialog"),
+        (r"R\.layout\.sheet_fab_menu", "menu FAB memakai sheet_fab_menu.xml"),
+        (r"R\.id\.rowFabSeries", "baris Buat Series ada"),
+        (r"R\.id\.rowFabNote", "baris Buat Catatan ada"),
+        (r"R\.id\.rowFabVolume", "baris Buat Volume ada"),
     ]
     for pattern, label in fab_checks:
         if re.search(pattern, activity):
             ok(f"MainActivity: {label}")
         else:
             fail(f"MainActivity: {label} hilang — FAB R6 berubah")
+    if os.path.exists(FAB_LOGIC):
+        ok("FabMenuLogic.kt ada")
+    else:
+        fail("FabMenuLogic.kt hilang — menu FAB R6 berubah")
+    fab_layout = read(FAB_LAYOUT)
+    if re.search(r'android:id="@\+id/fabHandle"[^>]*android:layout_width="40dp"[^>]*android:layout_height="4dp"', fab_layout, re.S):
+        ok("sheet_fab_menu.xml: handle 40x4dp eksplisit")
+    else:
+        fail("sheet_fab_menu.xml: handle 40x4dp eksplisit hilang — sheet FAB bisa kosong lagi")
+
+editor = read(EDITOR_ACTIVITY)
+if re.search(r"private\s+fun\s+moreMenu\(\)", editor) and "BottomSheetDialog(this)" in editor:
+    ok("EditorActivity: menu titik tiga memakai BottomSheetDialog")
+else:
+    fail("EditorActivity: menu titik tiga harus memakai moreMenu() dengan BottomSheetDialog")
+if re.search(r"LinearLayout\.LayoutParams\(dip\(40\),\s*dip\(4\)\)", editor):
+    ok("EditorActivity: sheetGrab berukuran tetap 40x4dp")
+else:
+    fail("EditorActivity: sheetGrab harus punya LayoutParams 40x4dp — sheet Editor bisa kosong")
 
 layout = read(MAIN_LAYOUT)
 if re.search(r'android:id="@\+id/fab"', layout):

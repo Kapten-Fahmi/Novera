@@ -19,7 +19,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -107,7 +106,7 @@ class EditorActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnReplaceOne).setOnClickListener { replace(findViewById(R.id.etFind), findViewById(R.id.etReplace), all = false) }
         findViewById<View>(R.id.btnReplaceAll).setOnClickListener { replace(findViewById(R.id.etFind), findViewById(R.id.etReplace), all = true) }
         findViewById<View>(R.id.tbTypo).setOnClickListener { typoSheet() }
-        findViewById<View>(R.id.btnMore).setOnClickListener { v -> moreMenu(v) }
+        findViewById<View>(R.id.btnMore).setOnClickListener { moreMenu() }
         updateCounts()
         setSaved()
     }
@@ -283,32 +282,57 @@ class EditorActivity : AppCompatActivity() {
 
     // ---------- menu lebih ----------
     /**
-     * Menu titik tiga memakai PopupMenu (pola yang sama dengan menu Series/Volume/Season yang
-     * berfungsi di perangkat). Menu lama berupa bottom sheet programatik tampil kosong.
+     * Menu titik tiga berupa bottom sheet MENGIKUTI ISI. Pegangan (sheetGrab) wajib berukuran
+     * tetap 40x4dp; View polos tanpa LayoutParams akan mengisi seluruh sisa ruang dan menutupi isi sheet.
      */
-    private fun moreMenu(anchor: View) {
+    private fun moreMenu() {
         val ch = world.chapter(cid) ?: return
         val docs = world.orderedDocs(ch.volId)
         val idx = docs.indexOfFirst { it.id == cid }
         val label = chapterLabel(ch.no, ch.kind)
-        val pm = PopupMenu(this, anchor)
-        fun item(text: String, danger: Boolean = false, onClick: () -> Unit) {
-            val mi = pm.menu.add(text)
-            mi.setOnMenuItemClickListener { onClick(); true }
+        val sheet = BottomSheetDialog(this)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(dip(20), dip(14), dip(20), dip(24))
         }
-        item("Edit $label") { editChapter(ch) }
-        if (idx > 0) item("Bab sebelumnya: ${chapterLabel(docs[idx - 1].no, docs[idx - 1].kind)}") {
+        box.addView(sheetGrab())
+        box.addView(sheetTitle("$label — ${ch.title}"))
+        val vol = world.volume(ch.volId)
+        box.addView(sheetInfo("Lokasi: " + listOfNotNull(
+            vol?.let { world.seriesById(it.seriesId)?.title },
+            vol?.let { "Vol ${it.no.toString().padStart(2, '0')}" },
+            ch.seasonId?.let { "Season ${world.season(it)?.no}" },
+            ch.arcId?.let { "Arc ${world.arc(it)?.no}" }
+        ).joinToString(" / ")))
+        fun item(label: String, icon: Int, danger: Boolean = false, onClick: () -> Unit) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dip(48); setPadding(dip(4), 0, dip(4), 0)
+                setOnClickListener { sheet.dismiss(); onClick() }
+            }
+            row.addView(android.widget.ImageView(this).apply {
+                setImageResource(icon); setColorFilter(getColor(if (danger) R.color.error else R.color.gold_text))
+            }, LinearLayout.LayoutParams(dip(22), dip(22)))
+            row.addView(TextView(this).apply {
+                text = label; textSize = 15f
+                setTextColor(getColor(if (danger) R.color.error else R.color.text_primary))
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dip(14) })
+            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        item("Edit $label", R.drawable.ic_pen) { editChapter(ch) }
+        if (idx > 0) item("Bab sebelumnya: ${chapterLabel(docs[idx - 1].no, docs[idx - 1].kind)}", R.drawable.ic_chevron_right) {
             Ext.go(this, EditorActivity::class.java, "cid" to docs[idx - 1].id); finish()
         }
-        if (idx < docs.size - 1) item("Bab berikutnya: ${chapterLabel(docs[idx + 1].no, docs[idx + 1].kind)}") {
+        if (idx < docs.size - 1) item("Bab berikutnya: ${chapterLabel(docs[idx + 1].no, docs[idx + 1].kind)}", R.drawable.ic_chevron_right) {
             Ext.go(this, EditorActivity::class.java, "cid" to docs[idx + 1].id); finish()
         }
-        item("Catatan Bab") { notesSheet(ch) }
-        item("Detail Arc & karakter terkait") { relatedSheet(ch) }
-        item("Riwayat versi (demo)") { Ext.demoToast(this, "Riwayat versi dokumen") }
-        item("Tipografi editor") { typoSheet() }
-        item("Keluar editor") { confirmExit() }
-        pm.show()
+        item("Catatan Bab", R.drawable.ic_note) { notesSheet(ch) }
+        item("Detail Arc & karakter terkait", R.drawable.ic_users) { relatedSheet(ch) }
+        item("Riwayat versi (demo)", R.drawable.ic_clock) { Ext.demoToast(this, "Riwayat versi dokumen") }
+        item("Tipografi editor", R.drawable.ic_type) { typoSheet() }
+        item("Keluar editor", R.drawable.ic_logout, danger = true) { confirmExit() }
+        sheet.setContentView(box); sheet.show()
     }
 
     /** Edit judul, nomor, ringkasan, status, Season, dan Arc Bab lewat form yang sama dengan buat Bab. */
@@ -421,8 +445,15 @@ class EditorActivity : AppCompatActivity() {
     }
 
     // helper sheet
+    // JANGAN mengembalikan View polos tanpa ukuran: View polos ber-wrap_content di induk AT_MOST mengisi SELURUH sisa tinggi
+    // (handle 40x4dp berubah menjadi pil raksasa yang menutupi isi sheet — regresi 'sheet kosong'). Ukuran eksplisit di sini.
     private fun sheetGrab(): View {
-        val v = View(this); v.setBackgroundResource(R.drawable.bg_nav_pill)
+        val v = View(this)
+        v.setBackgroundResource(R.drawable.bg_nav_pill)
+        v.layoutParams = LinearLayout.LayoutParams(dip(40), dip(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dip(6)
+        }
         return v
     }
     private fun sheetTitle(t: String): TextView = TextView(this).apply {

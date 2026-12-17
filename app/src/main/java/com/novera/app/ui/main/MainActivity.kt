@@ -7,16 +7,22 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.novera.app.R
-import com.novera.app.data.Flags
 import com.novera.app.data.MusicMockData
-import com.novera.app.ui.notes.NotesActivity
+import com.novera.app.data.NovelStore
+import com.novera.app.data.Series
 import com.novera.app.ui.music.MusicNowPlayingActivity
+import com.novera.app.ui.notes.NoteEditActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.CreateVolumeActivity
+import com.novera.app.util.Ext
 import com.novera.app.util.MusicPlayer
 
 /**
@@ -25,6 +31,8 @@ import com.novera.app.util.MusicPlayer
  * Catatan tablet: gunakan navigation rail (dokumentasi handoff, P2).
  */
 class MainActivity : AppCompatActivity() {
+
+    private var fabSheet: BottomSheetDialog? = null
 
     // ===== Integrasi Music: mini player (GONE saat idle; tidak menutupi FAB/nav) =====
     private val musicListener = { if (!isFinishing) renderMini() }
@@ -76,7 +84,13 @@ class MainActivity : AppCompatActivity() {
             true
         }
         show(HomeFragment())
-        findViewById<ImageButton>(R.id.fab).setOnClickListener { v -> fabMenu(v) }
+        findViewById<ImageButton>(R.id.fab).setOnClickListener { fabMenu() }
+    }
+
+    override fun onDestroy() {
+        fabSheet?.dismiss()      // jangan membocorkan window dialog saat activity dihancurkan
+        fabSheet = null
+        super.onDestroy()
     }
 
     private fun show(f: Fragment) {
@@ -88,22 +102,83 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * FAB kontekstual: Buat Series / Buat Catatan / Buat Volume.
-     * Memakai PopupMenu (sama seperti menu titik tiga di Series/Volume/Season) — bottom sheet
-     * programatik sebelumnya tampil kosong di perangkat pengguna.
+     * Menu FAB: Buat Novel/Series, Buat Catatan (form catatan baru), Buat Volume (hanya bila ada Series; membawa ID Series nyata).
+     * Sheet tidak boleh tampil kosong: pegangan (handle) punya ukuran tetap di XML; jangan ganti dengan View polos tanpa LayoutParams.
+     * Setiap sheet hanya boleh memicu satu navigasi, dan ketukan ganda pada FAB tidak membuka dua sheet.
      */
-    private fun fabMenu(anchor: View) {
-        val pm = PopupMenu(this, anchor)
-        fun item(label: String, onClick: () -> Unit) {
-            pm.menu.add(label).setOnMenuItemClickListener { onClick(); true }
+    private fun fabMenu() {
+        if (fabSheet?.isShowing == true) return
+        val series = NovelStore.visibleSeries()
+        val items = FabMenuLogic.items(series.size)
+        val target = FabMenuLogic.volumeTarget(series.map { it.id })
+
+        val sheet = BottomSheetDialog(this)
+        val v = layoutInflater.inflate(R.layout.sheet_fab_menu, null, false)
+        var handled = false
+        fun act(action: () -> Unit) {
+            if (handled) return
+            handled = true
+            sheet.dismiss()
+            action()
         }
-        item("Buat Series") { com.novera.app.util.Ext.go(this, CreateSeriesActivity::class.java) }
-        item("Buat Catatan") { com.novera.app.util.Ext.go(this, NotesActivity::class.java) }
-        if (!Flags.freshMode) {
-            item("Buat Volume") {
-                com.novera.app.util.Ext.go(this, CreateVolumeActivity::class.java, "vid" to "v1")
+
+        v.findViewById<View>(R.id.rowFabSeries).setOnClickListener {
+            act { Ext.go(this, CreateSeriesActivity::class.java) }
+        }
+        v.findViewById<View>(R.id.rowFabNote).setOnClickListener {
+            act { Ext.go(this, NoteEditActivity::class.java) }      // tanpa extra 'nid' = catatan baru
+        }
+
+        val rowVolume = v.findViewById<View>(R.id.rowFabVolume)
+        if (FabMenuLogic.Item.CREATE_VOLUME !in items) {
+            rowVolume.visibility = View.GONE
+        } else {
+            val sub = v.findViewById<TextView>(R.id.tvFabVolumeSub)
+            when (target) {
+                is FabMenuLogic.VolumeTarget.Direct -> {
+                    val title = series.first { it.id == target.seriesId }.title
+                    sub.text = getString(R.string.fab_volume_sub_direct, title)
+                    rowVolume.setOnClickListener {
+                        act { Ext.go(this, CreateVolumeActivity::class.java, "sid" to target.seriesId) }
+                    }
+                }
+                is FabMenuLogic.VolumeTarget.Choose -> {
+                    sub.text = getString(R.string.fab_volume_sub_choose)
+                    rowVolume.setOnClickListener { act { chooseSeriesForVolume(series) } }
+                }
+                is FabMenuLogic.VolumeTarget.None -> rowVolume.visibility = View.GONE
             }
         }
-        pm.show()
+
+        sheet.setContentView(v)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        keepClearOfSystemBars(v)
+        fabSheet = sheet
+        sheet.setOnDismissListener { if (fabSheet === sheet) fabSheet = null }
+        sheet.show()
+    }
+
+    /** Beberapa Series: pengguna memilih Series dulu; ID yang dibawa selalu milik Series terpilih. */
+    private fun chooseSeriesForVolume(series: List<Series>) {
+        val names = series.map { it.title }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.fab_pick_series_title)
+            .setItems(names) { _, which ->
+                Ext.go(this, CreateVolumeActivity::class.java, "sid" to series[which].id)
+            }
+            .setNegativeButton(R.string.btn_batal, null)
+            .show()
+    }
+
+    /** Sheet edge-to-edge: pastikan baris terakhir tidak tertutup bar navigasi sistem (gestur maupun 3 tombol). */
+    private fun keepClearOfSystemBars(root: View) {
+        val base = root.paddingBottom
+        val extra = (12 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, maxOf(base, bottom + extra))
+            insets
+        }
     }
 }
