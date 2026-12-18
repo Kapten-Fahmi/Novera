@@ -101,3 +101,10 @@ Tidak ada layar baru. **AboutActivity** menampilkan emblem resmi (`splash_logo`)
 - **SplashActivity**: memutar `res/raw/novera_splash.mp4` (8 dtk, tanpa suara) lewat `MediaPlayer` +
   `TextureView`; ketuk = lewati; selesai → Onboarding. Splash native 4 fase tetap ada sebagai
   cadangan (video gagal) dan untuk *reduced motion*. Tidak ada layar baru.
+
+## Gelombang 8 (pembaruan otomatis, 0.9.6)
+
+Tidak ada layar/activity baru. **MainActivity** (tab Beranda) menampilkan dialog kartu
+"Update Tersedia" (`ui/update/UpdateDialog`, programatik) bila ada rilis penuh lebih baru:
+keadaan 1 = ikon unduh + pil "Saat ini → Baru" + Unduh/Nanti; keadaan 2 = "Mendownload…" +
+progress + MB/persentase + Batal; selesai → installer sistem. Tema DayNight token resmi.

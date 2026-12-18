@@ -36,3 +36,9 @@ menganggapnya fitur selesai.
     dijalankan lokal; CI GitHub Actions adalah validator kedua sebelum merge. Belum dilihat berjalan:
     transisi splash sistem → video (kedip hitam), ketuk-untuk-lewati, keluar/kembali saat video
     berjalan, dan cadangan native bila dekoder perangkat gagal. Splash kini 8 dtk (sebelumnya 2,5 dtk).
+
+12. **Pembaruan otomatis (0.9.6) belum diuji di perangkat.** Logika versi & parsing rilis
+    tercakup 8 tes JVM baru; alur nyata (dialog muncul, unduh, installer terbuka, izin
+    "instal aplikasi tidak dikenal") baru tervalidasi CI, belum di HP. Catatan penting:
+    APK yang TERPASANG sebelum 0.9.6 tidak punya pemeriksa ini, jadi dialog update pertama
+    yang bisa muncul adalah saat rilis **0.9.7+** terbit — v0.9.6 sendiri tetap dipasang manual.
