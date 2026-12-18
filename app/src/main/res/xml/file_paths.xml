@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Path FileProvider (v0.9.9): APK pembaruan disimpan di filesDir/updates/.
+     Provider exported=false — hanya installer sistem yang menerima grant URI. -->
+<paths>
+    <files-path name="apk_updates" path="updates/" />
+</paths>
