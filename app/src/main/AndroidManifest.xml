@@ -10,6 +10,10 @@
          WRITE hanya untuk API 24-28 (simpan unduhan ke folder Music publik);
          API 29+ menulis via MediaStore tanpa izin tambahan. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Pembaruan otomatis (0.9.6): Android 8+ mengizinkan APK pemasangan dari sumber
+         yang diketahui (FileProvider aplikasi ini); pengguna tetap melihat konfirmasi
+         sistem "instal aplikasi tidak dikenal" sebelum pemasangan berjalan. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- M6: pemutaran di latar belakang lewat MediaSessionService (notifikasi media). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -109,5 +113,17 @@
         <activity android:name=".ui.music.MusicPickerActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicSettingsActivity" android:exported="false" />
         <activity android:name=".ui.music.MusicPermissionActivity" android:exported="false" />
+
+        <!-- Pembaruan otomatis: berbagi APK hasil unduhan (cache/update/) ke installer
+             sistem. exported=false — hanya aplikasi ini yang mengizinkan URI-nya. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

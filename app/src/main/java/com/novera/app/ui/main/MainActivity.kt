@@ -20,6 +20,8 @@ import com.novera.app.ui.notes.NotesActivity
 import com.novera.app.ui.music.MusicNowPlayingActivity
 import com.novera.app.ui.series.CreateSeriesActivity
 import com.novera.app.ui.series.CreateVolumeActivity
+import com.novera.app.ui.update.UpdateDialog
+import com.novera.app.update.AppUpdate
 import com.novera.app.util.MusicPlayer
 
 /**
@@ -80,6 +82,12 @@ class MainActivity : AppCompatActivity() {
         }
         show(HomeFragment())
         findViewById<ImageButton>(R.id.fab).setOnClickListener { fabMenu() }
+
+        // Pembaruan otomatis (0.9.6): sekali per masuk layar utama, cek rilis penuh
+        // terbaru di GitHub. Senyap bila tidak ada yang lebih baru / sedang offline.
+        AppUpdate.check { info ->
+            if (info != null && !isFinishing) UpdateDialog(this@MainActivity, info).show()
+        }
     }
 
     private fun show(f: Fragment) {
