@@ -1,4 +1,4 @@
-# Rencana & Status Tes (diperbarui: gelombang 7 — splash sinematik)
+# Rencana & Status Tes (diperbarui: gelombang 8 — pembaruan otomatis)
 
 ## Tes otomatis yang ada (JVM, tanpa emulator)
 
@@ -13,9 +13,10 @@
 | `util/ByteLruCacheTest` | batas byte, eviction LRU, `trimTo`, nilai lebih besar dari anggaran |
 | `media/MusicUserDataRoomTest` | playlist + track, favorit, recent **bertahan setelah DB ditutup dan dibuka ulang** |
 | `media/Media3WiringTest` | mapping `MediaItem`, service membuat `MediaSession` dengan `ExoPlayer` |
-| Tes M1/M2 lain | Room/DAO, NovelStore, DataStore, MusicLogic, Library, `QueueDiffTest`, dll. (total 136 tes) |
+| `update/AppUpdateTest` | pemilihan rilis penuh (draf/prarilis diabaikan), aset APK, parsing tag, perbandingan versi, format MB |
+| Tes M1/M2 lain | Room/DAO, NovelStore, DataStore, MusicLogic, Library, `QueueDiffTest`, dll. |
 
-Hasil terakhir (VM, Gradle 8.7, JDK 17, gelombang 7): **136 tes, 0 gagal**; `assembleDebug` (APK 15,7 MB) dan `lintDebug` (0 error, 1145 warning) juga hijau.
+Hasil terakhir (VM, Gradle 8.7, JDK 17, gelombang 8): **144 tes, 0 gagal**; `assembleDebug` (APK 15,8 MB) hijau; `lintDebug` divalidasi CI.
 
 ## Perintah verifikasi
 
@@ -53,3 +54,11 @@ Splash sinematik:
 14. Tekan Home saat video berjalan, lalu buka kembali → langsung lanjut ke Onboarding (tidak memutar ulang, tidak crash).
 15. Developer options → Animator duration scale = off → splash native singkat (±350 ms) lalu Onboarding.
 16. Tablet/landscape → video utuh (contain) dengan latar navy, tanpa terpotong.
+
+Pembaruan otomatis (0.9.6):
+17. Pasang v0.9.6, lalu ada rilis penuh lebih baru di GitHub → buka aplikasi → dialog "Update Tersedia" tampil di layar utama dengan pil "Saat ini → Baru" dan tombol Unduh.
+18. Ketuk Unduh → tampilan berubah "Mendownload…" + progress bar + "x / y MB" + persentase yang bertambah.
+19. Tunggu selesai → installer sistem LANGSUNG terbuka; pasang → aplikasi ter-update tanpa uninstall.
+20. Ketuk Batal saat unduh berjalan → unduhan berhenti, dialog menutup, tidak ada pemasangan setengah jadi.
+21. Mode pesawat saat buka aplikasi → tidak ada dialog, aplikasi normal (cek gagal = senyap).
+22. Versi terpasang sudah terbaru → tidak ada dialog sama sekali.

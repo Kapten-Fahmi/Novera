@@ -2,12 +2,12 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.6` (`versionCode 5`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.6` (`versionCode 7`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-Angka aktual: **125 berkas Kotlin (18.758 baris), 23 berkas tes (136 tes JVM), 98 layout,
-148 drawable, 53 activity (20 layar Music), 1 MediaSessionService.**
+Angka aktual: **128 berkas Kotlin (19.589 baris), 24 berkas tes (144 tes JVM), 98 layout,
+150 drawable, 53 activity (20 layar Music), 1 MediaSessionService.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -27,7 +27,8 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Music: playlist / favorit / riwayat | Tersimpan di Room |
 | Music: internet | Streaming HTTPS, cache artwork berbasis byte, parser lirik M4A |
 | Perpustakaan perangkat | Pemindaian MediaStore + rekonsiliasi indeks |
-| Ikon resmi & splash | Adaptive icon + animasi splash 4 fase (2.500 ms) |
+| Pembaruan otomatis | Saat dibuka aplikasi mengecek **GitHub Releases**; bila ada rilis penuh lebih baru muncul dialog "Update Tersedia" (Saat ini → Baru), tombol **Unduh** dengan progres MB/persentase, selesai → installer sistem langsung |
+| Ikon resmi & splash | Adaptive icon + splash sinematik **video 8 detik** (res/raw, dirakit build; cadangan native 4 fase) |
 | Infinity Loader | Lemniskat Gerono global + pull-to-refresh `InfinityRefreshLayout` yang sadar nested scroll |
 | Keamanan | `allowBackup=false`, aturan ekstraksi data, HTTPS saja, validasi extras Intent, batas ukuran respons |
 | Login, Google Drive, import/export berkas | **Simulasi** (tombol menampilkan dialog) — belum tersambung ke layanan nyata |
@@ -39,7 +40,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1144 warning (triase di handoff) |
-| Unit test JVM | 136 tes, 0 gagal |
+| Unit test JVM | 144 tes, 0 gagal |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
 | Pelapor crash debug | Dialog "Salin" saat aplikasi dibuka setelah crash (khusus build debug) |
@@ -79,21 +80,23 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 ├── .github/workflows/
 │   ├── android-ci.yml                 # build + unit test + lint + unggah APK/log
 │   ├── android-instrumented-tests.yml # manual: tes UI Espresso di emulator (API 33)
-│   └── generate-gradle-wrapper.yml    # sekali jalan: buat & commit Gradle Wrapper resmi
+│   ├── generate-gradle-wrapper.yml    # sekali jalan: buat & commit Gradle Wrapper resmi
+│   └── release.yml                    # push branch release/<versi> → build APK → GitHub Release penuh
 ├── app/
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml    # 53 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 125 file Kotlin (18.758 baris)
+│       │   ├── AndroidManifest.xml    # 53 <activity>, allowBackup=false, cleartext ditolak, REQUEST_INSTALL_PACKAGES
+│       │   ├── java/com/novera/app/   # 128 file Kotlin
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay
 │       │   │   ├── data/              # model, mock, db/ (Room v1), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
+│       │   │   ├── update/            # AppUpdate (cek rilis GitHub), UpdateDownloader (unduh+pasang APK)
 │       │   │   ├── util/              # Ext, States, Music*, QueueDiff, IntentExtras, Dialogs
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
-│       │   │                          # series, settings, timeline, tools, world, music
-│       │   └── res/                   # 98 layout, 148 drawable, menu, mipmap, color, values, xml
-│       ├── test/                      # 23 berkas tes JVM (136 tes; Room/DataStore via Robolectric)
+│       │   │                          # series, settings, timeline, tools, update, world, music
+│       │   └── res/                   # 98 layout, 150 drawable, menu, mipmap, color, values, xml
+│       ├── test/                      # 24 berkas tes JVM (144 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
