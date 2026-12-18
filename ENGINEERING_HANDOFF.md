@@ -1,7 +1,7 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **16 Desember 2026 — Gelombang 7 (splash sinematik video), rilis 0.9.5, branch `engineering/data-foundation-music-hardening`**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **18 Desember 2026 — Gelombang 9 (perbaikan UI FAB/editor), rilis 0.9.8, branch `engineering/splash-video-fix`**. Versi di kode (`app/build.gradle.kts`): `versionCode 9`, `versionName 0.9.8`; status: sudah di-commit & di-push di branch, menunggu merge PR #5 ke `main` (main masih 0.9.5, release GitHub terbaru v0.9.5).
 
 ## 1. Status milestone
 
@@ -614,3 +614,84 @@ dan posisi bar lirik di perangkat ber-notch. Langkah uji manual: `docs/TEST_PLAN
   sudah disiapkan secara lokal tetapi belum bisa di-push oleh sandbox ini; rilis 0.9.5
   diterbitkan dari APK CI (artifact `novera-debug-apk`). Bila token telah diberi izin
   Workflows, commit file itu untuk rilis otomatis berikutnya.
+
+---
+
+## 19. Gelombang 8 — perbaikan timeout splash video (lanjutan 0.9.5)
+
+### 19.1 Akar masalah
+- Splash v0.9.5 memakai `VIDEO_TIMEOUT_MS = 2000L` dan menjadwalkannya di `startVideo()`
+  segera setelah `onCreate()` — sebelum `SurfaceTexture` tersedia dan sebelum
+  `MediaPlayer.prepareAsync()` dipanggil. Di perangkat lambat (Realme C15/C21), pembuatan
+  SurfaceTexture + inisialisasi dekoder bisa lebih dari 2 dtk; pada 2 dtk `onVideoFailed()`
+  melepas pemutar, menyembunyikan `TextureView`, lalu menjalankan animasi native 4 fase.
+  Itulah yang terlihat di perangkat, padahal APK berisi video dan SHA-256 benar.
+- Sinyal frame pertama hanya `MEDIA_INFO_VIDEO_RENDERING_START`; sebagian perangkat tidak
+  mengirim info ini sehingga video bisa dianggap gagal meski sebenarnya tampil.
+- Tidak ada log diagnostik, jadi kegagalan tidak bisa dibedakan dari logcat.
+- Bukti di VM: tidak ada perangkat/logcat fisik. Akar masalah dibuktikan dari jalur kode dan
+  `SplashVideoTimeoutsTest` (batas lama 2 dtk tidak lolos batas baru). Log runtime akan tampil
+  di tag `NoveraSplash` setelah APK diuji di perangkat.
+
+### 19.2 Perbaikan
+- `ui/auth/SplashVideoTimeouts.kt` (baru): pengatur waktu dua tahap —
+  `WAITING_SURFACE` 5.000 ms (sejak listener dipasang) dan `WAITING_FIRST_FRAME` 8.000 ms
+  (baru dimulai setelah surface siap DAN `prepareAsync()` dijalankan). `onFirstFrame()` /
+  `settle()` membatalkan semua tenggat.
+- `ui/auth/SplashActivity.kt` (edit terarah; fallback native tetap):
+  - satu `timeoutRunnable` yang mengecek tahap; dibatalkan pada frame pertama/navigate/onStop/onDestroy;
+  - `TextureView` alpha 1 pada frame pertama; frame pertama dikenali dari
+    `MEDIA_INFO_VIDEO_RENDERING_START` ATAU `onSurfaceTextureUpdated` setelah `start()`;
+  - log tag `NoveraSplash`: SurfaceTexture available, MediaPlayer init, prepareAsync started,
+    onPrepared + dimensi/durasi, MEDIA_INFO_VIDEO_RENDERING_START, onError what/extra,
+    timeout surface/first-frame, onCompletion, exception;
+  - volume 0 dipertahankan; `onPrepared` memulai pemutaran; `onCompletion` → Onboarding;
+  - lifecycle: `onStop` melepas pemutar + membatalkan timeout, `onRestart` langsung lanjut,
+    `onSurfaceTextureDestroyed` melepas pemutar/Surface, `onDestroy` membersihkan handler;
+  - `navigate(reason)` idempoten (satu perpindahan Activity).
+- `app/src/test/java/com/novera/app/ui/auth/SplashVideoTimeoutsTest.kt` (baru): 9 tes batas
+  surface/first-frame, timer tidak dihitung dari Activity start, callback ganda, first frame
+  membatalkan timeout, kegagalan/skip, surface tidak pernah datang.
+
+### 19.3 Verifikasi (VM, 17 Des)
+| Perintah | Hasil |
+|---|---|
+| `:app:testDebugUnitTest` | **145 tes, 0 gagal, 0 error** (136 + 9 baru) |
+| `:app:assembleDebug` | BUILD SUCCESSFUL — APK 15.765.041 byte |
+| `:app:lintDebug` | 0 error, 1145 warning |
+| 5 skrip `tools/` | LULUS (static, member, unresolved 0; room 9/9; UI 10/10) |
+| Resource video | `res/raw/novera_splash.mp4` ada di APK, 3.184.506 byte, sha256 `711c2be5…bd09bb` sama dengan sumber |
+| APK | `versionCode 6`, `versionName 0.9.5`, `minSdk 24`, `targetSdk 34` |
+
+**Belum diuji di perangkat fisik.** Pemutaran video di Realme C15/C21, transisi splash sistem →
+TextureView, alpha frame pertama, selesai 8 dtk, ketuk-untuk-lewati, dan Home/kembali harus
+diverifikasi manual dengan `adb logcat -s NoveraSplash` (lihat `docs/TEST_PLAN.md` butir 11-19).
+
+---
+
+## 20. Gelombang 9 — perbaikan UI FAB/editor (0.9.6 → 0.9.8, branch `engineering/splash-video-fix`, PR #5)
+
+| Versi | Commit | Isi |
+|---|---|---|
+| 0.9.6 (`versionCode 7`) | `b79656c` | Lepas `keepOnScreenCondition` agar video splash tampil. Dikonfirmasi user berhasil di HP (Realme C21). |
+| 0.9.7 (`versionCode 8`) | `af7a183` | Tombol kembali "Buat Series", tombol rata tengah, Edit Bab di `CreateChapterActivity`, menu FAB & editor (awalnya `PopupMenu`). |
+| 0.9.8 (`versionCode 9`) | `bc2612b` | Menu FAB dan menu titik tiga editor menjadi `BottomSheetDialog` sesuai referensi R6. |
+
+### 20.1 Perubahan 0.9.8 (`bc2612b`)
+- `res/layout/sheet_fab_menu.xml` + `ui/main/FabMenuLogic.kt` (+ tes): sheet FAB berisi judul, subjudul, dan 3 baris (`rowFabSeries`, `rowFabNote`, `rowFabVolume`) dengan ikon dan chevron; handle `fabHandle` berukuran tetap 40×4dp. Buat Volume memakai ID Series nyata dari `NovelStore.visibleSeries()` (bukan `"v1"`).
+- `res/drawable/fg_ripple_card.xml`: ripple sudut 12dp untuk baris sheet.
+- `MainActivity.kt`: `fabSheet: BottomSheetDialog?`, `fabMenu()`, `chooseSeriesForVolume()`, sheet ditutup di `onDestroy()`; Buat Catatan → `NoteEditActivity`.
+- `EditorActivity.kt`: `btnMore` → `moreMenu()` bottom sheet; `sheetGrab()` diberi `LinearLayout.LayoutParams(40dp, 4dp)`. Akar masalah "sheet kosong": `View` handle polos tanpa `LayoutParams` di dalam `LinearLayout` induk AT_MOST melebar mengisi ruang dan menutupi isi. Baris menu: Edit Bab, bab sebelumnya/berikutnya, Catatan Bab, Detail Arc, Riwayat versi, Tipografi, Keluar editor.
+- `strings.xml`: string `fab_*` dan `cd_fab_*`.
+- `tools/check_ui_contract.py`: 15 pemeriksaan (FAB `fabMenu()`/`BottomSheetDialog`/`sheet_fab_menu.xml`/`rowFab*`/`FabMenuLogic.kt`/`fabHandle` 40×4dp, `moreMenu()` bottom sheet, `sheetGrab` 40×4dp).
+
+### 20.2 Verifikasi
+| Perintah | Hasil |
+|---|---|
+| `:app:compileDebugKotlin :app:assembleDebug` (VM) | BUILD SUCCESSFUL |
+| `tools/static_audit.py`, `check_ui_contract.py`, `check_room_safety.py` | LULUS (UI 15/15, room 9/9) |
+| GitHub Actions run #60 & #61 (`bc2612b`) | success (artifact `novera-debug-apk`) |
+
+**Belum diuji di perangkat fisik** untuk 0.9.7 dan 0.9.8: isi sheet FAB, tombol Buat Series/Catatan/Volume, isi menu titik tiga, simpan Edit Bab, tombol kembali, dan kerapian teks tombol perlu dicek di Realme C21.
+
+**Status rilis:** 0.9.8 ada di branch `engineering/splash-video-fix` dan sudah masuk PR #5 (open, mergeable). `main` masih `0.9.5`; release GitHub terbaru `v0.9.5`. Setelah merge PR #5, naikkan tag/release dan `RELEASE_NOTES_v0.9.8.md` sudah tersedia.

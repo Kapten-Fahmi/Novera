@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Menu FAB global. Tinggi MENGIKUTI ISI (wrap_content), bukan hampir setinggi layar.
+     PENTING: handle HARUS berukuran eksplisit. View polos ber-wrap_content di dalam induk AT_MOST memakai View.getDefaultSize()
+     yang mengembalikan SELURUH sisa ruang -> handle 40x4dp berubah menjadi pil raksasa yang menutupi judul & menu (regresi sheet kosong). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/sheetFabRoot"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_sheet"
+    android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="10dp" android:paddingBottom="24dp">
+
+    <View android:id="@+id/fabHandle" android:layout_width="40dp" android:layout_height="4dp"
+        android:layout_gravity="center_horizontal" android:background="@drawable/bg_nav_pill"/>
+
+    <TextView android:id="@+id/tvFabTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:text="@string/fab_title" style="@style/TextAppearance.Novera.Title"/>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+        android:text="@string/fab_subtitle" android:textColor="@color/text_secondary" android:textSize="13.5sp"/>
+
+    <LinearLayout android:id="@+id/rowFabSeries" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:minHeight="64dp" android:orientation="horizontal" android:gravity="center_vertical"
+        android:padding="12dp" android:background="@drawable/bg_card_soft" android:foreground="@drawable/fg_ripple_card"
+        android:clickable="true" android:focusable="true" android:contentDescription="@string/cd_fab_series">
+        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="10dp"
+            android:src="@drawable/ic_book_open" android:background="@drawable/bg_tile_gold" app:tint="@color/gold_text"
+            android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/fab_series_title" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:text="@string/fab_series_sub" android:textColor="@color/text_secondary" android:textSize="12.5sp"/>
+        </LinearLayout>
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right"
+            app:tint="@color/text_tertiary" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rowFabNote" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:minHeight="64dp" android:orientation="horizontal" android:gravity="center_vertical"
+        android:padding="12dp" android:background="@drawable/bg_card_soft" android:foreground="@drawable/fg_ripple_card"
+        android:clickable="true" android:focusable="true" android:contentDescription="@string/cd_fab_note">
+        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="10dp"
+            android:src="@drawable/ic_note" android:background="@drawable/bg_tile_gold" app:tint="@color/gold_text"
+            android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/fab_note_title" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:text="@string/fab_note_sub" android:textColor="@color/text_secondary" android:textSize="12.5sp"/>
+        </LinearLayout>
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right"
+            app:tint="@color/text_tertiary" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rowFabVolume" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:minHeight="64dp" android:orientation="horizontal" android:gravity="center_vertical"
+        android:padding="12dp" android:background="@drawable/bg_card_soft" android:foreground="@drawable/fg_ripple_card"
+        android:clickable="true" android:focusable="true" android:contentDescription="@string/cd_fab_volume">
+        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:padding="10dp"
+            android:src="@drawable/ic_layers" android:background="@drawable/bg_tile_gold" app:tint="@color/gold_text"
+            android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginLeft="14dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/fab_volume_title" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold"/>
+            <TextView android:id="@+id/tvFabVolumeSub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:text="@string/fab_volume_sub_choose" android:textColor="@color/text_secondary" android:textSize="12.5sp"/>
+        </LinearLayout>
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_chevron_right"
+            app:tint="@color/text_tertiary" android:importantForAccessibility="no"/>
+    </LinearLayout>
+</LinearLayout>

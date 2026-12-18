@@ -2,12 +2,12 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.6` (`versionCode 5`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.8` (`versionCode 9`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-Angka aktual: **125 berkas Kotlin (18.758 baris), 23 berkas tes (136 tes JVM), 98 layout,
-148 drawable, 53 activity (20 layar Music), 1 MediaSessionService.**
+Angka aktual: **127 berkas Kotlin, 25 berkas tes (148 tes JVM), 99 layout,
+150 drawable, 53 activity (20 layar Music), 1 MediaSessionService.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -40,7 +40,7 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1144 warning (triase di handoff) |
 | Unit test JVM | 136 tes, 0 gagal |
-| Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 10/10) |
+| Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
 | Pelapor crash debug | Dialog "Salin" saat aplikasi dibuka setelah crash (khusus build debug) |
 | Gradle Wrapper resmi | Dibuat sekali lewat workflow `generate-gradle-wrapper.yml`; JAR belum ada di repo |
@@ -93,7 +93,7 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
 │       │   │                          # series, settings, timeline, tools, world, music
 │       │   └── res/                   # 98 layout, 148 drawable, menu, mipmap, color, values, xml
-│       ├── test/                      # 23 berkas tes JVM (136 tes; Room/DataStore via Robolectric)
+│       ├── test/                      # 25 berkas tes JVM (148 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)

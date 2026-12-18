@@ -99,5 +99,6 @@ Tidak ada layar baru. **AboutActivity** menampilkan emblem resmi (`splash_logo`)
 ## Gelombang 7 (splash sinematik)
 
 - **SplashActivity**: memutar `res/raw/novera_splash.mp4` (8 dtk, tanpa suara) lewat `MediaPlayer` +
-  `TextureView`; ketuk = lewati; selesai → Onboarding. Splash native 4 fase tetap ada sebagai
-  cadangan (video gagal) dan untuk *reduced motion*. Tidak ada layar baru.
+  `TextureView`; timeout surface 5 dtk lalu timeout frame pertama 8 dtk sejak `prepareAsync`;
+  ketuk = lewati; selesai → Onboarding. Splash native 4 fase tetap ada sebagai cadangan
+  (video gagal) dan untuk *reduced motion*; log diagnostik tag `NoveraSplash`. Tidak ada layar baru.

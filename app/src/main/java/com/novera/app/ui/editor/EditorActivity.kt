@@ -27,6 +27,7 @@ import com.novera.app.R
 import com.novera.app.data.ChKind
 import com.novera.app.data.Flags
 import com.novera.app.data.NovelStore
+import com.novera.app.ui.series.CreateChapterActivity
 import com.novera.app.util.Dialogs
 import com.novera.app.util.Ext
 import com.novera.app.util.StoryAutosave
@@ -58,17 +59,8 @@ class EditorActivity : AppCompatActivity() {
         autosave = StoryAutosave()
         val vol = world.volume(ch.volId)
         if (vol == null) { finish(); return }
-        val season = world.season(ch.seasonId)
-        val arc = world.arc(ch.arcId)
 
-        findViewById<TextView>(R.id.tvEdTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
-        findViewById<TextView>(R.id.tvChapterTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
-        findViewById<TextView>(R.id.tvChapterSub).text = buildString {
-            append(vol.title)
-            season?.let { append(" · Season ${it.no.toString().padStart(2, '0')}") }
-            arc?.let { append(" · Arc ${it.no.toString().padStart(2, '0')}") }
-            append(" · ${world.seriesById(vol.seriesId)?.title ?: ""}")
-        }
+        renderHeader()
         val body = findViewById<EditText>(R.id.etBody)
         body.setText(ch.content)
 
@@ -289,10 +281,15 @@ class EditorActivity : AppCompatActivity() {
     }
 
     // ---------- menu lebih ----------
+    /**
+     * Menu titik tiga berupa bottom sheet MENGIKUTI ISI. Pegangan (sheetGrab) wajib berukuran
+     * tetap 40x4dp; View polos tanpa LayoutParams akan mengisi seluruh sisa ruang dan menutupi isi sheet.
+     */
     private fun moreMenu() {
         val ch = world.chapter(cid) ?: return
         val docs = world.orderedDocs(ch.volId)
         val idx = docs.indexOfFirst { it.id == cid }
+        val label = chapterLabel(ch.no, ch.kind)
         val sheet = BottomSheetDialog(this)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -300,11 +297,11 @@ class EditorActivity : AppCompatActivity() {
             setPadding(dip(20), dip(14), dip(20), dip(24))
         }
         box.addView(sheetGrab())
-        box.addView(sheetTitle(chapterLabel(ch.no, ch.kind) + " — " + ch.title))
-        val volumeOfChapter = world.volume(ch.volId)
+        box.addView(sheetTitle("$label — ${ch.title}"))
+        val vol = world.volume(ch.volId)
         box.addView(sheetInfo("Lokasi: " + listOfNotNull(
-            volumeOfChapter?.let { world.seriesById(it.seriesId)?.title },
-            volumeOfChapter?.let { "Vol ${it.no.toString().padStart(2, '0')}" },
+            vol?.let { world.seriesById(it.seriesId)?.title },
+            vol?.let { "Vol ${it.no.toString().padStart(2, '0')}" },
             ch.seasonId?.let { "Season ${world.season(it)?.no}" },
             ch.arcId?.let { "Arc ${world.arc(it)?.no}" }
         ).joinToString(" / ")))
@@ -323,6 +320,7 @@ class EditorActivity : AppCompatActivity() {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dip(14) })
             box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
+        item("Edit $label", R.drawable.ic_pen) { editChapter(ch) }
         if (idx > 0) item("Bab sebelumnya: ${chapterLabel(docs[idx - 1].no, docs[idx - 1].kind)}", R.drawable.ic_chevron_right) {
             Ext.go(this, EditorActivity::class.java, "cid" to docs[idx - 1].id); finish()
         }
@@ -335,6 +333,39 @@ class EditorActivity : AppCompatActivity() {
         item("Tipografi editor", R.drawable.ic_type) { typoSheet() }
         item("Keluar editor", R.drawable.ic_logout, danger = true) { confirmExit() }
         sheet.setContentView(box); sheet.show()
+    }
+
+    /** Edit judul, nomor, ringkasan, status, Season, dan Arc Bab lewat form yang sama dengan buat Bab. */
+    private fun editChapter(ch: com.novera.app.data.Chapter) {
+        flushNow()
+        val kindKey = when (ch.kind) {
+            ChKind.PROLOG -> "prolog"
+            ChKind.EPILOG -> "epilog"
+            else -> "bab"
+        }
+        Ext.go(this, CreateChapterActivity::class.java,
+            "editId" to ch.id, "vid" to ch.volId, "kind" to kindKey)
+    }
+
+    /** Perbarui judul/subjudul setelah kembali dari form Edit Bab. */
+    private fun renderHeader() {
+        val ch = world.chapter(cid) ?: return
+        val vol = world.volume(ch.volId) ?: return
+        val season = world.season(ch.seasonId)
+        val arc = world.arc(ch.arcId)
+        findViewById<TextView>(R.id.tvEdTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
+        findViewById<TextView>(R.id.tvChapterTitle).text = "${chapterLabel(ch.no, ch.kind)} — ${ch.title}"
+        findViewById<TextView>(R.id.tvChapterSub).text = buildString {
+            append(vol.title)
+            season?.let { append(" · Season ${it.no.toString().padStart(2, '0')}") }
+            arc?.let { append(" · Arc ${it.no.toString().padStart(2, '0')}") }
+            append(" · ${world.seriesById(vol.seriesId)?.title ?: ""}")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (cid.isNotEmpty() && ::autosave.isInitialized) renderHeader()
     }
 
     private fun notesSheet(ch: com.novera.app.data.Chapter) {
@@ -414,8 +445,15 @@ class EditorActivity : AppCompatActivity() {
     }
 
     // helper sheet
+    // JANGAN mengembalikan View polos tanpa ukuran: View polos ber-wrap_content di induk AT_MOST mengisi SELURUH sisa tinggi
+    // (handle 40x4dp berubah menjadi pil raksasa yang menutupi isi sheet — regresi 'sheet kosong'). Ukuran eksplisit di sini.
     private fun sheetGrab(): View {
-        val v = View(this); v.setBackgroundResource(R.drawable.bg_nav_pill)
+        val v = View(this)
+        v.setBackgroundResource(R.drawable.bg_nav_pill)
+        v.layoutParams = LinearLayout.LayoutParams(dip(40), dip(4)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dip(6)
+        }
         return v
     }
     private fun sheetTitle(t: String): TextView = TextView(this).apply {

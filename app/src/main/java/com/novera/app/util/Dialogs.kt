@@ -152,19 +152,23 @@ object Dialogs {
             box.addView(e, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val cancel = android.widget.Button(ctx, null, 0).apply {
+        val cancel = TextView(ctx).apply {
             text = ctx.getString(R.string.btn_batal)
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_soft)
             setTextColor(ctx.getColor(R.color.text_primary)); textSize = 14f
             minHeight = (44 * d).toInt()
+            includeFontPadding = false
             setOnClickListener { sheet.dismiss() }
         }
-        val ok = android.widget.Button(ctx, null, 0).apply {
+        val ok = TextView(ctx).apply {
             text = "Simpan"
+            gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_btn_primary)
             setTextColor(ctx.getColor(R.color.gold_ink)); textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = (44 * d).toInt()
+            includeFontPadding = false
             setOnClickListener {
                 onDone(inputs.map { it.text.toString().trim() }); sheet.dismiss()
             }

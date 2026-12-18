@@ -53,8 +53,7 @@
         <Button android:id="@+id/btnCreate" style="@style/Widget.Novera.Button.Primary"
             android:layout_width="match_parent" android:layout_height="@dimen/btn_height"
             android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="12dp"
-            android:drawableStart="@drawable/ic_add" android:drawableTint="@color/gold_ink"
-            android:drawablePadding="8dp" android:paddingLeft="0dp" android:paddingRight="0dp"
+            android:gravity="center" android:paddingLeft="20dp" android:paddingRight="20dp"
             android:text="@string/btn_buat_novel"/>
 
         <!-- Status penyimpanan jujur -->
