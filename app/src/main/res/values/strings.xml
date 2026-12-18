@@ -142,4 +142,16 @@
     <string name="login_err_email">Format email tidak valid</string>
     <string name="login_err_pw">Kata sandi minimal 8 karakter</string>
     <string name="login_processing">Memproses…</string>
+
+    <!-- Pembaruan otomatis (rilis 0.9.6): cek versi, dialog update, unduh APK, pasang -->
+    <string name="update_title">Update Tersedia</string>
+    <string name="update_subtitle">Versi baru tersedia</string>
+    <string name="update_current">Saat ini</string>
+    <string name="update_new">Baru</string>
+    <string name="update_btn_download">Unduh</string>
+    <string name="update_btn_later">Nanti</string>
+    <string name="update_status_downloading">Mendownload…</string>
+    <string name="update_status_ready">Siap dipasang…</string>
+    <string name="update_dl_failed">Gagal mengunduh: %1$s</string>
+    <string name="update_installer_missing">Pemasang APK tidak tersedia di perangkat ini</string>
 </resources>
