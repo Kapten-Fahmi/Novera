@@ -1,7 +1,7 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **16 Desember 2026 — Gelombang 7 (splash sinematik video), rilis 0.9.5, branch `engineering/data-foundation-music-hardening`**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **18 Desember 2026 — Gelombang 9 (perbaikan UI FAB/editor), rilis 0.9.8, branch `engineering/splash-video-fix`**. Versi di kode (`app/build.gradle.kts`): `versionCode 9`, `versionName 0.9.8`; status: sudah di-commit & di-push di branch, menunggu merge PR #5 ke `main` (main masih 0.9.5, release GitHub terbaru v0.9.5).
 
 ## 1. Status milestone
 
@@ -666,3 +666,32 @@ dan posisi bar lirik di perangkat ber-notch. Langkah uji manual: `docs/TEST_PLAN
 **Belum diuji di perangkat fisik.** Pemutaran video di Realme C15/C21, transisi splash sistem →
 TextureView, alpha frame pertama, selesai 8 dtk, ketuk-untuk-lewati, dan Home/kembali harus
 diverifikasi manual dengan `adb logcat -s NoveraSplash` (lihat `docs/TEST_PLAN.md` butir 11-19).
+
+---
+
+## 20. Gelombang 9 — perbaikan UI FAB/editor (0.9.6 → 0.9.8, branch `engineering/splash-video-fix`, PR #5)
+
+| Versi | Commit | Isi |
+|---|---|---|
+| 0.9.6 (`versionCode 7`) | `b79656c` | Lepas `keepOnScreenCondition` agar video splash tampil. Dikonfirmasi user berhasil di HP (Realme C21). |
+| 0.9.7 (`versionCode 8`) | `af7a183` | Tombol kembali "Buat Series", tombol rata tengah, Edit Bab di `CreateChapterActivity`, menu FAB & editor (awalnya `PopupMenu`). |
+| 0.9.8 (`versionCode 9`) | `bc2612b` | Menu FAB dan menu titik tiga editor menjadi `BottomSheetDialog` sesuai referensi R6. |
+
+### 20.1 Perubahan 0.9.8 (`bc2612b`)
+- `res/layout/sheet_fab_menu.xml` + `ui/main/FabMenuLogic.kt` (+ tes): sheet FAB berisi judul, subjudul, dan 3 baris (`rowFabSeries`, `rowFabNote`, `rowFabVolume`) dengan ikon dan chevron; handle `fabHandle` berukuran tetap 40×4dp. Buat Volume memakai ID Series nyata dari `NovelStore.visibleSeries()` (bukan `"v1"`).
+- `res/drawable/fg_ripple_card.xml`: ripple sudut 12dp untuk baris sheet.
+- `MainActivity.kt`: `fabSheet: BottomSheetDialog?`, `fabMenu()`, `chooseSeriesForVolume()`, sheet ditutup di `onDestroy()`; Buat Catatan → `NoteEditActivity`.
+- `EditorActivity.kt`: `btnMore` → `moreMenu()` bottom sheet; `sheetGrab()` diberi `LinearLayout.LayoutParams(40dp, 4dp)`. Akar masalah "sheet kosong": `View` handle polos tanpa `LayoutParams` di dalam `LinearLayout` induk AT_MOST melebar mengisi ruang dan menutupi isi. Baris menu: Edit Bab, bab sebelumnya/berikutnya, Catatan Bab, Detail Arc, Riwayat versi, Tipografi, Keluar editor.
+- `strings.xml`: string `fab_*` dan `cd_fab_*`.
+- `tools/check_ui_contract.py`: 15 pemeriksaan (FAB `fabMenu()`/`BottomSheetDialog`/`sheet_fab_menu.xml`/`rowFab*`/`FabMenuLogic.kt`/`fabHandle` 40×4dp, `moreMenu()` bottom sheet, `sheetGrab` 40×4dp).
+
+### 20.2 Verifikasi
+| Perintah | Hasil |
+|---|---|
+| `:app:compileDebugKotlin :app:assembleDebug` (VM) | BUILD SUCCESSFUL |
+| `tools/static_audit.py`, `check_ui_contract.py`, `check_room_safety.py` | LULUS (UI 15/15, room 9/9) |
+| GitHub Actions run #60 & #61 (`bc2612b`) | success (artifact `novera-debug-apk`) |
+
+**Belum diuji di perangkat fisik** untuk 0.9.7 dan 0.9.8: isi sheet FAB, tombol Buat Series/Catatan/Volume, isi menu titik tiga, simpan Edit Bab, tombol kembali, dan kerapian teks tombol perlu dicek di Realme C21.
+
+**Status rilis:** 0.9.8 ada di branch `engineering/splash-video-fix` dan sudah masuk PR #5 (open, mergeable). `main` masih `0.9.5`; release GitHub terbaru `v0.9.5`. Setelah merge PR #5, naikkan tag/release dan `RELEASE_NOTES_v0.9.8.md` sudah tersedia.
