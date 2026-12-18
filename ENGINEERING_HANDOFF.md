@@ -1,7 +1,7 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **16 Desember 2026 — Gelombang 7 (splash sinematik video), rilis 0.9.5, branch `engineering/data-foundation-music-hardening`**.
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **18 Desember 2026 — Gelombang 8 (pembaruan otomatis), rilis 0.9.6, branch `feature/auto-update-v0.9.6`**.
 
 ## 1. Status milestone
 
@@ -445,7 +445,7 @@ perangkat). Animasi hanya diperiksa lewat build + lint, bukan dengan mata. Lihat
 ### 16.1 Bug perangkat: notifikasi Media3 tidak menyinkronkan UI
 **Gejala (dilaporkan dari HP):** tombol Next/Previous di Notifikasi Media, Lock Screen, atau
 headset Bluetooth memindahkan lagu di `ExoPlayer`, tetapi Now Playing / Mini Player / Dynamic Bar
-tetap menampilkan lagu lama.
+ tetap menampilkan lagu lama.
 
 **Akar masalah:** `MusicPlayer` hanya menyinkronkan `isPlaying` dan posisi. Indeks antrean tidak
 pernah mengikuti `MediaItem` aktif. Dua penyebab tambahan:
@@ -614,3 +614,51 @@ dan posisi bar lirik di perangkat ber-notch. Langkah uji manual: `docs/TEST_PLAN
   sudah disiapkan secara lokal tetapi belum bisa di-push oleh sandbox ini; rilis 0.9.5
   diterbitkan dari APK CI (artifact `novera-debug-apk`). Bila token telah diberi izin
   Workflows, commit file itu untuk rilis otomatis berikutnya.
+
+---
+
+## 19. Gelombang 8 — pembaruan otomatis + rilis 0.9.6
+
+### 19.1 Fitur pembaruan otomatis (permintaan owner)
+Aplikasi kini mendeteksi sendiri rilis terbaru dan mengarahkan pengguna memperbarui:
+1. `MainActivity.onCreate` memanggil `AppUpdate.check` (sekali per masuk layar utama).
+2. Sumber kebenaran: **GitHub Releases publik** `api.github.com/repos/gorizont-sec/Novera/releases`
+   (HTTPS, tanpa kredensial). Rilis draf & prarilis diabaikan — hanya rilis PENUH yang memicu.
+3. Versi dibandingkan numerik per bagian (`isNewer`); tag `v0.9.6` → `0.9.6`.
+4. Bila lebih baru → dialog **Update Tersedia** (mengikuti referensi desain owner):
+   ikon unduh, judul + "Versi baru tersedia", pil **Saat ini → Baru**, tombol **Unduh** / **Nanti**.
+5. Tombol Unduh → `UpdateDownloader` mengunduh aset APK (URL `browser_download_url`,
+   redirect CDN diikuti) ke `cacheDir/update/Novera-v<versi>.apk`, progres ditampilkan:
+   "Mendownload…" + progress bar + "x / y MB" + persentase + tombol **Batal** (beneran membatalkan).
+6. Selesai unduh → installer sistem **langsung** terbuka (suruh pasang) via
+   `FileProvider` + `ACTION_VIEW application/vnd.android.package-archive`.
+7. Offline / API gagal / tidak ada yang lebih baru → **senyap**, aplikasi normal.
+
+### 19.2 Berkas & keamanan
+- `update/AppUpdate.kt` (cek + parsing + perbandingan versi), `update/UpdateDownloader.kt`
+  (unduh progres + batal + `install()`), `ui/update/UpdateDialog.kt` (UI programatik dua keadaan,
+  mengikuti gaya `util/Dialogs.kt`; tanpa layout XML baru).
+- Manifest: `REQUEST_INSTALL_PACKAGES` + `FileProvider` (`@xml/file_paths`, hanya
+  `cache-path update/`). Jaringan tetap HTTPS-only (network_security_config tidak berubah).
+- APK yang diunduh **wajib** bertanda keystore debug tetap proyek (sama dengan aplikasi terpasang)
+  agar pemasangan di atas versi lama diizinkan sistem; versi baru punya `versionCode` lebih besar.
+- Tes JVM baru `AppUpdateTest` (Robolectric): pemilihan rilis penuh, pencarian aset APK,
+  parsing tag, perbandingan versi, format MB.
+
+### 19.3 Infrastruktur rilis otomatis
+- `.github/workflows/release.yml` (baru): push ke branch `release/<versi>` (atau manual
+  `workflow_dispatch`) → build APK debug (keystore tetap) → terbitkan **GitHub Release penuh**
+  `v<versi>` dengan aset `Novera-v<versi>.apk` (bukan prarilis, agar `/releases/latest` yang
+  dipakai pembaruan otomatis selalu menemukannya).
+- Rilis lama (v0.9.1, v0.9.5) bertanda prarilis; keduanya tidak akan memicu dialog update.
+
+### 19.4 Versi & verifikasi
+- `versionCode 7`, `versionName 0.9.6`. (README lama menulis "0.9.6 / versionCode 5" —
+  tidak konsisten dengan gradle; kini diselaraskan.)
+- Verifikasi VM (18 Des): `testDebugUnitTest` **144 tes, 0 gagal** (136 lama + 8 baru) ·
+  `assembleDebug` APK **15.786.583 byte** (video splash 3.184.506 byte terverifikasi di dalam) ·
+  5 audit `tools/` 0 temuan (static LULUS, member 0, unresolved 0, room 9/9, UI 10/10).
+  Lint (0 error) divalidasi CI.
+- Uji perangkat (butir 17-22 `docs/TEST_PLAN.md`) belum dijalankan: dialog muncul saat ada
+  rilis lebih baru, unduh progres, Batal di tengah unduhan, gagal jaringan, installer terbuka
+  setelah selesai, dan tanpa dialog saat versi sama.
