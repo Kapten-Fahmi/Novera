@@ -65,7 +65,8 @@ class MusicHubActivity : AppCompatActivity() {
             R.id.qaArtists to MusicArtistsActivity::class.java,
             R.id.qaFolders to MusicFoldersActivity::class.java,
             R.id.qaPlaylists to MusicPlaylistsActivity::class.java,
-            R.id.qaNet to MusicNetActivity::class.java
+            R.id.qaNet to MusicNetActivity::class.java,
+            R.id.qaRepo to MusicRepoActivity::class.java  // v0.9.11: Repo Sumber
         ).forEach { (id, cls) ->
             findViewById<View>(id).setOnClickListener { Ext.go(this, cls) }
         }
@@ -123,6 +124,9 @@ class MusicHubActivity : AppCompatActivity() {
         MusicSheets.listSheet(this, getString(R.string.music_name), getString(R.string.music_tagline), listOf(
             MusicSheets.SheetItem(R.drawable.ic_refresh, getString(R.string.music_act_scan_again), onClick = { rescan() }),
             MusicSheets.SheetItem(R.drawable.music_note, getString(R.string.music_act_load_demo), onClick = { loadDemo() }),
+            MusicSheets.SheetItem(R.drawable.ic_archive, getString(R.string.music_qa_repo), onClick = {
+                Ext.go(this, MusicRepoActivity::class.java)
+            }),
             MusicSheets.SheetItem(R.drawable.ic_settings, getString(R.string.music_act_settings), onClick = {
                 Ext.go(this, MusicSettingsActivity::class.java)
             }),

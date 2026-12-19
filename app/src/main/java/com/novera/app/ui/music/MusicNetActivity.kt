@@ -23,6 +23,7 @@ import com.novera.app.data.MusicTrack
 import com.novera.app.util.Ext
 import com.novera.app.util.MusicNet
 import com.novera.app.util.MusicPlayer
+import com.novera.app.util.MusicRepo
 
 /**
  * MusicNetActivity (r1.9) — layar "Musik Internet" multi-provider:
@@ -38,6 +39,8 @@ import com.novera.app.util.MusicPlayer
  * - r1.10 "versi penuh": lagu Apple/Deezer (preview 30 dtk) otomatis dicocokkan ke Audius
  *   saat diputar/unduh — ketemu versi penuhnya → pakai itu; tidak → preview 30 dtk.
  *   Baris bertanda "(preview 30 dtk)" / "(penuh)" supaya jelas sumber yang diputar.
+ * - v0.9.11: tombol unduh membuka sheet "Download Dari" (sumber & kualitas dipilih
+ *   di sana); sumber yang dilepas di Repo Sumber hilang dari pemilih provider.
  * - Empty/error state jujur: saran mengetik pencarian / tombol coba lagi (cek kuota).
  */
 class MusicNetActivity : AppCompatActivity() {
@@ -137,9 +140,9 @@ class MusicNetActivity : AppCompatActivity() {
 
     private fun pickProvider() {
         val pm = PopupMenu(this, chipProvider)
-        val values = arrayListOf("all", MusicNet.PROV_APPLE, MusicNet.PROV_DEEZER, MusicNet.PROV_AUDIUS)
-        val labels = arrayListOf(getString(R.string.music_net_prov_all),
-            MusicNet.PROV_APPLE, MusicNet.PROV_DEEZER, MusicNet.PROV_AUDIUS)
+        // v0.9.11: sumber yang DILEPAS di Repo Sumber hilang dari pemilih ini (nyata).
+        val values = arrayListOf("all") + MusicRepo.searchProviders(this)
+        val labels = arrayListOf(getString(R.string.music_net_prov_all)) + values.drop(1)
         for (i in values.indices) pm.menu.add(0, i, i, labels[i])
         pm.setOnMenuItemClickListener { mi ->
             provider = values[mi.itemId]
@@ -252,6 +255,13 @@ class MusicNetActivity : AppCompatActivity() {
 
     private fun playNow(t: MusicTrack) = playFrom(t, items)
 
+    /** v0.9.11: tombol unduh kini membuka sheet "Download Dari" (animasi dari bawah):
+     *  pilih sumber (Audius / Internet Archive — sumber pratinjau meredup) dan kualitas
+     *  (MP3 320 / FLAC Hi-Res / FLAC Lossless). Unduhan tetap nyata via MusicNet. */
+    private fun openDownloadSheet(t: MusicTrack) {
+        MusicSheets.downloadSheet(this, t)
+    }
+
     private fun startDownload(t: MusicTrack) {
         Toast.makeText(this, getString(R.string.music_net_dl_start, t.title), Toast.LENGTH_SHORT).show()
         MusicNet.download(this, t) { _, msg ->
@@ -279,14 +289,15 @@ class MusicNetActivity : AppCompatActivity() {
             } else playNow(t)
         }
         val dl = v.findViewById<View>(R.id.sheetNetDownload)
-        val canDownload = MusicNet.isDownloadable(t)
+        // v0.9.11: SEMUA lagu internet boleh buka sheet unduhan (sumber dipilih di sana).
+        val canDownload = t.streamUrl != null && !t.unsupported
         dl.isEnabled = canDownload
         dl.alpha = if (canDownload) 1f else 0.35f
         val dlNote = v.findViewById<TextView>(R.id.sheetNetDlNote)
         dlNote?.text = getString(if (canDownload) R.string.music_net_dl_ready else R.string.music_net_dl_disabled)
         dlNote?.visibility = View.VISIBLE
         dl.setOnClickListener {
-            if (canDownload) { d.dismiss(); startDownload(t) }
+            if (canDownload) { d.dismiss(); openDownloadSheet(t) }
             else Toast.makeText(this, getString(R.string.music_net_dl_disabled), Toast.LENGTH_LONG).show()
         }
         v.findViewById<View>(R.id.sheetNetLyrics).setOnClickListener {
@@ -388,15 +399,14 @@ class MusicNetActivity : AppCompatActivity() {
             h.sub.text = sub
             h.dur.text = fmtDur(t.durationSec)
             h.row.setOnClickListener { playNow(t) }
-            // M4: hanya versi penuh yang sah boleh diunduh. Preview 30 dtk/stream:
-            // tombol dinonaktifkan DAN alasannya ditampilkan (bukan gagal diam-diam).
-            val canDownload = MusicNet.isDownloadable(t)
+            // v0.9.11: semua lagu internet boleh buka sheet unduhan (sumber & kualitas di sheet).
+            val canDownload = t.streamUrl != null && !t.unsupported
             h.dl.isEnabled = canDownload
             h.dl.alpha = if (canDownload) 1f else 0.35f
             h.dl.contentDescription = this@MusicNetActivity.getString(
                 if (canDownload) R.string.music_net_download else R.string.music_net_dl_disabled)
             h.dl.setOnClickListener {
-                if (canDownload) startDownload(t)
+                if (canDownload) openDownloadSheet(t)
                 else Toast.makeText(this@MusicNetActivity,
                     getString(R.string.music_net_dl_disabled), Toast.LENGTH_LONG).show()
             }
@@ -444,7 +454,7 @@ class MusicNetActivity : AppCompatActivity() {
             h.sub.text = sub
             h.dur.text = fmtDur(t.durationSec)
             h.row.setOnClickListener { playFrom(t, list) }   // antrean = lagu album ini
-            h.dl.setOnClickListener { startDownload(t) }     // pilih unduh satu lagu saja
+            h.dl.setOnClickListener { openDownloadSheet(t) } // v0.9.11: sheet sumber & kualitas
             h.more.visibility = View.GONE                    // menu detail tidak diperlukan di sheet
         }
     }
