@@ -381,4 +381,56 @@
     <string name="music_net_preview_badge">preview 30 dtk</string>
     <string name="music_net_upgrading">Mencari versi penuh di Audius…</string>
     <string name="music_net_dl_cover_note">+ sampul</string>
+
+    <!-- ===== v0.9.11: redesign Now Playing + menu titik tiga ===== -->
+    <string name="music_np_menu_title">Menu lainnya</string>
+    <string name="music_np_chip_local">Novera · lokal</string>
+    <string name="music_np_volume_cd">Volume</string>
+    <string name="music_menu_download">Unduh dari Internet</string>
+    <string name="music_menu_share_track">Bagikan lagu</string>
+    <string name="music_menu_share_lyrics">Bagikan lirik</string>
+    <string name="music_menu_equalizer">Equalizer</string>
+    <string name="music_menu_speed">Kecepatan dan nada</string>
+    <string name="music_menu_hide_volume">Sembunyikan volume</string>
+    <string name="music_menu_show_volume">Tampilkan volume</string>
+    <string name="music_menu_external">Buka di pemutar eksternal</string>
+    <string name="music_menu_external_none">Hanya lagu lokal yang bisa dibuka pemutar lain — lagu internet bisa dibagikan sebagai teks.</string>
+    <string name="music_share_chooser">Bagikan lewat</string>
+    <string name="music_share_track_text">Sedang memutar: %1$s — %2$s (Novera Music)</string>
+    <string name="music_share_lyrics_header">Lirik %1$s — %2$s (Novera Music)</string>
+    <string name="music_share_no_lyrics">Lirik belum tersedia untuk lagu ini.</string>
+
+    <!-- ===== v0.9.11: sheet "Download Dari" (animasi dari bawah) ===== -->
+    <string name="music_dl_title">Download Dari</string>
+    <string name="music_dl_quality">Pilih Kualitas</string>
+    <string name="music_dl_note">Unduhan tersimpan di Music/Novera dan otomatis masuk perpustakaan.</string>
+    <string name="music_dl_preview_only">%1$s hanya menyediakan metadata &amp; preview 30 detik — pilih sumber lain untuk mengunduh penuh.</string>
+    <string name="music_dl_none_installed">Tidak ada sumber unduhan yang terinstal.</string>
+    <string name="music_dl_open_repo">Buka Repo Sumber</string>
+
+    <!-- ===== v0.9.11: layar Repo Sumber ===== -->
+    <string name="music_qa_repo">Repo</string>
+    <string name="music_repo_title">Repo Sumber</string>
+    <string name="music_repo_sub">Pasang sumber metadata &amp; unduhan untuk Music Novera</string>
+    <string name="music_repo_all">Semua</string>
+    <string name="music_repo_metadata">Metadata</string>
+    <string name="music_repo_download">Unduhan</string>
+    <string name="music_repo_count">%1$d ekstensi</string>
+    <string name="music_repo_installed">Terinstal</string>
+    <string name="music_repo_install">Pasang</string>
+    <string name="music_repo_soon">Segera</string>
+    <string name="music_repo_link_cd">URL repo sumber</string>
+    <string name="music_repo_link_body">Tempel URL repo sumber kustom (indeks ekstensi). Sumber resmi Novera tetap tersedia di daftar.</string>
+    <string name="music_repo_link_hint">https://…</string>
+    <string name="music_repo_link_saved">URL repo tersimpan.</string>
+    <string name="music_repo_toast_on">%1$s terpasang — kembali di pencarian &amp; sheet unduhan.</string>
+    <string name="music_repo_toast_off">%1$s dilepas — hilang dari pencarian &amp; sheet unduhan.</string>
+    <string name="music_repo_soon_toast">%1$s belum tersedia — masuk di rilis berikutnya.</string>
+    <string name="music_repo_note">Berfungsi penuh: Audius &amp; Internet Archive (unduhan lagu penuh legal), Apple Music &amp; Deezer (metadata + preview 30 dtk). Tanpa API key, HTTPS saja.</string>
+
+    <!-- ===== v0.9.11: provider Internet Archive ===== -->
+    <string name="music_ia_not_found">Tidak menemukan versi lagu ini di Internet Archive.</string>
+    <string name="music_ia_failed">Unduhan Internet Archive gagal — cek koneksi/kuota internet.</string>
+    <string name="music_ia_done">Tersimpan di Music/Novera: %1$s (%2$s · Internet Archive)</string>
+    <string name="music_ia_done_fallback">%1$s tersimpan (%2$s) — %3$s tidak tersedia di item ini.</string>
 </resources>
