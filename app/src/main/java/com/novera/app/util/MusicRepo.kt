@@ -1,0 +1,164 @@
+package com.novera.app.util
+
+import android.content.Context
+
+import com.novera.app.R
+
+/**
+ * MusicRepo (v0.9.11) — katalog "Repo Sumber" Music Novera, terinspirasi layar repo
+ * ekstensi: daftar provider metadata/unduhan dengan status Terinstal/Pasang/Segera.
+ *
+ * - Katalog DI-CODE (bukan diunduh): sumber yang benar-benar berfungsi = Apple Music
+ *   (metadata + preview), Deezer (metadata + preview), Audius (lagu penuh legal),
+ *   Internet Archive (lagu penuh legal, FLAC/MP3 — lihat MusicArchive).
+ *   Entri lain tampil jujur sebagai "Segera" (belum ada backend-nya).
+ * - Status Terinstal tersimpan di SharedPreferences "music_repo" (Set id provider).
+ *   Default: semua provider yang punya backend langsung terinstal — perilaku aplikasi
+ *   tidak berubah sampai pengguna sengaja melepas sumber.
+ * - Efek nyata status: sumber yang dilepas hilang dari pemilih sumber pencarian
+ *   (MusicNetActivity) dan dari sheet "Download Dari" (MusicSheets.downloadSheet).
+ *
+ * Fungsi murni (defaultInstalled/filterByChip/qualityOptionsFor) sengaja bebas Context
+ * agar bisa diuji JVM tanpa perangkat.
+ */
+object MusicRepo {
+
+    const val PREFS = "music_repo"
+    const val KEY_INSTALLED = "installed"
+    const val KEY_REPO_URL = "repo_url"
+
+    const val KIND_METADATA = 0
+    const val KIND_DOWNLOAD = 1
+
+    /** Provider id kanonik — sama dengan yang dipakai MusicNet.PROV_*. */
+    const val SRC_APPLE = "Apple"
+    const val SRC_DEEZER = "Deezer"
+    const val SRC_AUDIUS = "Audius"
+    const val SRC_ARCHIVE = "Internet Archive"
+
+    /** Satu ekstensi di layar Repo. */
+    data class Ext(
+        val id: String,
+        val name: String,
+        val version: String,
+        val desc: String,
+        val kind: Int,
+        val soon: Boolean,
+        val icon: Int
+    )
+
+    /** Pilihan kualitas unduhan per sumber (sheet "Pilih Kualitas"). */
+    data class Quality(val id: String, val label: String, val sub: String)
+
+    /** Chip filter layar Repo: 0 Semua, 1 Metadata, 2 Unduhan. */
+    fun filterByChip(catalog: List<Ext>, chip: Int): List<Ext> = when (chip) {
+        1 -> catalog.filter { it.kind == KIND_METADATA }
+        2 -> catalog.filter { it.kind == KIND_DOWNLOAD }
+        else -> catalog
+    }
+
+    /** Status awal: semua provider ber-backend (bukan "Segera") terinstal. */
+    fun defaultInstalled(catalog: List<Ext>): Set<String> =
+        catalog.filter { !it.soon }.map { it.id }.toSet()
+
+    /** Kualitas yang ditawarkan sheet unduhan untuk satu sumber.
+     *  Kosong = sumber tidak bisa mengunduh (hanya metadata/preview). */
+    fun qualityOptionsFor(sourceId: String): List<Quality> = when (sourceId) {
+        SRC_AUDIUS -> listOf(
+            Quality("mp3_320", "MP3 320 kbps", "lagu penuh · resmi dari Audius")
+        )
+        SRC_ARCHIVE -> listOf(
+            Quality("flac_hires", "FLAC Hi-Res", "24-bit / hingga 96kHz · jika tersedia"),
+            Quality("flac_lossless", "FLAC Lossless", "16-bit / 44.1kHz · jika tersedia"),
+            Quality("mp3_vbr", "MP3 VBR", "selalu tersedia · ukuran kecil")
+        )
+        else -> emptyList()  // Apple/Deezer: preview 30 dtk saja — tidak diunduh
+    }
+
+    /** Katalog resmi Novera (12 entri — 4 berfungsi penuh, 8 diumumkan jujur). */
+    fun catalog(): List<Ext> = listOf(
+        Ext(SRC_AUDIUS, "Audius", "v1.1.0",
+            "Streaming & unduhan lagu PENUH gratis/legal dari musisi independen.",
+            KIND_DOWNLOAD, soon = false, icon = R.drawable.ic_zap),
+        Ext(SRC_ARCHIVE, "Internet Archive", "v1.0.0",
+            "Arsip audio legal (live music & netlabel) — FLAC/MP3 lagu penuh.",
+            KIND_DOWNLOAD, soon = false, icon = R.drawable.ic_archive),
+        Ext(SRC_APPLE, "Apple Music", "v1.5.8",
+            "Metadata, artwork resmi & preview 30 detik via iTunes Search API.",
+            KIND_METADATA, soon = false, icon = R.drawable.ic_spark),
+        Ext(SRC_DEEZER, "Deezer", "v1.3.12",
+            "Metadata & artwork dari API publik Deezer (preview 30 detik).",
+            KIND_METADATA, soon = false, icon = R.drawable.ic_database),
+        Ext("spotify", "Spotify Web", "v1.10.6",
+            "Metadata katalog Spotify — menyusul di rilis berikutnya.",
+            KIND_METADATA, soon = true, icon = R.drawable.ic_grid),
+        Ext("soundcloud", "SoundCloud", "v1.0.16",
+            "Metadata & unduhan trek kreator — menyusul di rilis berikutnya.",
+            KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_cloud),
+        Ext("tidal", "Tidal", "v1.2.19",
+            "Metadata & kualitas lossless — menyusul di rilis berikutnya.",
+            KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_layers),
+        Ext("qobuz", "Qobuz", "v1.2.29",
+            "Unduhan lossless hi-res — menyusul di rilis berikutnya.",
+            KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_star),
+        Ext("youtube", "YouTube Music", "v2.4.9",
+            "Metadata & unduhan audio — menyusul di rilis berikutnya.",
+            KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_target),
+        Ext("jiosaavn", "JioSaavn", "v1.0.10",
+            "Pencarian & unduhan AAC — menyusul di rilis berikutnya.",
+            KIND_DOWNLOAD, soon = true, icon = R.drawable.ic_sun),
+        Ext("beatport", "Beatport", "v1.0.2",
+            "Katalog elektronik & rilisan artis — menyusul di rilis berikutnya.",
+            KIND_METADATA, soon = true, icon = R.drawable.ic_compass),
+        Ext("jellyfin", "Jellyfin", "v1.1.1",
+            "Gunakan server Jellyfin sendiri sebagai sumber pencarian — menyusul.",
+            KIND_METADATA, soon = true, icon = R.drawable.ic_home)
+    )
+
+    // ---------- status terinstal (SharedPreferences) ----------
+
+    fun installedIds(ctx: Context): Set<String> {
+        val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val saved = p.getStringSet(KEY_INSTALLED, null) ?: return defaultInstalled(catalog())
+        // ids "soon" tidak pernah sah terinstal (tidak ada backend-nya)
+        val valid = catalog().filter { !it.soon }.map { it.id }.toSet()
+        return saved.intersect(valid)
+    }
+
+    fun isInstalled(ctx: Context, id: String): Boolean = installedIds(ctx).contains(id)
+
+    fun setInstalled(ctx: Context, id: String, on: Boolean) {
+        val p = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        val cur = installedIds(ctx).toMutableSet()
+        if (on) cur.add(id) else cur.remove(id)
+        p.putStringSet(KEY_INSTALLED, cur).apply()
+    }
+
+    /** URL repo kustom (tombol tautan di layar Repo) — tampilan & kepatuhan jejak sumber. */
+    fun repoUrl(ctx: Context): String =
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_REPO_URL, "") ?: ""
+
+    fun setRepoUrl(ctx: Context, url: String) {
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_REPO_URL, url.trim()).apply()
+    }
+
+    // ---------- turunan untuk UI ----------
+
+    /** Sumber unduhan aktif: terinstal + berfungsi (bukan soon) + punya kualitas. */
+    fun downloadSources(ctx: Context): List<Ext> =
+        catalog().filter { !it.soon && it.kind == KIND_DOWNLOAD && qualityOptionsFor(it.id).isNotEmpty() }
+            .filter { isInstalled(ctx, it.id) }
+
+    /** Sumber metadata+preview aktif (untuk chip nonaktif "pratinjau" di sheet unduhan). */
+    fun previewSources(ctx: Context): List<Ext> =
+        catalog().filter { !it.soon && it.kind == KIND_METADATA && qualityOptionsFor(it.id).isEmpty() }
+            .filter { isInstalled(ctx, it.id) }
+
+    /** Nama provider pencarian yang masih terinstal (dipakai MusicNetActivity). */
+    fun searchProviders(ctx: Context): List<String> {
+        val ok = installedIds(ctx)
+        return listOf(SRC_APPLE, SRC_DEEZER, SRC_AUDIUS).filter { ok.contains(it) }
+    }
+}
