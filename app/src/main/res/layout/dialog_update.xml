@@ -2,7 +2,8 @@
 <!-- Dialog pembaruan otomatis (v0.9.9), mengikuti referensi owner: ikon hijau,
      judul "Update Tersedia", chip versi "Saat ini → Baru", progres unduhan
      (MB + persen), dan tombol Batal. Warna HANYA dari tokens values/colors.xml
-     (aksen pembaruan memakai token success). -->
+     (aksen pembaruan memakai token success).
+     v0.9.10: bagian "Apa yang baru" — ringkasan catatan rilis dari GitHub Release. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -129,6 +130,37 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- Catatan rilis (v0.9.10): ringkasan "apa yang baru" dari body GitHub Release.
+         Tampil hanya bila catatan tersedia (diatur di UpdateDialogs.kt). -->
+    <LinearLayout
+        android:id="@+id/boxUpdateNotes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/update_notes_title"
+            android:textColor="@color/text_tertiary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvUpdateNotes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="3dp"
+            android:maxLines="7"
+            android:scrollbars="vertical"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <!-- Progres unduhan (tampil setelah Unduh ditekan) -->

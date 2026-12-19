@@ -27,7 +27,7 @@
     <string name="fab_note_sub">Ide, referensi, dialog</string>
     <string name="fab_volume_title">Buat Volume</string>
     <string name="fab_volume_sub_choose">Pilih Series, lalu tambahkan Volume</string>
-    <string name="fab_volume_sub_direct">Tambahkan Volume ke “%1$s”</string>
+    <string name="fab_volume_sub_direct">Tambahkan Volume ke \u201c%1$s\u201d</string>
     <string name="fab_pick_series_title">Pilih Series</string>
     <string name="cd_fab_series">Buat Novel atau Series. Wadah utama karya dan dunia ceritamu.</string>
     <string name="cd_fab_note">Buat Catatan. Ide, referensi, dan dialog.</string>
@@ -172,5 +172,7 @@
     <string name="update_percent_initial" formatted="false">0%</string>
     <string name="update_size_mb">%1$s / %2$s MB</string>
     <string name="update_size_mb_only">%1$s MB</string>
+    <!-- Catatan rilis di dialog update (v0.9.10) -->
+    <string name="update_notes_title">APA YANG BARU</string>
     <string name="cd_update_icon">Ikon pembaruan</string>
 </resources>

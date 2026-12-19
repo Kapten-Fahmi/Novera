@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * owner: ikon + "Update Tersedia", chip versi "Saat ini → Baru", tombol Unduh.
  * Menekan Unduh menampilkan progres (MB + persen) dengan tombol Batal; selesai unduh
  * langsung membuka pemasang sistem APK (Pasang).
+ * v0.9.10: dialog juga menampilkan ringkasan catatan rilis ("Apa yang baru") dari
+ * body GitHub Release, dirapikan lewat [UpdateVersions.sanitizeNotes].
  */
 object UpdateDialogs {
 
@@ -52,6 +54,8 @@ object UpdateDialogs {
         val view = activity.layoutInflater.inflate(R.layout.dialog_update, null, false)
         val tvCur = view.findViewById<TextView>(R.id.tvUpdateCur)
         val tvNew = view.findViewById<TextView>(R.id.tvUpdateNew)
+        val boxNotes = view.findViewById<LinearLayout>(R.id.boxUpdateNotes)
+        val tvNotes = view.findViewById<TextView>(R.id.tvUpdateNotes)
         val boxProgress = view.findViewById<LinearLayout>(R.id.boxUpdateProgress)
         val tvStatus = view.findViewById<TextView>(R.id.tvUpdateStatus)
         val pb = view.findViewById<ProgressBar>(R.id.pbUpdate)
@@ -62,6 +66,15 @@ object UpdateDialogs {
 
         tvCur.text = "v" + BuildConfig.VERSION_NAME
         tvNew.text = "v" + info.version
+
+        // Catatan rilis (v0.9.10): tampil bila ada; kosong (mis. fallback atom) → sembunyikan.
+        val notes = UpdateVersions.sanitizeNotes(info.notes)
+        if (notes.isEmpty()) {
+            boxNotes.visibility = View.GONE
+        } else {
+            boxNotes.visibility = View.VISIBLE
+            tvNotes.text = notes
+        }
 
         // Warna progres dari tokens (set di kode: progressTint tidak ada di whitelist XML audit)
         pb.progressTintList = ColorStateList.valueOf(activity.getColor(R.color.success))
