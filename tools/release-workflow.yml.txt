@@ -1,0 +1,108 @@
+name: Rilis APK — otomatis saat versi baru
+
+# Rilis otomatis (v0.9.9): saat push ke main, versionName dibaca dari
+# app/build.gradle.kts. Bila GitHub Release dengan tag v{version} belum ada,
+# APK release di-build (ditandatangani keystore debug TETAP) lalu dibuat
+# GitHub Release FINAL (bukan prerelease) dengan aset Novera-v{version}.apk.
+# Aset inilah yang diunduh fitur pembaruan otomatis di dalam aplikasi
+# (util/AppUpdate.kt membaca /releases/latest → assets → .apk).
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build release APK & buat GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baca versionName dari app/build.gradle.kts
+        id: ver
+        shell: bash
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Versi aplikasi: $VERSION"
+
+      - name: Cek apakah release v${{ steps.ver.outputs.version }} sudah ada
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.ver.outputs.version }} sudah ada — lewati (idempoten)."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.ver.outputs.version }} belum ada — akan dibuat."
+          fi
+
+      - name: Set up JDK 17
+        if: steps.check.outputs.exists == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK (platform 34 = compileSdk)
+        if: steps.check.outputs.exists == 'false'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Set up Gradle 8.7
+        if: steps.check.outputs.exists == 'false'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK release
+        if: steps.check.outputs.exists == 'false'
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleRelease --stacktrace 2>&1 | tee release-build.log
+
+      - name: Buat Release GitHub + unggah Novera-v{version}.apk
+        if: steps.check.outputs.exists == 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          APK="Novera-v${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          NOTES="RELEASE_NOTES_v${VERSION}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "v${VERSION}" "$APK" \
+              --repo "${{ github.repository }}" \
+              --title "Novera v${VERSION}" \
+              --notes-file "$NOTES"
+          else
+            gh release create "v${VERSION}" "$APK" \
+              --repo "${{ github.repository }}" \
+              --title "Novera v${VERSION}" \
+              --notes "Rilis Novera v${VERSION}."
+          fi
+          echo "Release v${VERSION} dibuat dengan aset $APK"
+
+      - name: Unggah log build release (bila gagal)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novera-release-reports
+          path: release-build.log
+          if-no-files-found: ignore
