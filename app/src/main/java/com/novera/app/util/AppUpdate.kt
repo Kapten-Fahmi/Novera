@@ -16,8 +16,10 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-/** Versi terbaru yang tersedia di GitHub Releases (hasil pengecekan updater). */
-data class UpdateInfo(val version: String, val downloadUrl: String)
+/** Versi terbaru yang tersedia di GitHub Releases (hasil pengecekan updater).
+ *  [notes] = catatan rilis (body) dari GitHub Release; "" bila tidak tersedia
+ *  (mis. sumber fallback releases.atom tidak menyediakan body). */
+data class UpdateInfo(val version: String, val downloadUrl: String, val notes: String = "")
 
 /** Dilempar saat unduhan dibatalkan pengguna (tombol Batal) — bukan kegagalan jaringan. */
 class DownloadCancelledException : Exception("Unduhan dibatalkan")
@@ -28,6 +30,9 @@ class DownloadCancelledException : Exception("Unduhan dibatalkan")
  * prefiks "v" dan sufiks "-beta" diperbolehkan dan diabaikan.
  */
 object UpdateVersions {
+
+    /** Batas karakter catatan rilis yang tampil di dialog update (anti dialog membengkak). */
+    const val NOTES_MAX_CHARS = 1200
 
     /** "v0.9.9-beta" → [0, 9, 9]. Segmen tanpa digit angka di depan dianggap 0. */
     fun parseVersion(raw: String): List<Int> {
@@ -52,6 +57,31 @@ object UpdateVersions {
     fun formatMb(bytes: Long): String =
         DecimalFormat("0.#", DecimalFormatSymbols(Locale("in", "ID")))
             .format(bytes / (1024.0 * 1024.0))
+
+    /**
+     * Rapikan catatan rilis (body GitHub Release, format Markdown) agar nyaman dibaca
+     * di dialog "Update Tersedia": gambar/tautan Markdown dan tag HTML dibuang,
+     * penekanan (**bold**, __italic__, `code`) dilucuti, heading "## " dirapikan,
+     * bullet "- " / "* " menjadi "• ", penomoran dipertahankan, baris kosong beruntun
+     * dirapatkan, dan panjang dibatasi [NOTES_MAX_CHARS] karakter (diakhiri "…").
+     * MURNI operasi string — diuji di JVM tanpa Robolectric.
+     */
+    fun sanitizeNotes(raw: String): String {
+        var s = raw.trim()
+        if (s.isEmpty()) return ""
+        s = Regex("!\\[([^\\]]*)]\\([^)]*\\)").replace(s, "$1")   // ![alt](url) → alt
+        s = Regex("\\[([^\\]]*)]\\([^)]*\\)").replace(s, "$1")    // [teks](url) → teks
+        s = Regex("</?[a-zA-Z][^>]*>").replace(s, "")             // tag HTML → ""
+        s = s.replace("**", "").replace("__", "").replace("`", "")
+        s = Regex("(?m)^#{1,6}\\s*").replace(s, "")               // heading Markdown
+        s = Regex("(?m)^\\s*-\\s+").replace(s, "• ")
+        s = Regex("(?m)^\\s*\\*\\s+").replace(s, "• ")
+        s = Regex("(?m)^\\s*(\\d+)\\.\\s+").replace(s, "$1. ")
+        s = Regex("\\n{3,}").replace(s, "\n\n")
+        s = s.trim()
+        if (s.length > NOTES_MAX_CHARS) s = s.take(NOTES_MAX_CHARS).trimEnd() + "…"
+        return s
+    }
 }
 
 /**
@@ -60,6 +90,7 @@ object UpdateVersions {
  * (HTTP 403) fallback ke `releases.atom` (tanpa rate limit). Unduhan memakai
  * HttpURLConnection (pola yang sama dengan modul Music internet) — TIDAK ada
  * dependensi baru. Semua koneksi HTTPS, sesuai kebijakan manifest (cleartext ditolak).
+ * v0.9.10: body release (catatan "apa yang baru") ikut dibaca untuk dialog update.
  */
 object AppUpdate {
 
@@ -92,6 +123,7 @@ object AppUpdate {
             val root = JSONObject(body)
             val version = root.optString("tag_name").trim().removePrefix("v")
             if (version.isEmpty()) return null
+            val notes = root.optString("body").trim()
             var url = ""
             val assets = root.optJSONArray("assets")
             if (assets != null) {
@@ -106,13 +138,15 @@ object AppUpdate {
             if (url.isEmpty()) {
                 url = "https://github.com/$REPO/releases/download/v$version/$APK_PREFIX$version.apk"
             }
-            UpdateInfo(version, url)
+            UpdateInfo(version, url, notes)
         } catch (e: Exception) {
             null
         }
     }
 
-    /** Fallback tanpa rate limit: ambil tag pertama (paling baru) dari feed atom rilis. */
+    /** Fallback tanpa rate limit: ambil tag pertama (paling baru) dari feed atom rilis.
+     *  Feed atom tidak menyediakan body — notes dikosongkan dan dialog menyembunyikan
+     *  bagian catatan rilis. */
     private fun tryFetchAtom(): UpdateInfo? {
         val body = httpGet(ATOM_FEED)
         if (body.isEmpty()) return null

@@ -172,5 +172,7 @@
     <string name="update_percent_initial" formatted="false">0%</string>
     <string name="update_size_mb">%1$s / %2$s MB</string>
     <string name="update_size_mb_only">%1$s MB</string>
+    <!-- Catatan rilis di dialog update (v0.9.10) -->
+    <string name="update_notes_title">APA YANG BARU</string>
     <string name="cd_update_icon">Ikon pembaruan</string>
 </resources>
