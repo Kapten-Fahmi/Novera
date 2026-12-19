@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon unduh untuk dialog pembaruan (v0.9.9) — warna dari token success. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/success"
+        android:pathData="M12,3 C11.45,3 11,3.45 11,4 L11,11.17 L8.71,8.88 C8.32,8.49 7.68,8.49 7.29,8.88 C6.9,9.27 6.9,9.91 7.29,10.3 L11.29,14.3 C11.68,14.69 12.31,14.69 12.7,14.3 L16.7,10.3 C17.09,9.91 17.09,9.27 16.7,8.88 C16.31,8.49 15.68,8.49 15.29,8.88 L13,11.17 L13,4 C13,3.45 12.55,3 12,3 Z M5,16 C4.45,16 4,16.45 4,17 L4,19 C4,20.1 4.9,21 6,21 L18,21 C19.1,21 20,20.1 20,19 L20,17 C20,16.45 19.55,16 19,16 C18.45,16 18,16.45 18,17 L18,18.5 C18,18.78 17.78,19 17.5,19 L6.5,19 C6.22,19 6,18.78 6,18.5 L6,17 C6,16.45 5.55,16 5,16 Z"/>
+</vector>

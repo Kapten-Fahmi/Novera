@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip versi SAAT INI pada dialog pembaruan (v0.9.9) — netral dari tokens. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/surface_3"/>
+    <corners android:radius="20dp"/>
+</shape>

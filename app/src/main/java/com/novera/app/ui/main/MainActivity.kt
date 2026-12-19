@@ -34,6 +34,9 @@ class MainActivity : AppCompatActivity() {
 
     private var fabSheet: BottomSheetDialog? = null
 
+    // Pembaruan otomatis (v0.9.9): dialog "Update Tersedia" ditutup saat layar dihancurkan
+    private var updateDialog: androidx.appcompat.app.AlertDialog? = null
+
     // ===== Integrasi Music: mini player (GONE saat idle; tidak menutupi FAB/nav) =====
     private val musicListener = { if (!isFinishing) renderMini() }
 
@@ -85,9 +88,14 @@ class MainActivity : AppCompatActivity() {
         }
         show(HomeFragment())
         findViewById<ImageButton>(R.id.fab).setOnClickListener { fabMenu() }
+        // Pembaruan otomatis (v0.9.9): cek GitHub Releases di background; bila ada versi
+        // lebih baru, tampilkan dialog "Update Tersedia" (versi Saat ini → Baru, Unduh).
+        UpdateDialogs.checkAndOffer(this) { dlg -> updateDialog = dlg }
     }
 
     override fun onDestroy() {
+        updateDialog?.dismiss()
+        updateDialog = null
         fabSheet?.dismiss()      // jangan membocorkan window dialog saat activity dihancurkan
         fabSheet = null
         super.onDestroy()

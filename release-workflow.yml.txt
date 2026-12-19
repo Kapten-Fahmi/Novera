@@ -1,0 +1,138 @@
+name: Release — Build APK & publish GitHub Release
+
+# File sumber: release-workflow.yml.txt (root).
+# Pasang dengan: git mv release-workflow.yml.txt .github/workflows/release.yml
+#   (atau lewat web: buat file .github/workflows/release.yml dengan isi yang sama persis)
+# Token integrasi pengerjaan tidak punya izin Workflows, sehingga file ini
+# sengaja diletakkan di root; siapa pun dengan akses workflows dapat memindahkannya.
+
+# Trigger: setiap push ke main (dan manual). Idempoten: bila release untuk
+# versionName saat ini sudah ada, langkah build dan publikasi dilewati.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build release APK & publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Sumber kebenaran versi = versionName di app/build.gradle.kts (bukan tag manual).
+      - name: Baca versi dari build.gradle.kts
+        id: ver
+        shell: bash
+        run: |
+          VERSION=$(sed -n 's/.*versionName[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          if [ -z "$VERSION" ]; then
+            echo "::error::versionName tidak ditemukan di app/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Versi terdeteksi: $VERSION -> tag v$VERSION"
+
+      # Idempoten: bila release v{versi} sudah ada, seluruh sisa langkah dilewati.
+      - name: Cek release sudah ada?
+        id: rel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.ver.outputs.version }}" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.ver.outputs.version }} sudah ada - dilewati (idempoten)."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.ver.outputs.version }} belum ada - akan dibangun dan diterbitkan."
+          fi
+
+      - name: Set up JDK 17
+        if: steps.rel.outputs.exists != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK (platform 34 = compileSdk)
+        if: steps.rel.outputs.exists != 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Set up Gradle 8.7
+        if: steps.rel.outputs.exists != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Pilih perintah Gradle (Wrapper bila lengkap)
+        if: steps.rel.outputs.exists != 'true'
+        shell: bash
+        run: |
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            echo "GRADLE_CMD=./gradlew" >> "$GITHUB_ENV"
+            echo "Memakai Gradle Wrapper proyek."
+          else
+            echo "GRADLE_CMD=gradle" >> "$GITHUB_ENV"
+            echo "Memakai Gradle 8.7 dari setup-gradle."
+          fi
+
+      # signingConfig release = keystore debug TETAP (app/debug.keystore di repo)
+      # agar APK rilis dapat menimpa instalasi sebelumnya (overwrite-install).
+      - name: Build release APK
+        if: steps.rel.outputs.exists != 'true'
+        shell: bash
+        run: |
+          set -o pipefail
+          ${GRADLE_CMD} assembleRelease --stacktrace 2>&1 | tee release-build.log
+
+      - name: Siapkan nama APK (Novera-v{versi}.apk)
+        if: steps.rel.outputs.exists != 'true'
+        shell: bash
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          cp "$APK" "Novera-v${{ steps.ver.outputs.version }}.apk"
+          echo "APK: Novera-v${{ steps.ver.outputs.version }}.apk ($(stat -c %s "Novera-v${{ steps.ver.outputs.version }}.apk") byte)"
+
+      # FINAL release (bukan prerelease): fitur pembaruan dalam aplikasi membaca
+      # /releases/latest yang hanya mengembalikan release final.
+      - name: Terbitkan GitHub Release + APK
+        if: steps.rel.outputs.exists != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          NOTES="RELEASE_NOTES_v${VERSION}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "v${VERSION}" "Novera-v${VERSION}.apk" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Novera v${VERSION}" \
+              --notes-file "$NOTES"
+          else
+            gh release create "v${VERSION}" "Novera-v${VERSION}.apk" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Novera v${VERSION}" \
+              --notes "Novera v${VERSION}"
+          fi
+          echo "Release v${VERSION} terbit (final)."
+
+      - name: Unggah log build (bila gagal)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build-log
+          path: release-build.log
+          if-no-files-found: ignore

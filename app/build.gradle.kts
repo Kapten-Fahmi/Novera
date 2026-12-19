@@ -12,8 +12,8 @@ android {
         applicationId = "com.novera.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.9.8"
+        versionCode = 10
+        versionName = "0.9.9"
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -38,6 +38,10 @@ android {
             // M7: rilis TIDAK boleh debuggable (dijaga tools/check_room_safety.py).
             isDebuggable = false
             isMinifyEnabled = false
+            // v0.9.9: APK rilis ditandatangani keystore debug TETAP agar bisa memperbarui
+            // aplikasi terpasang tanpa uninstall (distribusi via GitHub Release; Secrets
+            // untuk keystore rilis resmi tetap di Milestone 9).
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

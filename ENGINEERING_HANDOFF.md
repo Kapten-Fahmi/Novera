@@ -1,7 +1,7 @@
 # ENGINEERING_HANDOFF — Novera
 
 Dokumen kerja engineering, diperbarui setiap milestone. Acuan: `docs/Novera_Claude_Engineering_Master_Prompt.txt`
-dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **18 Desember 2026 — Gelombang 9 (perbaikan UI FAB/editor), rilis 0.9.8, branch `engineering/splash-video-fix`**. Versi di kode (`app/build.gradle.kts`): `versionCode 9`, `versionName 0.9.8`; status: sudah di-commit & di-push di branch, menunggu merge PR #5 ke `main` (main masih 0.9.5, release GitHub terbaru v0.9.5).
+dan `docs/Novera_Design_Handoff.pdf`. Terakhir diperbarui: **19 Desember 2026 — Gelombang 10 (pembaruan otomatis dalam aplikasi), rilis 0.9.9, branch `feature/update-checker-v0.9.9`**. Versi di kode (`app/build.gradle.kts`): `versionCode 10`, `versionName 0.9.9`; status: di-push di branch via **PR #7**, menunggu CI hijau lalu merge ke `main` (main masih 0.9.8, release GitHub terbaru v0.9.5 — prerelease).
 
 ## 1. Status milestone
 
@@ -694,4 +694,43 @@ diverifikasi manual dengan `adb logcat -s NoveraSplash` (lihat `docs/TEST_PLAN.m
 
 **Belum diuji di perangkat fisik** untuk 0.9.7 dan 0.9.8: isi sheet FAB, tombol Buat Series/Catatan/Volume, isi menu titik tiga, simpan Edit Bab, tombol kembali, dan kerapian teks tombol perlu dicek di Realme C21.
 
-**Status rilis:** 0.9.8 ada di branch `engineering/splash-video-fix` dan sudah masuk PR #5 (open, mergeable). `main` masih `0.9.5`; release GitHub terbaru `v0.9.5`. Setelah merge PR #5, naikkan tag/release dan `RELEASE_NOTES_v0.9.8.md` sudah tersedia.
+**Status rilis:** PR #5 sudah **di-merge ke `main`** (merge commit `918025f`) — `main` kini `versionName 0.9.8`, `versionCode 9`, dan `RELEASE_NOTES_v0.9.8.md` ada di root. Gelombang 10 melanjutkan ke **0.9.9 (`versionCode 10`)** dengan fitur pembaruan otomatis di dalam aplikasi.
+
+---
+
+## 21. Gelombang 10 — pembaruan otomatis dalam aplikasi (0.9.8 → 0.9.9, PR #7)
+
+### 21.1 Cara kerja
+1. Setiap `MainActivity` dibuka, `UpdateDialogs.checkAndOffer()` memeriksa GitHub Releases di background thread (`Thread` + guard `AtomicBoolean`, sekali per proses).
+2. Sumber versi: `https://api.github.com/repos/gorizont-sec/Novera/releases/latest` (JSON: `tag_name` + asset `.apk` pertama). Bila kena rate-limit/gagal → fallback feed `releases.atom` (tanpa rate limit; tag diambil dari `releases/tag/v{versi}`). Semua koneksi HTTPS via `HttpURLConnection` — tanpa dependensi baru.
+3. Bila versi terbaru > `BuildConfig.VERSION_NAME` (perbandingan numerik per segmen, `UpdateVersions.isNewer`), tampil dialog sesuai referensi owner: ikon hijau, "Update Tersedia", chip **Saat ini → Baru**, tombol **Unduh**.
+4. Menekan **Unduh**: APK diunduh ke `filesDir/updates/Novera-v{versi}.apk` (chunk 8 KB, redirect CDN diikuti, APK parsial SELALU dihapus saat batal/gagal). Progres di dialog: "Mendownload…", bar, "x,8 / y,9 MB" (desimal koma), persen; tombol **Batal** membatalkan dan menutup dialog.
+5. Selesai unduh → installer sistem langsung dibuka (`ApkInstaller.install`): `FileProvider` (`com.novera.app.fileprovider`, class proyek `NoveraFileProvider`, `exported=false`) + `ACTION_VIEW` `application/vnd.android.package-archive`. Android 8+: bila izin "Izinkan dari sumber ini" belum ada, halaman pengaturannya dibuka dan tombol **Pasang** dipakai lagi setelah izin diberikan. Gagal jaringan → pesan + tombol **Coba lagi**.
+
+### 21.2 Berkas baru / berubah
+| Berkas | Isi |
+|---|---|
+| `util/AppUpdate.kt` (baru) | `UpdateVersions` (parse/isNewer/formatMb — murni JVM), `AppUpdate` (fetch API+atom, unduh, hapus sisa APK), `ApkInstaller` (izin + pasang), `UpdateInfo`, `DownloadCancelledException` |
+| `ui/main/UpdateDialogs.kt` (baru) | Cek background → dialog (`dialog_update.xml`): state Unduh / Mendownload / Pasang / Coba lagi; guard `isFinishing`/`isDestroyed` |
+| `res/layout/dialog_update.xml` (baru) | Dialog sesuai referensi; warna hanya dari tokens (aksen `success`) |
+| `res/drawable/{bg_icon_update,bg_chip_update,bg_chip_update_dim,ic_update_download}.xml` (baru) | Latar ikon, chip versi, ikon unduh |
+| `res/xml/file_paths.xml` (baru) | `<files-path name="apk_updates" path="updates/"/>` |
+| `util/NoveraFileProvider.kt` (baru) | Subclass `androidx.core.content.FileProvider` (manifest wajib merujuk class proyek — dijaga `static_audit.py`) |
+| `ui/main/MainActivity.kt` | `updateDialog` + panggil `UpdateDialogs.checkAndOffer()` di `onCreate`, dismiss di `onDestroy` (kontrak FAB R6 utuh) |
+| `AndroidManifest.xml` | `REQUEST_INSTALL_PACKAGES` + `<provider>` FileProvider |
+| `app/build.gradle.kts` | `versionCode 10`, `versionName "0.9.9"`; `buildTypes.release` memakai `signingConfig` keystore debug TETAP agar APK rilis bisa menimpa terpasang |
+| `.github/workflows/release.yml` (baru) | Rilis otomatis: baca `versionName` → bila tag `v{versi}` belum ada → `assembleRelease` → `gh release create v{versi} Novera-v{versi}.apk` (final, bukan prerelease, notes dari `RELEASE_NOTES_v{versi}.md`) — idempoten |
+| `tools/static_audit.py` | Whitelist +`authorities`, +`grantUriPermissions`, +`resource`; `KNOWN_FRAMEWORK` +`FileProvider` (atribut/class resmi, sesuai instruksi pemeriksa) |
+| `strings.xml` | String `update_*` + `cd_update_icon` |
+| `app/src/test/.../UpdateVersionsTest.kt` (baru) | 10 tes JVM murni: patch/minor/major/digit ganda/prefiks v/sufiks/pad nol/format MB |
+| `README.md` | Versi 0.9.9, baris fitur pembaruan otomatis, bagian rilis otomatis, angka aktual |
+
+### 21.3 Verifikasi (VM, 18 Des)
+| Perintah | Hasil |
+|---|---|
+| 5 skrip `tools/` | LULUS — static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15 |
+| Statistik | 130 berkas Kotlin main (19.787 baris), 26 berkas tes (158 kasus), 100 layout, 153 drawable |
+
+**Belum diuji di perangkat fisik** untuk 0.9.9: dialog muncul saat ada versi lebih baru, Unduh → progres → Pasang, Batal di tengah unduhan, pesan gagal saat offline, izin "Izinkan dari sumber ini" (Android 8+).
+
+**Status rilis:** setelah PR #7 di-merge, workflow `release.yml` otomatis membuat release `v0.9.9` dengan aset `Novera-v0.9.9.apk` (dibangun `assembleRelease`, keystore debug tetap). Release HARUS final (bukan prerelease) — fitur pembaruan membaca `/releases/latest` yang hanya mengembalikan release final.
