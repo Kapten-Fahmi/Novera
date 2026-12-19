@@ -1,13 +1,17 @@
 name: Release — Build APK & publish GitHub Release
 
-# File sumber: release-workflow.yml.txt (root).
-# Pasang dengan: git mv release-workflow.yml.txt .github/workflows/release.yml
-#   (atau lewat web: buat file .github/workflows/release.yml dengan isi yang sama persis)
-# Token integrasi pengerjaan tidak punya izin Workflows, sehingga file ini
-# sengaja diletakkan di root; siapa pun dengan akses workflows dapat memindahkannya.
+# ============ CARA PASANG / PERBARUI (sekali copy) ============
+# Salin SELURUH isi file ini ke .github/workflows/release.yml
+#   (web: buka https://github.com/gorizont-sec/Novera/edit/main/.github/workflows/release.yml
+#    -> Replace semua isi -> Commit changes)
+# Token integrasi pengerjaan tidak punya izin Workflows, sehingga file final
+# perlu dipasang manual oleh akun dengan akses workflows.
 
-# Trigger: setiap push ke main (dan manual). Idempoten: bila release untuk
-# versionName saat ini sudah ada, langkah build dan publikasi dilewati.
+# Rilis otomatis Novera. Sumber kebenaran versi = versionName di app/build.gradle.kts
+# (bukan tag manual). Trigger: setiap push ke main (dan manual via workflow_dispatch).
+# Idempoten: bila release untuk versionName saat ini sudah ada, seluruh build
+# dan publikasi dilewati.
+
 on:
   push:
     branches: [ main ]
@@ -29,12 +33,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Sumber kebenaran versi = versionName di app/build.gradle.kts (bukan tag manual).
       - name: Baca versi dari build.gradle.kts
         id: ver
         shell: bash
         run: |
-          VERSION=$(sed -n 's/.*versionName[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          # FIX run 50431278816: pola lama tidak menyertakan tanda '=' sehingga
+          # `versionName = "0.9.9"` (Kotlin DSL) tidak terbaca -> VERSION kosong.
+          # Sekarang '=' dibuat opsional (=\{0,1\}) agar menerima KEDUA gaya:
+          # `versionName = "x.y.z"` (Kotlin DSL) dan `versionName "x.y.z"` (Groovy).
+          VERSION=$(sed -n 's/.*versionName[[:space:]]*=\{0,1\}[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)
           if [ -z "$VERSION" ]; then
             echo "::error::versionName tidak ditemukan di app/build.gradle.kts"
             exit 1
