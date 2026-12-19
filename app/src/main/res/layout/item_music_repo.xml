@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v0.9.11: baris ekstensi di layar Repo Sumber (referensi Proposal 3/4):
+     kotak ikon + nama + chip versi + deskripsi 2 baris + pil status kanan
+     (Terinstal / Pasang / Segera). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="5dp" android:paddingBottom="5dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="@drawable/bg_card_soft" android:padding="12dp">
+        <FrameLayout android:layout_width="46dp" android:layout_height="46dp"
+            android:background="@drawable/bg_repo_icon">
+            <ImageView android:id="@+id/repoIcon" android:layout_width="22dp" android:layout_height="22dp"
+                android:layout_gravity="center" android:contentDescription="@null"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="12dp" android:layout_marginRight="8dp">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/repoName" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textSize="14.5sp" android:textStyle="bold" android:textColor="@color/text_primary"
+                    android:maxLines="1" android:ellipsize="end"/>
+                <TextView android:id="@+id/repoVersion" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginLeft="8dp" android:textSize="10.5sp" android:textStyle="bold"
+                    android:textColor="@color/text_secondary" android:background="@drawable/bg_chip_static"
+                    android:paddingLeft="7dp" android:paddingRight="7dp" android:paddingTop="2dp" android:paddingBottom="2dp"/>
+            </LinearLayout>
+            <TextView android:id="@+id/repoDesc" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="3dp" android:textSize="11.5sp" android:textColor="@color/text_tertiary"
+                android:maxLines="2" android:ellipsize="end" android:lineSpacingExtra="1dp"/>
+        </LinearLayout>
+        <TextView android:id="@+id/repoAction" android:layout_width="wrap_content" android:layout_height="40dp"
+            android:gravity="center" android:paddingLeft="14dp" android:paddingRight="14dp"
+            android:textSize="12.5sp" android:textStyle="bold"
+            android:background="@drawable/bg_pill_soft"/>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v0.9.11: layar "Repo Sumber" — katalog ekstensi metadata/unduhan Music Novera
+     (referensi Proposal 3 & 4, gaya Novera: krem + emas, bukan gelap). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="8dp" android:paddingRight="12dp">
+        <ImageButton android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_arrow_back" app:tint="@color/text_secondary"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_cd_back"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginLeft="4dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_repo_title" android:textSize="18sp" android:textStyle="bold"
+                android:textColor="@color/text_primary"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/music_repo_sub" android:textSize="10.5sp" android:textColor="@color/text_tertiary"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnRepoLink" android:layout_width="44dp" android:layout_height="44dp"
+            android:src="@drawable/ic_add" app:tint="@color/gold_text"
+            android:background="?selectableItemBackgroundBorderless" android:contentDescription="@string/music_repo_link_cd"/>
+    </LinearLayout>
+
+    <!-- chip filter: Semua / Metadata / Unduhan (referensi Proposal 3) -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="4dp">
+        <TextView android:id="@+id/repoChipAll" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/music_repo_all" android:textSize="12sp" android:textStyle="bold"
+            android:textColor="@color/text_primary" android:background="@drawable/bg_chip"
+            android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
+        <TextView android:id="@+id/repoChipMeta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp" android:text="@string/music_repo_metadata" android:textSize="12sp"
+            android:textColor="@color/text_secondary" android:background="@drawable/bg_chip"
+            android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
+        <TextView android:id="@+id/repoChipDl" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp" android:text="@string/music_repo_download" android:textSize="12sp"
+            android:textColor="@color/text_secondary" android:background="@drawable/bg_chip"
+            android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="6dp" android:paddingBottom="6dp"/>
+    </LinearLayout>
+
+    <TextView android:id="@+id/repoCount" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="10dp"
+        android:textSize="11.5sp" android:textColor="@color/text_tertiary"/>
+
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/repoRv"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="2dp"
+        android:clipToPadding="false" android:scrollbars="none"/>
+
+    <TextView android:id="@+id/repoNote" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="6dp" android:paddingBottom="10dp"
+        android:text="@string/music_repo_note" android:textSize="10.5sp" android:textColor="@color/text_tertiary"
+        android:lineSpacingExtra="1dp"/>
+</LinearLayout>

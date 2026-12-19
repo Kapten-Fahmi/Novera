@@ -5,6 +5,12 @@
     <dimen name="music_row_art">44dp</dimen>
     <dimen name="music_row_art_small">40dp</dimen>
     <dimen name="music_np_art">264dp</dimen>
+    <!-- v0.9.11 redesign: cover besar full-width, transport pil, ikon bar bawah -->
+    <dimen name="music_np_art_big">320dp</dimen>
+    <dimen name="music_np_pill">76dp</dimen>
+    <dimen name="music_np_pill_h">62dp</dimen>
+    <dimen name="music_np_play_w">148dp</dimen>
+    <dimen name="music_np_icon">52dp</dimen>
     <dimen name="music_np_ctrl">44dp</dimen>
     <dimen name="music_np_play">72dp</dimen>
     <dimen name="music_art_grid">160dp</dimen>
