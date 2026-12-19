@@ -97,7 +97,7 @@ class MusicArchiveTest {
 
     // ---------- sanitasi nama berkas ----------
     @Test fun sanitize_stripsIllegalChars_andCapsLength() {
-        assertEquals("A_B - C", MusicArchive.sanitize("A/B\\C - C"))
+        assertEquals("A_B_C - C", MusicArchive.sanitize("A/B\\C - C"))
         assertEquals("Artis - Judul", MusicArchive.sanitize("  Artis   - Judul "))
         val long = MusicArchive.sanitize("x".repeat(120))
         assertEquals(80, long.length)
