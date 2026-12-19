@@ -357,6 +357,7 @@ KNOWN_FRAMEWORK = {
     "AlertDialog": "androidx.appcompat.app.AlertDialog", "Fragment": "androidx.fragment.app.Fragment",
     "ContextCompat": "androidx.core.content.ContextCompat", "ViewCompat": "androidx.core.view.ViewCompat",
     "WindowCompat": "androidx.core.view.WindowCompat",
+    "FileProvider": "androidx.core.content.FileProvider",
     "RecyclerView": "androidx.recyclerview.widget.RecyclerView",
     "LinearLayoutManager": "androidx.recyclerview.widget.LinearLayoutManager",
     "GridLayoutManager": "androidx.recyclerview.widget.GridLayoutManager",
@@ -801,6 +802,8 @@ translateX translateY viewportHeight viewportWidth visibility width windowBackgr
 windowSoftInputMode alpha importantForAccessibility
 // gradien & tipografi splash (API 1+, terdokumentasi resmi)
 type centerX centerY gradientRadius scaleType includeFontPadding shadowColor shadowDx shadowDy shadowRadius rotation angle
+# provider pembaruan otomatis (v0.9.9, API resmi: <provider> & <meta-data>)
+authorities grantUriPermissions resource
 """.split())
 APP_ATTR_OK = set("""
 backgroundTint bottomSheetDialogTheme bottomSheetStyle buttonBarNegativeButtonStyle buttonBarPositiveButtonStyle
