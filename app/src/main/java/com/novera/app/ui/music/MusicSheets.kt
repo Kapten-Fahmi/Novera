@@ -24,6 +24,8 @@ import com.novera.app.data.MusicTrack
 import com.novera.app.util.MusicAccess
 import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
+import com.novera.app.util.Ext
+import com.novera.app.util.MusicRepo
 import com.novera.app.util.dp
 
 /**
@@ -531,6 +533,436 @@ object MusicSheets {
             }
             paintChips()
         }
+    }
+
+    // ================= v0.9.11: menu titik tiga Now Playing (banyak aksi) =================
+
+    /** Kartu grup menu (bg_sheet_group) — pola grup terpisah seperti referensi Proposal 2. */
+    private fun menuGroup(activity: Activity): LinearLayout =
+        LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet_group)
+            setPadding(4.dp(activity), 4.dp(activity), 4.dp(activity), 4.dp(activity))
+        }
+
+    /**
+     * Baris menu: ikon emas + label + chevron. Dinonaktifkan = redup (tanpa label "Segera"
+     * otomatis — pemanggil yang menentukan labelnya, alasan bisa via [disabledMsg]).
+     */
+    private fun menuRow(
+        activity: Activity, icon: Int, label: String,
+        chevron: Boolean = true, enabled: Boolean = true,
+        disabledMsg: String? = null, onClick: (() -> Unit)? = null
+    ): LinearLayout {
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = 50.dp(activity)
+            setPadding(14.dp(activity), 4.dp(activity), 14.dp(activity), 4.dp(activity))
+        }
+        row.addView(ImageView(activity).apply {
+            setImageResource(icon)
+            setColorFilter(activity.getColor(R.color.gold_text))
+            if (!enabled) alpha = 0.4f
+        }, LinearLayout.LayoutParams(22.dp(activity), 22.dp(activity)))
+        row.addView(TextView(activity).apply {
+            text = label
+            textSize = 15f
+            setTextColor(activity.getColor(R.color.text_primary))
+            if (!enabled) alpha = 0.5f
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            leftMargin = 14.dp(activity)
+        })
+        if (chevron) row.addView(ImageView(activity).apply {
+            setImageResource(R.drawable.ic_chevron_right)
+            setColorFilter(activity.getColor(R.color.text_tertiary))
+            if (!enabled) alpha = 0.4f
+        }, LinearLayout.LayoutParams(16.dp(activity), 16.dp(activity)))
+        row.setOnClickListener {
+            if (enabled) onClick?.invoke()
+            else disabledMsg?.let { m -> com.novera.app.util.Ext.demoToast(activity, m) }
+        }
+        return row
+    }
+
+    /**
+     * Menu titik tiga Now Playing v0.9.11 — 12 aksi dalam 3 grup kartu (referensi
+     * Proposal 2): aksi lagu (unduh/album/artis/detail/bagikan), pemutaran (timer,
+     * equalizer, kecepatan & nada, bar dinamis, volume), navigasi (lirik/antrean/
+     * pemutar eksternal/pengaturan). Semua fitur tombol lama tetap ada di sini.
+     */
+    fun playerMenuSheet(activity: Activity) {
+        val c = MusicPlayer.current
+        val sheet = BottomSheetDialog(activity)
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(0.dp(activity), 10.dp(activity), 0.dp(activity), 24.dp(activity))
+        }
+        val grab = View(activity)
+        grab.setBackgroundResource(R.drawable.bg_nav_pill)
+        box.addView(grab, LinearLayout.LayoutParams(40.dp(activity), 4.dp(activity)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
+        box.addView(TextView(activity).apply {
+            text = activity.getString(R.string.music_np_menu_title)
+            textSize = 16f; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(activity.getColor(R.color.text_primary))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 10.dp(activity); leftMargin = 20.dp(activity)
+        })
+        box.addView(TextView(activity).apply {
+            text = c?.title ?: activity.getString(R.string.music_write_none)
+            textSize = 11.5f; setTextColor(activity.getColor(R.color.text_tertiary))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 2.dp(activity); leftMargin = 20.dp(activity)
+        })
+
+        fun group(rows: List<View>) {
+            val g = menuGroup(activity)
+            rows.forEach { g.addView(it) }
+            box.addView(g, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 12.dp(activity); leftMargin = 12.dp(activity); rightMargin = 12.dp(activity) })
+        }
+        fun row(icon: Int, labelRes: Int, enabled: Boolean = true, disabledMsg: String? = null,
+                chevron: Boolean = true, action: (() -> Unit)? = null): LinearLayout =
+            menuRow(activity, icon, activity.getString(labelRes), chevron, enabled, disabledMsg) {
+                sheet.dismiss(); action?.invoke()
+            }
+        fun rowText(icon: Int, label: String, chevron: Boolean = true, disabledMsg: String? = null,
+                    action: (() -> Unit)? = null): LinearLayout =
+            menuRow(activity, icon, label, chevron, true, disabledMsg) {
+                sheet.dismiss(); action?.invoke()
+            }
+
+        // ---- grup 1: aksi lagu ----
+        val g1 = ArrayList<View>()
+        if (c?.streamUrl != null) {
+            val cur = c!!
+            g1.add(row(R.drawable.ic_download, R.string.music_menu_download, action = {
+                downloadSheet(activity, cur)
+            }))
+        }
+        g1.add(row(R.drawable.music_album, R.string.music_act_open_album,
+            enabled = c?.albumId != null && c?.netAlbum == null, action = {
+                c?.albumId?.let { a -> Ext.go(activity, MusicAlbumDetailActivity::class.java, "aid" to a) }
+            }))
+        g1.add(row(R.drawable.music_artist, R.string.music_act_open_artist,
+            enabled = c != null && c.netArtist == null, action = {
+                c?.let { Ext.go(activity, MusicArtistDetailActivity::class.java, "arid" to it.artistId) }
+            }))
+        g1.add(row(R.drawable.ic_info, R.string.music_act_details,
+            enabled = c != null, action = { c?.let { trackDetails(activity, it) } }))
+        g1.add(row(R.drawable.ic_send, R.string.music_menu_share_track,
+            enabled = c != null, action = { c?.let { shareTrack(activity, it) } }))
+        g1.add(row(R.drawable.ic_file_text, R.string.music_menu_share_lyrics,
+            enabled = c != null, action = { c?.let { shareLyrics(activity, it) } }))
+        group(g1)
+
+        // ---- grup 2: pemutaran & suara ----
+        val dynOn = com.novera.app.data.MusicMockData.prefDynamicBar
+        val volOn = activity.getSharedPreferences("music_ui", Activity.MODE_PRIVATE)
+            .getBoolean("np_volume_row", true)
+        group(listOf(
+            row(R.drawable.music_timer, R.string.music_sleep_title, action = { sleepTimerSheet(activity) }),
+            row(R.drawable.music_settings_note, R.string.music_menu_equalizer, action = { audioFxSheet(activity) }),
+            row(R.drawable.ic_zap, R.string.music_menu_speed, action = { audioFxSheet(activity) }),
+            rowText(R.drawable.music_note,
+                activity.getString(R.string.music_np_btn_dynbar) + ": " + if (dynOn) "ON" else "OFF",
+                action = {
+                    com.novera.app.data.MusicMockData.prefDynamicBar = !dynOn
+                    Ext.demoToast(activity, activity.getString(R.string.music_np_btn_dynbar) + ": " +
+                        if (!dynOn) "ON" else "OFF")
+                    com.novera.app.util.MusicPlayer.refreshUi()
+                }),
+            rowText(R.drawable.ic_eye_off,
+                activity.getString(if (volOn) R.string.music_menu_hide_volume else R.string.music_menu_show_volume),
+                action = {
+                    activity.getSharedPreferences("music_ui", Activity.MODE_PRIVATE).edit()
+                        .putBoolean("np_volume_row", !volOn).apply()
+                    com.novera.app.util.MusicPlayer.refreshUi()  // bar volume langsung menyesuaikan
+                })
+        ))
+
+        // ---- grup 3: navigasi & lainnya ----
+        group(listOf(
+            row(R.drawable.music_note, R.string.music_np_btn_lyrics,
+                enabled = c != null, action = { Ext.go(activity, MusicLyricsActivity::class.java) }),
+            row(R.drawable.music_queue, R.string.music_title_queue, action = {
+                Ext.go(activity, MusicQueueActivity::class.java)
+            }),
+            row(R.drawable.ic_external, R.string.music_menu_external,
+                enabled = c?.contentUri != null,
+                disabledMsg = activity.getString(R.string.music_menu_external_none),
+                action = { openExternal(activity) }),
+            row(R.drawable.ic_settings, R.string.music_act_settings, action = {
+                Ext.go(activity, MusicSettingsActivity::class.java)
+            })
+        ))
+
+        sheet.setContentView(box)
+        sheet.show()
+    }
+
+    /** Bagikan lagu: berkas audio lokal (contentUri) atau teks "sedang memutar" untuk lagu internet. */
+    private fun shareTrack(activity: Activity, t: com.novera.app.data.MusicTrack) {
+        val artist = t.netArtist
+            ?: MusicMockData.artist(t.artistId)?.name
+            ?: activity.getString(R.string.music_unknown_artist)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        if (t.contentUri != null) {
+            send.type = "audio/*"
+            send.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(t.contentUri))
+            send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } else {
+            send.type = "text/plain"
+            send.putExtra(android.content.Intent.EXTRA_TEXT,
+                activity.getString(R.string.music_share_track_text, t.title, artist))
+        }
+        activity.startActivity(android.content.Intent.createChooser(
+            send, activity.getString(R.string.music_share_chooser)))
+    }
+
+    /** Bagikan lirik (teks polos, tanpa stempel waktu) — jujur bila lirik tidak ada. */
+    private fun shareLyrics(activity: Activity, t: com.novera.app.data.MusicTrack) {
+        com.novera.app.util.MusicLyrics.load(t) { doc ->
+            val body = doc?.lines?.joinToString("\n") { it.text.trim() }?.trim() ?: ""
+            if (body.isEmpty()) {
+                Ext.demoToast(activity, activity.getString(R.string.music_share_no_lyrics))
+            } else {
+                val artist = t.netArtist
+                    ?: MusicMockData.artist(t.artistId)?.name
+                    ?: activity.getString(R.string.music_unknown_artist)
+                val text = activity.getString(R.string.music_share_lyrics_header, t.title, artist) + "\n\n" + body
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, text)
+                }
+                activity.startActivity(android.content.Intent.createChooser(
+                    send, activity.getString(R.string.music_share_chooser)))
+            }
+        }
+    }
+
+    /** Buka lagu lokal di pemutar lain (ACTION_VIEW content://audio). */
+    private fun openExternal(activity: Activity) {
+        val c = MusicPlayer.current ?: return
+        val uri = c.contentUri ?: return
+        try {
+            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(android.net.Uri.parse(uri), "audio/*")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
+        } catch (e: Exception) {
+            Ext.demoToast(activity, activity.getString(R.string.music_menu_external_none))
+        }
+    }
+
+    // ================= v0.9.11: sheet "Download Dari" (referensi Proposal 3) =================
+
+    /**
+     * Sheet unduhan yang MUNCUL DARI BAWAH (BottomSheetDialog animasi bawaan):
+     * header lagu → chip "Download Dari" (sumber terinstal; sumber pratinjau redup)
+     * → "Pilih Kualitas" per sumber → unduh nyata via MusicNet.downloadFromSource.
+     */
+    fun downloadSheet(activity: Activity, track: com.novera.app.data.MusicTrack) {
+        val sheet = BottomSheetDialog(activity)
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(0.dp(activity), 12.dp(activity), 0.dp(activity), 24.dp(activity))
+        }
+        val grab = View(activity)
+        grab.setBackgroundResource(R.drawable.bg_nav_pill)
+        box.addView(grab, LinearLayout.LayoutParams(40.dp(activity), 4.dp(activity)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
+
+        // header lagu
+        val head = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(20.dp(activity), 10.dp(activity), 20.dp(activity), 0.dp(activity))
+        }
+        val art = ImageView(activity).apply { setBackgroundResource(R.drawable.bg_card_soft) }
+        head.addView(art, LinearLayout.LayoutParams(52.dp(activity), 52.dp(activity)))
+        com.novera.app.util.MusicNet.art(track, art)
+        val headCol = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        headCol.addView(TextView(activity).apply {
+            text = track.title; textSize = 15.5f; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(activity.getColor(R.color.text_primary))
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        headCol.addView(TextView(activity).apply {
+            text = track.netArtist
+                ?: MusicMockData.artist(track.artistId)?.name
+                ?: activity.getString(R.string.music_unknown_artist)
+            textSize = 12f; setTextColor(activity.getColor(R.color.text_tertiary))
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 2.dp(activity)
+        })
+        head.addView(headCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            leftMargin = 14.dp(activity)
+        })
+        box.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        fun label(res: Int, topDp: Int): TextView = TextView(activity).apply {
+            text = activity.getString(res); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(activity.getColor(R.color.text_primary))
+        }
+        box.addView(label(R.string.music_dl_title, 0), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 18.dp(activity); leftMargin = 20.dp(activity) })
+
+        val chipsWrap = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(chipsWrap, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { leftMargin = 16.dp(activity); rightMargin = 16.dp(activity); topMargin = 10.dp(activity) })
+
+        box.addView(label(R.string.music_dl_quality, 0), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 16.dp(activity); leftMargin = 20.dp(activity) })
+
+        val qualWrap = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(qualWrap, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { leftMargin = 16.dp(activity); rightMargin = 16.dp(activity); topMargin = 8.dp(activity) })
+
+        box.addView(TextView(activity).apply {
+            text = activity.getString(R.string.music_dl_note); textSize = 10.5f
+            setTextColor(activity.getColor(R.color.text_tertiary))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 14.dp(activity); leftMargin = 20.dp(activity); rightMargin = 20.dp(activity)
+        })
+
+        val sources = MusicRepo.downloadSources(activity)
+        val previews = MusicRepo.previewSources(activity)
+        var selected: String? = sources.firstOrNull()?.id
+
+        fun paintQualities() {
+            qualWrap.removeAllViews()
+            val quals = MusicRepo.qualityOptionsFor(selected ?: "")
+            if (quals.isEmpty()) {
+                qualWrap.addView(TextView(activity).apply {
+                    text = activity.getString(R.string.music_dl_none_installed)
+                    textSize = 12f; setTextColor(activity.getColor(R.color.text_tertiary))
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = 6.dp(activity); leftMargin = 4.dp(activity)
+                })
+                val goRepo = TextView(activity).apply {
+                    text = activity.getString(R.string.music_dl_open_repo)
+                    textSize = 13f; setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(activity.getColor(R.color.gold_text))
+                    setBackgroundResource(R.drawable.bg_btn_soft)
+                    setPadding(14.dp(activity), 9.dp(activity), 14.dp(activity), 9.dp(activity))
+                }
+                goRepo.setOnClickListener { sheet.dismiss(); Ext.go(activity, MusicRepoActivity::class.java) }
+                qualWrap.addView(goRepo, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 10.dp(activity) })
+                return
+            }
+            quals.forEach { q ->
+                val qRow = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = 56.dp(activity)
+                    setBackgroundResource(R.drawable.bg_sheet_group)
+                    setPadding(12.dp(activity), 8.dp(activity), 14.dp(activity), 8.dp(activity))
+                }
+                val ic = ImageView(activity).apply {
+                    setImageResource(R.drawable.ic_download)
+                    setColorFilter(activity.getColor(R.color.gold_text))
+                    setBackgroundResource(R.drawable.bg_card_soft)
+                    setPadding(8.dp(activity), 8.dp(activity), 8.dp(activity), 8.dp(activity))
+                }
+                qRow.addView(ic, LinearLayout.LayoutParams(34.dp(activity), 34.dp(activity)))
+                val col = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+                col.addView(TextView(activity).apply {
+                    text = q.label; textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(activity.getColor(R.color.text_primary))
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                col.addView(TextView(activity).apply {
+                    text = q.sub; textSize = 11f
+                    setTextColor(activity.getColor(R.color.text_tertiary))
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = 1.dp(activity)
+                })
+                qRow.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    leftMargin = 12.dp(activity)
+                })
+                qRow.addView(ImageView(activity).apply {
+                    setImageResource(R.drawable.ic_chevron_right)
+                    setColorFilter(activity.getColor(R.color.text_tertiary))
+                }, LinearLayout.LayoutParams(16.dp(activity), 16.dp(activity)))
+                qRow.setOnClickListener {
+                    val src = selected ?: return@setOnClickListener
+                    sheet.dismiss()
+                    com.novera.app.util.MusicNetSources.downloadFromSource(activity, track, src, q.id) { _, msg ->
+                        Ext.demoToast(activity, msg)
+                    }
+                }
+                qualWrap.addView(qRow, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 8.dp(activity) })
+            }
+        }
+
+        fun paintSources() {
+            chipsWrap.removeAllViews()
+            var rowLl: LinearLayout? = null
+            fun chipFor(ext: MusicRepo.Ext, downloadable: Boolean) {
+                if (rowLl == null || rowLl!!.childCount >= 2) {
+                    rowLl = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+                    chipsWrap.addView(rowLl, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = 8.dp(activity) })
+                }
+                val ch = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setBackgroundResource(R.drawable.bg_chip)
+                    setPadding(12.dp(activity), 8.dp(activity), 12.dp(activity), 8.dp(activity))
+                    isSelected = downloadable && ext.id == selected
+                    if (!downloadable) alpha = 0.45f
+                }
+                val dot = View(activity)
+                val gd = android.graphics.drawable.GradientDrawable()
+                gd.shape = android.graphics.drawable.GradientDrawable.OVAL
+                gd.setColor(activity.getColor(if (downloadable) R.color.success else R.color.text_tertiary))
+                dot.background = gd
+                ch.addView(dot, LinearLayout.LayoutParams(8.dp(activity), 8.dp(activity)))
+                ch.addView(TextView(activity).apply {
+                    text = ext.name; textSize = 12.5f
+                    setTextColor(activity.getColor(
+                        if (ext.id == selected && downloadable) R.color.gold_text else R.color.text_primary))
+                    setTypeface(typeface, Typeface.BOLD)
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    leftMargin = 8.dp(activity)
+                })
+                ch.setOnClickListener {
+                    if (downloadable) {
+                        selected = ext.id
+                        paintSources()
+                        paintQualities()
+                    } else {
+                        Ext.demoToast(activity, activity.getString(R.string.music_dl_preview_only, ext.name))
+                    }
+                }
+                rowLl!!.addView(ch, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { rightMargin = 8.dp(activity) })
+            }
+            sources.forEach { chipFor(it, true) }
+            previews.forEach { chipFor(it, false) }
+        }
+
+        paintSources()
+        paintQualities()
+        sheet.setContentView(box)
+        sheet.show()
     }
 
     private fun bindRow(v: View, rowId: Int, onClick: () -> Unit) {
