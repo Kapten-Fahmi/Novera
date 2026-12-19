@@ -2,12 +2,12 @@
 
 > *Build worlds. Write stories.* · Android native (Kotlin + XML) · `com.novera.app` · minSdk 24 / targetSdk 34
 
-**Versi saat ini: `0.9.8` (`versionCode 9`)** — nilai ini dibaca dari `versionName` di
+**Versi saat ini: `0.9.9` (`versionCode 10`)** — nilai ini dibaca dari `versionName` di
 [`app/build.gradle.kts`](app/build.gradle.kts). Layar **Tentang Novera** menampilkan
 `"Versi ${BuildConfig.VERSION_NAME}"`, jadi nomor versi tidak pernah di-hardcode lagi.
 
-Angka aktual: **127 berkas Kotlin, 25 berkas tes (148 tes JVM), 99 layout,
-150 drawable, 53 activity (20 layar Music), 1 MediaSessionService.**
+Angka aktual: **130 berkas Kotlin, 26 berkas tes (158 tes JVM), 100 layout,
+153 drawable, 53 activity (20 layar Music), 1 MediaSessionService, 1 FileProvider.**
 Build, tes JVM, lint, dan 5 audit statis terverifikasi di VM. Uji perangkat belum dijalankan —
 lihat [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
@@ -27,7 +27,8 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Music: playlist / favorit / riwayat | Tersimpan di Room |
 | Music: internet | Streaming HTTPS, cache artwork berbasis byte, parser lirik M4A |
 | Perpustakaan perangkat | Pemindaian MediaStore + rekonsiliasi indeks |
-| Ikon resmi & splash | Adaptive icon + animasi splash 4 fase (2.500 ms) |
+| Ikon resmi & splash | Adaptive icon + animasi splash 4 fase (2.500 ms) + video sinematik `novera_splash.mp4` |
+| Pembaruan otomatis (v0.9.9) | Deteksi versi terbaru dari GitHub Releases saat aplikasi dibuka; dialog "Update Tersedia" (Saat ini → Baru) → tombol **Unduh** → progres MB + persen → langsung pasang APK |
 | Infinity Loader | Lemniskat Gerono global + pull-to-refresh `InfinityRefreshLayout` yang sadar nested scroll |
 | Keamanan | `allowBackup=false`, aturan ekstraksi data, HTTPS saja, validasi extras Intent, batas ukuran respons |
 | Login, Google Drive, import/export berkas | **Simulasi** (tombol menampilkan dialog) — belum tersambung ke layanan nyata |
@@ -39,8 +40,9 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 | Resource linking, compile Kotlin, APK debug | Lolos di CI (build asli, bukan hanya heuristik) |
 | Crash awal (`SeriesAdapter`), NPE Library, `ivPin` | Diperbaiki; perlu uji ulang di perangkat |
 | Lint | 0 error, 1144 warning (triase di handoff) |
-| Unit test JVM | 136 tes, 0 gagal |
+| Unit test JVM | 158 tes, 0 gagal (termasuk 10 tes `UpdateVersionsTest`) |
 | Audit statis `tools/` | LULUS (static 0 blocker, member 0, unresolved 0, room 9/9, UI 15/15) |
+| Pembaruan dalam aplikasi | Aktif (v0.9.9): cek otomatis di `MainActivity`; unduhan ke `filesDir/updates` + pasang via FileProvider; rilis otomatis `release.yml` |
 | APK menimpa versi lama | Keystore debug tetap; **uninstall sekali** saat pemasangan pertama |
 | Pelapor crash debug | Dialog "Salin" saat aplikasi dibuka setelah crash (khusus build debug) |
 | Gradle Wrapper resmi | Dibuat sekali lewat workflow `generate-gradle-wrapper.yml`; JAR belum ada di repo |
@@ -55,10 +57,16 @@ Dokumentasi: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
 4. Ambil APK: halaman run → **Artifacts → `novera-debug-apk`**.
    Jika merah: artifact **`novera-reports`** berisi `build.log`, `lint.log`, dan laporan HTML.
 
-### 2) Android Studio
+### 2) Rilis otomatis (v0.9.9)
+Saat versi baru masuk `main`, workflow **"Rilis APK — otomatis saat versi baru"** (`release.yml`)
+membaca `versionName`, membangun APK release (ditandatangani keystore debug tetap), dan membuat
+GitHub Release **final** dengan aset `Novera-v<versi>.apk` bila tag tersebut belum ada —
+idempoten. Aset inilah yang diunduh fitur pembaruan otomatis di dalam aplikasi.
+
+### 3) Android Studio
 `File → Open` → pilih folder ini → tunggu sync (AGP 8.5.2, Gradle 8.7, JDK 17) → Run pada perangkat/emulator Android 7.0+.
 
-### 3) Termux (catatan jujur)
+### 4) Termux (catatan jujur)
 Termux cocok untuk edit, `git`, dan pemeriksaan statis. **Build APK lokal di Termux tidak dijamin**
 (binary `aapt2` x86_64 dari Maven tidak berjalan di ARM). Gunakan GitHub Actions untuk build.
 
@@ -79,21 +87,22 @@ Heuristik tanpa compiler; dijalankan otomatis (informatif) di awal CI. **Bukan p
 ├── .github/workflows/
 │   ├── android-ci.yml                 # build + unit test + lint + unggah APK/log
 │   ├── android-instrumented-tests.yml # manual: tes UI Espresso di emulator (API 33)
+│   ├── release.yml                    # v0.9.9: rilis otomatis Novera-v<versi>.apk saat push main
 │   └── generate-gradle-wrapper.yml    # sekali jalan: buat & commit Gradle Wrapper resmi
 ├── app/
 │   ├── build.gradle.kts  proguard-rules.pro
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml    # 53 <activity>, allowBackup=false, cleartext ditolak
-│       │   ├── java/com/novera/app/   # 125 file Kotlin (18.758 baris)
+│       │   ├── java/com/novera/app/   # 130 file Kotlin (19.787 baris)
 │       │   │   ├── NoveraApp.kt       # tema DayNight, container DI lazy, MusicOverlay
 │       │   │   ├── data/              # model, mock, db/ (Room v1), prefs/ (DataStore), repository/, di/
 │       │   │   ├── media/             # NoveraMediaService (Media3 MediaSessionService)
-│       │   │   ├── util/              # Ext, States, Music*, QueueDiff, IntentExtras, Dialogs
+│       │   │   ├── util/              # Ext, States, Music*, QueueDiff, IntentExtras, Dialogs, AppUpdate, NoveraFileProvider
 │       │   │   └── ui/                # adapters, auth, characters, discover, editor, main, notes,
 │       │   │                          # series, settings, timeline, tools, world, music
-│       │   └── res/                   # 98 layout, 148 drawable, menu, mipmap, color, values, xml
-│       ├── test/                      # 25 berkas tes JVM (148 tes; Room/DataStore via Robolectric)
+│       │   └── res/                   # 100 layout, 153 drawable, menu, mipmap, color, values, xml
+│       ├── test/                      # 26 berkas tes JVM (158 tes; Room/DataStore via Robolectric)
 │       └── androidTest/               # LibraryFlowTest (Espresso, manual)
 ├── docs/                              # handoff PDF, master prompt, SCREEN_MAP, DATA_MODEL, TEST_PLAN
 ├── gradle/wrapper/gradle-wrapper.properties           # Gradle 8.7 (JAR dibuat workflow)
