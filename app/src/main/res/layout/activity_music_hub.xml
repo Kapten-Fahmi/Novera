@@ -109,9 +109,14 @@
                         android:text="@string/music_title_folders" android:textSize="11.5sp" android:textStyle="bold"
                         android:textColor="@color/text_secondary"/>
                 </LinearLayout>
+            </LinearLayout>
+
+            <!-- v0.9.11: baris kedua quick access — Playlist, Internet, Repo Sumber -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginTop="8dp">
                 <LinearLayout android:id="@+id/qaPlaylists" android:layout_width="0dp" android:layout_height="wrap_content"
                     android:layout_weight="1" android:orientation="vertical" android:gravity="center"
-                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:layout_marginLeft="8dp"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp"
                     android:foreground="?selectableItemBackground">
                     <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/music_playlist"
                         app:tint="@color/text_secondary" android:contentDescription="@null"/>
@@ -127,6 +132,16 @@
                         app:tint="@color/gold_text" android:contentDescription="@null"/>
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
                         android:text="@string/music_qa_net" android:textSize="11.5sp" android:textStyle="bold"
+                        android:textColor="@color/gold_text"/>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/qaRepo" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+                    android:background="@drawable/bg_card_soft" android:padding="12dp" android:layout_marginLeft="8dp"
+                    android:foreground="?selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_archive"
+                        app:tint="@color/gold_text" android:contentDescription="@null"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="7dp"
+                        android:text="@string/music_qa_repo" android:textSize="11.5sp" android:textStyle="bold"
                         android:textColor="@color/gold_text"/>
                 </LinearLayout>
             </LinearLayout>
