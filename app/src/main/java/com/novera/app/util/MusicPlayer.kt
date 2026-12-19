@@ -151,6 +151,9 @@ object MusicPlayer {
     fun removeListener(l: () -> Unit) { listeners.remove(l) }
     private fun broadcast() { listeners.forEach { it() } }
 
+    /** v0.9.11: minta semua layar me-render ulang (menu sheet menyembunyikan bar volume). */
+    fun refreshUi() = broadcast()
+
     // ---------- kontrol ----------
     fun play(track: MusicTrack, newQueue: List<MusicTrack>) {
         if (track.unsupported) { playing = false; broadcast(); return }
