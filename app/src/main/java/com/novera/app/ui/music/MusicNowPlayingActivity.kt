@@ -2,12 +2,10 @@ package com.novera.app.ui.music
 
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
 import com.novera.app.R
 import com.novera.app.data.MusicMockData
 import com.novera.app.util.Ext
@@ -15,7 +13,15 @@ import com.novera.app.util.MusicLogic
 import com.novera.app.util.MusicPlayer
 
 /**
- * L. NOW PLAYING — layar inti Music: artwork, seek, transport, favorit, queue, timer.
+ * L. NOW PLAYING — layar inti Music (REDESIGN v0.9.11):
+ * - Cover BESAR selebar layar (dijaga persegi lewat layout listener) — referensi Proposal 1.
+ * - Transport pil kapsul (prev / PLAY lebar / next) + bar volume (bisa disembunyikan).
+ * - Chip kualitas/sumber di bar waktu: "Audius · penuh" / "Apple · preview 30 dtk" /
+ *   "Novera · lokal".
+ * - Menu titik tiga kini kaya (MusicSheets.playerMenuSheet): unduh, album/artis, detail,
+ *   bagikan lagu/lirik, timer, equalizer, kecepatan, bar dinamis, volume, pemutar
+ *   eksternal, lirik, antrean, pengaturan — SEMUA fitur lama tetap ada.
+ * - Dynamic Bar: saklar pindah ke menu; overlay global (MusicOverlay) tidak berubah.
  * Keadaan jujur: tanpa lagu = kontrol disabled; error demo = panel error + retry.
  */
 class MusicNowPlayingActivity : AppCompatActivity() {
@@ -23,11 +29,18 @@ class MusicNowPlayingActivity : AppCompatActivity() {
     private val listener = { if (!isFinishing) render() }
     private var userSeeking = false
 
+    /** Prefs UI layar ini (bar volume tampil/sembunyi) — bukan data pengguna. */
+    private val uiPrefs by lazy { getSharedPreferences("music_ui", MODE_PRIVATE) }
+
+    private val audioManager by lazy {
+        getSystemService(AUDIO_SERVICE) as android.media.AudioManager
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_music_now_playing)
         findViewById<View>(R.id.btnCollapse).setOnClickListener { finish() }
-        findViewById<View>(R.id.btnOverflow).setOnClickListener { v -> overflow(v) }
+        findViewById<View>(R.id.btnOverflow).setOnClickListener { MusicSheets.playerMenuSheet(this) }
         findViewById<ImageButton>(R.id.npToggle).setOnClickListener { MusicPlayer.toggle() }
         findViewById<ImageButton>(R.id.npNext).setOnClickListener { MusicPlayer.next() }
         findViewById<ImageButton>(R.id.npPrev).setOnClickListener { MusicPlayer.prev() }
@@ -56,19 +69,12 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnNpQueue).setOnClickListener {
             Ext.go(this, MusicQueueActivity::class.java)
         }
-        findViewById<View>(R.id.btnNpTimer).setOnClickListener { MusicSheets.sleepTimerSheet(this) }
         findViewById<View>(R.id.btnNpLyrics).setOnClickListener {
             if (MusicPlayer.current != null) Ext.go(this, MusicLyricsActivity::class.java)
             else Ext.demoToast(this, getString(R.string.music_np_no_track))
         }
-        findViewById<View>(R.id.btnNpDynBar).setOnClickListener {
-            com.novera.app.data.MusicMockData.prefDynamicBar = !com.novera.app.data.MusicMockData.prefDynamicBar
-            Ext.demoToast(this, getString(R.string.music_np_btn_dynbar) + ": " +
-                if (com.novera.app.data.MusicMockData.prefDynamicBar) "ON" else "OFF")
-            render()
-        }
         // r1.7: panel Efek Audio — kecepatan, nada, mode suara, kunci hubungkan
-        findViewById<View>(R.id.btnNpFx).setOnClickListener { MusicSheets.audioFxSheet(this) }
+        // (v0.9.11: tombolnya pindah ke menu titik tiga — Equalizer & Kecepatan dan nada).
         // r1.7: bar dinamis tidak lagi ditempel di layar ini (MusicOverlay global);
         // Now Playing & Lirik sengaja tidak mendapat pil karena punya lirik penuh sendiri.
         findViewById<View>(R.id.btnNpRetry).setOnClickListener {
@@ -76,6 +82,27 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             MusicPlayer.retryFromError()
             render()
         }
+        // v0.9.11: cover persegi selebar layar — tinggi mengikuti lebar setelah layout.
+        val art = findViewById<com.novera.app.util.MusicArt>(R.id.npArt)
+        art.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
+            val w = r - l
+            if (w > 0 && (b - t) != w) {
+                v.layoutParams.height = w
+                v.requestLayout()
+            }
+        }
+        // v0.9.11: bar volume nyata (STREAM_MUSIC) + status tampil dari prefs UI.
+        val vol = findViewById<SeekBar>(R.id.npVolSeek)
+        vol.max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+        vol.progress = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        vol.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                if (fromUser) audioManager.setStreamVolume(
+                    android.media.AudioManager.STREAM_MUSIC, p, 0)
+            }
+            override fun onStartTrackingTouch(sb: SeekBar?) {}
+            override fun onStopTrackingTouch(sb: SeekBar?) {}
+        })
         val seek = findViewById<SeekBar>(R.id.npSeek)
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
@@ -96,6 +123,9 @@ class MusicNowPlayingActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         MusicPlayer.addListener(listener)
+        // volume bisa berubah dari luar (tombol fisik) — segarkan saat layar balik
+        findViewById<SeekBar>(R.id.npVolSeek).progress =
+            audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
         render()
     }
 
@@ -104,28 +134,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    private fun overflow(v: View) {
-        val c = MusicPlayer.current
-        MusicSheets.listSheet(this, getString(R.string.music_title_now_playing),
-            c?.let { it.title } ?: getString(R.string.music_write_none), listOf(
-            MusicSheets.SheetItem(R.drawable.ic_info, getString(R.string.music_act_details), onClick = {
-                c?.let { MusicSheets.trackDetails(this, it) }
-            }, enabled = c != null),
-            MusicSheets.SheetItem(R.drawable.music_album, getString(R.string.music_act_open_album), onClick = {
-                c?.albumId?.let { a -> Ext.go(this, MusicAlbumDetailActivity::class.java, "aid" to a) }
-            }, enabled = c?.albumId != null && c?.netAlbum == null),  // r1.8: album internet tak ada di katalog lokal
-            MusicSheets.SheetItem(R.drawable.music_artist, getString(R.string.music_act_open_artist), onClick = {
-                c?.let { Ext.go(this, MusicArtistDetailActivity::class.java, "arid" to it.artistId) }
-            }, enabled = c != null && c.netArtist == null),
-            MusicSheets.SheetItem(R.drawable.music_settings_note, getString(R.string.music_act_settings), onClick = {
-                Ext.go(this, MusicSettingsActivity::class.java)
-            })
-        ))
-    }
-
     private fun render() {
-        findViewById<View>(R.id.btnNpDynBar).alpha =
-            if (com.novera.app.data.MusicMockData.prefDynamicBar) 1f else 0.55f
         val c = MusicPlayer.current
         val art = findViewById<com.novera.app.util.MusicArt>(R.id.npArt)
         val title = findViewById<TextView>(R.id.npTitle)
@@ -139,6 +148,11 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         val fav = findViewById<ImageButton>(R.id.npFav)
         val err = findViewById<View>(R.id.npError)
         val emptyHint = findViewById<TextView>(R.id.npEmptyHint)
+        val quality = findViewById<TextView>(R.id.npQuality)
+
+        // v0.9.11: bar volume tampil/sembunyi (menu titik tiga) — fitur, bukan bug.
+        findViewById<View>(R.id.npVolumeRow).visibility =
+            if (uiPrefs.getBoolean("np_volume_row", true)) View.VISIBLE else View.GONE
 
         err.visibility = if ((com.novera.app.data.MusicFlags.demoPlaybackError && com.novera.app.data.MusicFlags.demoContent) ||
             MusicPlayer.lastError != null && c != null) View.VISIBLE else View.GONE
@@ -156,6 +170,7 @@ class MusicNowPlayingActivity : AppCompatActivity() {
             artist.text = getString(R.string.music_write_none)
             album.text = ""
             dur.text = "0:00"; cur.text = "0:00"; seek.progress = 0
+            quality.text = ""
             toggle.isEnabled = false; toggle.alpha = 0.4f
             emptyHint.visibility = View.VISIBLE
             fav.isEnabled = false; fav.alpha = 0.4f
@@ -173,6 +188,12 @@ class MusicNowPlayingActivity : AppCompatActivity() {
         artist.text = c.netArtist ?: (MusicMockData.artist(c.artistId)?.name ?: getString(R.string.music_unknown_artist))
         album.text = c.netAlbum ?: (MusicMockData.album(c.albumId)?.name ?: getString(R.string.music_no_album))
         dur.text = MusicLogic.clockLabel(c.durationSec)
+        // v0.9.11: chip kualitas/sumber di bar waktu
+        quality.text = when {
+            c.netProvider != null -> c.netProvider + " · " + getString(
+                if (c.netFull) R.string.music_net_full_badge else R.string.music_net_preview_badge)
+            else -> getString(R.string.music_np_chip_local)
+        }
         if (!userSeeking) {
             cur.text = MusicLogic.clockLabel((MusicPlayer.positionMs() / 1000L).toInt())
             seek.progress = MusicPlayer.positionProgress()
@@ -192,11 +213,9 @@ class MusicNowPlayingActivity : AppCompatActivity() {
 
     private fun renderModeButtons() {
         val sh = findViewById<ImageButton>(R.id.npShuffle)
-        sh.setBackgroundResource(if (MusicPlayer.shuffle) R.drawable.bg_music_ctrl_on else R.drawable.bg_music_ctrl)
         sh.setColorFilter(getColor(if (MusicPlayer.shuffle) R.color.gold_text else R.color.text_secondary))
         val rp = findViewById<ImageButton>(R.id.npRepeat)
         val on = MusicPlayer.repeat != MusicPlayer.Repeat.OFF
-        rp.setBackgroundResource(if (on) R.drawable.bg_music_ctrl_on else R.drawable.bg_music_ctrl)
         rp.setColorFilter(getColor(if (on) R.color.gold_text else R.color.text_secondary))
         rp.setImageResource(if (MusicPlayer.repeat == MusicPlayer.Repeat.ONE) R.drawable.music_repeat_one else R.drawable.music_repeat)
         rp.contentDescription = getString(
